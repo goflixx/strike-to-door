@@ -74,7 +74,7 @@
           </div>
         </div>
         <div class="options">
-          <label class="remember"><input type="checkbox" name="remember"> Remember me</label>
+          <label class="remember"><input type="checkbox" name="remember" checked> Remember me</label>
         </div>
         <button class="submit" type="submit">Enter the game</button>
         <p class="message" id="message" role="status" aria-live="polite"></p>
@@ -110,6 +110,7 @@
         sessionStorage.removeItem('guest');$('message').textContent='Welcome, '+d.name+'!';welcome()}
       catch(err){$('message').textContent=err.message;b.disabled=false}};
     $('guest').onclick=e=>{e.preventDefault();sessionStorage.setItem('guest','1');welcome()};
+    fetch('/api/me').then(r=>r.json()).then(d=>d.name&&location.replace('/'));
   </script>
 </body>
 </html>
