@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
+import auth
 
 HOME, TURN = 51, 20          # 50 boxes, then Door Home; seconds per turn
 rng = secrets.SystemRandom()
@@ -147,6 +148,7 @@ async def lifespan(_):
     task.cancel()
 
 app = FastAPI(lifespan=lifespan)
+app.include_router(auth.router)
 
 
 def join(m):
@@ -200,6 +202,12 @@ async def socket(ws: WebSocket):
                 continue
             a = m.get("a")
             if a == "join" and not room:
+                if auth.URI:   # online play needs a signed-in player
+                    name = await asyncio.to_thread(auth.user_name, ws.cookies.get("sid"))
+                    if not name:
+                        await ws.send_json({"t": "error", "msg": "Sign in to play online."})
+                        continue
+                    m["name"] = name
                 found = join(m)
                 if not found:
                     await ws.send_json({"t": "error", "msg": "Room not found or full."})
