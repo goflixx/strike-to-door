@@ -97,12 +97,12 @@ h1{gap:.55em;margin:42px 0 24px;font-size:clamp(26px,7.4vw,46px)}
 <div id="bg" aria-hidden="true"></div>
 <h1><span class="stage" aria-hidden="true"><span class="hop"><span class="die" id="cube"></span></span><span class="shadow"></span></span><b class="title">Strike to Door</b><span class="gate" aria-hidden="true"><span class="leaf"><u></u><u></u></span></span></h1>
 <div id="lobby">
-<a href="login.html" style="color:#ffd45a;font-weight:700;text-align:center">Sign in</a>
+<div id="who" style="text-align:center;color:#d6def5"></div>
 <input id="name" placeholder="Your name" maxlength="12">
 <button class="go" onclick="solo()">▶ Play now with computer</button>
-<button onclick="enter('quick')">Play online</button>
-<button onclick="enter('private')">Create private room</button>
-<div class="join"><input id="code" placeholder="Room code" maxlength="6"><button onclick="enter('join')">Join</button></div>
+<button class="online" onclick="enter('quick')">Play online</button>
+<button class="online" onclick="enter('private')">Create private room</button>
+<div class="join online"><input id="code" placeholder="Room code" maxlength="6"><button onclick="enter('join')">Join</button></div>
 </div>
 <div id="info"></div>
 <div id="game" hidden>
@@ -179,7 +179,10 @@ for(let n=1;n<=9;n++){const b=document.createElement('button');b.textContent=n;b
 let ws, lastRoll=0, lastKey=0, audio, join=null;
 try{join=JSON.parse(sessionStorage.getItem('ls'))}catch{}
 addEventListener('pointerdown',()=>audio??=new AudioContext());
-function beep(f){if(!audio)return;const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.2)}
+let muted=false,lastPos,lastPend,lastWon;
+function tune(notes,d=.1,type='triangle'){if(!audio||muted)return;notes.forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*d;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+d)})}
+const beep=f=>tune([f],.2,'sine');
+addEventListener('click',e=>{if(e.target.closest('button'))tune([600],.05)});
 const send=m=>L?act(m):ws?.readyState===1&&ws.send(JSON.stringify(m));
 function enter(mode){if(ws?.readyState!==1){$('info').textContent='Online play needs the server. Tap “Play now with computer”.';return}join={a:'join',mode,name:$('name').value,code:$('code').value};send(join)}
 function use(b,target,back){if(b.dataset.ok)send({a:'power',target,back:!!back});else{b.dataset.ok=1;b.textContent='Confirm: '+b.textContent}}
@@ -207,6 +210,10 @@ function render(m){
   $('players').innerHTML=m.players.map((p,i)=>`<div class="card${m.started&&m.turn===i?' on':''}" style="--c:${C[i]}"><b>${ICON[i]} ${p.name}${i===me?' (you)':''}</b>${p.pos>50?'Home':p.pos?'Box '+p.pos:'Start'}${p.skips?' ⛔':''}${p.blocked?' 🔒':''}${p.online?'':' (offline)'}</div>`).join('');
   if(!m.started){$('roll').disabled=true;return}
   const won=m.winner!==null, mine=m.turn===me&&!won, k=m.key;
+  const spots=m.players.map(p=>p.pos).join();
+  if(lastPos&&spots!==lastPos)tune([392,523,659],.07);lastPos=spots;
+  if(m.pending&&m.pending!==lastPend)tune([880,440,880],.12,'square');lastPend=m.pending;
+  if(won&&!lastWon)tune([523,659,784,1047,784,1047],.16);lastWon=won;
   for(let i=1;i<=50;i++)$('c'+i).classList.toggle('katte',m.tiles.includes(i));
   const next=[1,2,3,4].map(d=>(m.turn+d)%4).find(i=>!m.players[i].skips)??m.turn;
   $('turn').textContent=won?`🏆 ${m.players[m.winner].name} wins!`:`${m.players[m.turn].name}'s turn, ${m.time}s (next: ${m.players[next].name})`;
@@ -214,7 +221,7 @@ function render(m){
   $('pad').style.visibility=k.value?'':'hidden';if(k.value&&k.value!==lastKey)beep(880);lastKey=k.value;
   $('meta').textContent=`Cycle ${k.cycle}: ${k.ends}s left, ${k.left} keys left, next in ${k.next}s`;
   if(m.roll[0]!==lastRoll){lastRoll=m.roll[0];
-    if(m.roll[1]){let n=0;beep(330);const h=setInterval(()=>{$('die').textContent=FACE[n%6];if(++n>8){clearInterval(h);$('die').textContent=FACE[m.roll[1]-1]}},60)}
+    if(m.roll[1]){let n=0;tune([200,320,180,290,220,340],.06,'square');const h=setInterval(()=>{$('die').textContent=FACE[n%6];if(++n>8){clearInterval(h);$('die').textContent=FACE[m.roll[1]-1]}},60)}
     else $('die').textContent=''}
   $('roll').disabled=!mine||!!m.pending;
   let h='';
@@ -268,4 +275,15 @@ setInterval(()=>{if(!L)return;
     else if(Date.now()>=L.end){L.pending?next():roll()}}
   draw()},500);
 connect();
+const forget=()=>{sessionStorage.removeItem('ls');sessionStorage.removeItem('guest')};
+async function logout(){await fetch('/api/logout',{method:'POST'});forget();location.href='/login'}
+fetch('/api/me').then(r=>r.json()).then(d=>{
+  const who=$('who');
+  if(d.name){$('name').value=d.name;$('name').readOnly=true;who.innerHTML='Signed in. <button onclick="logout()">Log out</button>'}
+  else if(!d.accounts||sessionStorage.getItem('guest')){who.innerHTML='<a href="/login" style="color:#ffd45a">Sign in to play online</a>';if(d.accounts)document.querySelectorAll('.online').forEach(e=>e.style.display='none')}
+  else location.replace('/login');
+}).catch(()=>{});
+const mute=document.createElement('button');mute.textContent='🔊';mute.setAttribute('aria-label','Sound on or off');
+mute.style.cssText='position:fixed;right:10px;top:10px;width:auto;padding:8px 12px;z-index:9';
+mute.onclick=()=>{muted=!muted;mute.textContent=muted?'🔇':'🔊'};document.body.append(mute);
 </script>
