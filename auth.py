@@ -105,8 +105,11 @@ def profile(body: dict, request: Request):
     name, look = user_name(request.cookies.get("sid")), body.get("look")
     if not name:
         raise HTTPException(401, "Sign in first.")
-    if not (isinstance(look, list) and len(look) == 4 and all(type(x) is int and 0 <= x < 6 for x in look)):
+    if not (isinstance(look, list) and len(look) == 7 and all(type(x) is int and 0 <= x < 6 for x in look)):
         raise HTTPException(400, "Bad profile.")
+    owned = db().users.find_one({"name": name}).get("owned", [])
+    if any(look[i] and f"{i}:{look[i]}" not in owned for i in (1, 3, 4, 5, 6)):
+        raise HTTPException(403, "Buy that item first.")
     db().users.update_one({"name": name}, {"$set": {"look": look}})
     return {}
 
