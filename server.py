@@ -175,6 +175,17 @@ def index():
     return FileResponse(Path(__file__).with_name("index.html"))
 
 
+@app.get("/index.html")
+def index_page():
+    return index()
+
+
+@app.get("/login")
+@app.get("/login.html")
+def login():
+    return FileResponse(Path(__file__).with_name("login.html"))
+
+
 @app.websocket("/ws")
 async def socket(ws: WebSocket):
     await ws.accept()
