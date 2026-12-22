@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 import auth
 import social
 
@@ -153,6 +154,7 @@ async def lifespan(_):
 app = FastAPI(lifespan=lifespan)
 app.include_router(auth.router)
 app.include_router(social.router)
+app.mount("/css", StaticFiles(directory=Path(__file__).with_name("css")))
 
 
 @app.get("/home.js")
