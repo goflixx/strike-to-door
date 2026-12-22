@@ -34,6 +34,8 @@ button:disabled{opacity:.45;cursor:default}
 @keyframes pulse{to{filter:brightness(1.25)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 [hidden]{display:none!important}
+.mini{padding:5px 12px!important;font-size:13px!important;box-shadow:none!important}
+select{font:700 15px Outfit;padding:6px;border-radius:8px;margin:3px}summary{cursor:pointer;color:#ffd45a;font-weight:700}
 #bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(ellipse at 50% -10%,#6a3fd1aa,transparent 60%),radial-gradient(ellipse at 50% 115%,#e8791f66,transparent 55%),linear-gradient(#070817,#150c30 60%,#1d0e24)}
 #bg:before{content:"";position:absolute;left:50%;top:-80vmax;width:160vmax;height:160vmax;margin-left:-80vmax;background:repeating-conic-gradient(#ffe3a016 0 5deg,transparent 5deg 18deg);-webkit-mask:radial-gradient(#000,transparent 65%);mask:radial-gradient(#000,transparent 65%);animation:rays 90s linear infinite}
 #bg i{position:absolute;bottom:-10px;border-radius:50%;background:#ffd98a;box-shadow:0 0 8px 2px #ffb84a;animation:rise linear infinite}
@@ -64,13 +66,13 @@ h1{gap:.55em;margin:42px 0 24px;font-size:clamp(26px,7.4vw,46px)}
 @media(prefers-reduced-motion:reduce){.die{transform:rotateX(-25deg) rotateY(35deg)}}
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 .playing h1{font-size:20px;margin:18px 0 4px}
-#game{max-width:560px;gap:8px}
+#game{max-width:720px;width:100%;gap:8px}.playing{padding-left:4px;padding-right:4px}.playing h1{display:none}
 .hud{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:14px;background:linear-gradient(#2a241f,#12100e);border:1px solid #a5731f;text-align:left}
 #key{font:900 26px Cinzel,serif;padding:2px 10px;border-radius:10px;background:#000;color:#776a50}
 #key.glow{color:#ffd45a;text-shadow:0 0 12px #ffb400;box-shadow:0 0 14px #ffb400}
 #turn{font:700 15px Cinzel,serif;color:#ffe9a8}#meta{color:#b6a98c}
 #pad{gap:4px}#pad button{padding:6px 0}
-#board{width:100%;max-height:64vh;border-radius:18px;border:2px solid #a5731f;background:radial-gradient(circle at 50% 40%,#1c3a33,#060d0c 80%);box-shadow:0 20px 50px #000c}
+#board{width:100%;max-height:78vh;min-height:60vh;border-radius:18px;border:2px solid #a5731f;background:radial-gradient(circle at 50% 40%,#1c3a33,#060d0c 80%);box-shadow:0 20px 50px #000c}
 #board text{font:900 20px Cinzel,serif;fill:#f5e6c0;text-anchor:middle}
 #board .t text{font-size:15px;fill:#fff}
 #world{transition:transform 1.4s cubic-bezier(.4,0,.2,1)}
@@ -99,7 +101,10 @@ h1{gap:.55em;margin:42px 0 24px;font-size:clamp(26px,7.4vw,46px)}
 <div id="lobby">
 <div id="who" style="text-align:center;color:#d6def5"></div>
 <input id="name" placeholder="Your name" maxlength="12">
-<button class="go" onclick="solo()">▶ Play now with computer</button>
+<details><summary>My player</summary><svg id="me" viewBox="-30 -90 60 105" height="110"></svg><div id="opts"></div></details>
+<button class="go" onclick="$('bots').hidden=!$('bots').hidden">▶ Play with computer</button>
+<div id="bots" class="join" hidden><button onclick="solo(1)">1 bot</button><button onclick="solo(2)">2 bots</button><button onclick="solo(3)">3 bots</button></div>
+<label class="online">Online players <select id="size"><option>2</option><option>3</option><option selected>4</option></select></label>
 <button class="online" onclick="enter('quick')">Play online</button>
 <button class="online" onclick="enter('private')">Create private room</button>
 <div class="join online"><input id="code" placeholder="Room code" maxlength="6"><button onclick="enter('join')">Join</button></div>
@@ -159,7 +164,15 @@ svg+='<g transform="translate(300 3900)"><ellipse rx="115" ry="60" fill="url(#st
   +[-160,160].map(x=>`<rect x="${x-11}" y="-70" width="22" height="105" rx="4" fill="url(#stone)" stroke="#a5731f" stroke-width="2"/><circle class="flame" cx="${x}" cy="-88" r="26" fill="url(#fire)"/>`).join('')+'<text y="106">START</text></g>';
 const SKIN=['#f1c9a0','#c68642','#e8b184','#8d5524'],HAIRC=['#3b1f0e','#151515','#7a1020','#5a2d0c'],
   HAIR=['M-13-47L-11-60L-5-54L0-63L5-54L11-60L13-47Q0-55-13-47Z','M-15-35Q-19-60 0-59Q19-60 15-35L11-35Q14-51 0-51Q-14-51-11-35Z','M-13-48Q-12-62 0-62Q12-62 13-48H23V-45H-13Z','M-13-46Q-13-60 0-59Q13-60 13-46Q3-54-13-46ZM10-56Q26-54 21-34Q17-46 11-48Z'];
-for(let i=0;i<4;i++)svg+=`<g class="t" id="p${i}" hidden><ellipse cy="9" rx="17" ry="6" fill="#0008"/><g class="guy"><path d="M-5-10L-7 7M5-10L7 7" stroke="#2b2320" stroke-width="7" stroke-linecap="round"/><path d="M-10-27L-19-12M10-27L19-12" stroke="${C[i]}" stroke-width="7" stroke-linecap="round"/><path d="M-12-30Q0-38 12-30L11-7H-11Z" fill="${C[i]}" stroke="#fff8" stroke-width="1.5"/><path d="M-11-14h22" stroke="#3a2410" stroke-width="4"/><circle cy="-44" r="13" fill="${SKIN[i]}"/><path d="${HAIR[i]}" fill="${HAIRC[i]}"/><circle cx="-4.5" cy="-43" r="1.9"/><circle cx="4.5" cy="-43" r="1.9"/><path d="M-5-38q5 4 10 0" fill="none" stroke="#5a2414" stroke-width="1.6"/><path class="you" d="M-9-80H9L0-67Z" fill="#ffd45a"/></g></g>`;
+const DRESS=['#e5394b','#2f6fe0','#1fa866','#d99a00','#9b4dca','#e8559b'];
+function guy(i,l){const [girl,dress,skin,acc]=l||[],c=l?DRESS[dress]:C[i],line=(d,s)=>`<path d="${d}" stroke="${s}" stroke-width="7" stroke-linecap="round"/>`;
+  return line('M-5-10L-7 7M5-10L7 7','#2b2320')+line('M-10-27L-19-12M10-27L19-12',c)
+  +`<path d="${girl?'M-8-32Q0-37 8-32L18-4H-18Z':'M-12-30Q0-38 12-30L11-7H-11Z'}" fill="${c}" stroke="#fff8" stroke-width="1.5"/><circle cy="-44" r="13" fill="${SKIN[l?skin:i]}"/>`
+  +`<path d="${l?(girl?HAIR[1]:'M-13-47Q-13-61 0-61Q13-61 13-47Q0-55-13-47Z'):HAIR[i]}" fill="${l?'#2a1408':HAIRC[i]}"/>`
+  +'<circle cx="-4.5" cy="-43" r="1.9"/><circle cx="4.5" cy="-43" r="1.9"/><path d="M-5-38q5 4 10 0" fill="none" stroke="#5a2414" stroke-width="1.6"/>'
+  +(acc===1?'<path d="M-13-50Q0-70 13-50H23V-46H-13Z" fill="#1c2c5e"/>':acc===2?'<path d="M-11-55L-11-70L-5-62L0-73L5-62L11-70L11-55Z" fill="#ffd45a" stroke="#8c5e0a"/>':acc===3?'<path d="M-10-43a5 5 0 1 0 10 0a5 5 0 1 0 10 0" fill="none" stroke="#111" stroke-width="2"/>':'')
+  +'<path class="you" d="M-9-84H9L0-73Z" fill="#ffd45a"/>'}
+for(let i=0;i<4;i++)svg+=`<g class="t" id="p${i}" hidden><ellipse cy="9" rx="17" ry="6" fill="#0008" stroke="${C[i]}" stroke-width="3"/><g class="guy">${guy(i)}</g></g>`;
 let wind='<g pointer-events="none">';
 for(let k=0;k<7;k++)wind+=`<path class="wind" style="animation-delay:${k*.13}s" d="M0 ${60+k*85}q40-18 90 0t90 0" fill="none" stroke="#dff6ff" stroke-width="${1+k%3}" stroke-linecap="round"/>`;
 for(let k=0;k<9;k++)wind+=`<g transform="translate(0 ${40+k*66})"><path class="blow" style="animation-delay:${k*.2}s" d="M0 0q7-9 15 0q-8 8-15 0Z" fill="${k%2?'#e0ad3c':'#7cc257'}"/></g>`;
@@ -178,13 +191,13 @@ for(let n=1;n<=9;n++){const b=document.createElement('button');b.textContent=n;b
 
 let ws, lastRoll=0, lastKey=0, audio, join=null;
 try{join=JSON.parse(sessionStorage.getItem('ls'))}catch{}
-addEventListener('pointerdown',()=>audio??=new AudioContext());
+addEventListener('pointerdown',()=>{audio??=new AudioContext();audio.resume()});
 let muted=false,lastPos,lastPend,lastWon;
 function tune(notes,d=.1,type='triangle'){if(!audio||muted)return;notes.forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*d;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+d)})}
 const beep=f=>tune([f],.2,'sine');
 addEventListener('click',e=>{if(e.target.closest('button'))tune([600],.05)});
 const send=m=>L?act(m):ws?.readyState===1&&ws.send(JSON.stringify(m));
-function enter(mode){if(ws?.readyState!==1){$('info').textContent='Online play needs the server. Tap “Play now with computer”.';return}join={a:'join',mode,name:$('name').value,code:$('code').value};send(join)}
+function enter(mode){if(ws?.readyState!==1){$('info').textContent='Online play needs the server. Tap “Play now with computer”.';return}join={a:'join',mode,name:$('name').value,code:$('code').value,size:+$('size').value,look};send(join)}
 function use(b,target,back){if(b.dataset.ok)send({a:'power',target,back:!!back});else{b.dataset.ok=1;b.textContent='Confirm: '+b.textContent}}
 function connect(){
   try{ws=new WebSocket(location.origin.replace(/^http/,'ws')+'/ws')}catch{return}
@@ -198,16 +211,17 @@ function connect(){
 function render(m){
   const me=m.you;
   $('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing');
-  $('info').textContent=L?'You are Red, against 3 computer players':`Room ${join.code}`+(m.started?'':`: waiting for players (${m.players.length}/4). Share this code.`);
+  $('info').textContent=L?`You against ${m.players.length-1} computer player(s)`:`Room ${join.code}`+(m.started?'':`: waiting for players (${m.players.length}/${m.size}). Share this code.`);
   for(let i=0;i<4;i++){const p=m.players[i],el=$('p'+i);
     el.toggleAttribute('hidden',!p);$('m'+i).toggleAttribute('hidden',!p);if(!p)continue;
+    const look=JSON.stringify(p.look||0);if(el.dataset.look!==look){el.dataset.look=look;el.querySelector('.guy').innerHTML=guy(i,p.look)}
     el.classList.toggle('mine',i===me);
     el.style.transform=`translate(${px(p.pos)+(i%2?16:-16)}px,${py(p.pos)+(i>1?10:-10)}px)`;
     if(el.dataset.at!=p.pos){if(el.dataset.at!==undefined){el.classList.add('walk');setTimeout(()=>el.classList.remove('walk'),1000)}el.dataset.at=p.pos}
     $('m'+i).style.transform=`translate(${574+i*4}px,${600-p.pos/51*550}px)`}
   // camera keeps your coin in view
   camAt=m.players[me].pos;cam();
-  $('players').innerHTML=m.players.map((p,i)=>`<div class="card${m.started&&m.turn===i?' on':''}" style="--c:${C[i]}"><b>${ICON[i]} ${p.name}${i===me?' (you)':''}</b>${p.pos>50?'Home':p.pos?'Box '+p.pos:'Start'}${p.skips?' ⛔':''}${p.blocked?' 🔒':''}${p.online?'':' (offline)'}</div>`).join('');
+  $('players').innerHTML=m.players.map((p,i)=>`<div class="card${m.started&&m.turn===i?' on':''}" style="--c:${C[i]}"><b>${ICON[i]} ${p.name}${i===me?' (you)':''}</b>${p.pos>50?'Home':p.pos?'Box '+p.pos:'Start'}${p.skips?' ⛔':''}${p.blocked?' 🔒':''}${p.online?'':' (offline)'}<br>🗝 Keys: ${p.got.slice(-8).join(' ')||'none'}</div>`).join('');
   if(!m.started){$('roll').disabled=true;return}
   const won=m.winner!==null, mine=m.turn===me&&!won, k=m.key;
   const spots=m.players.map(p=>p.pos).join();
@@ -215,7 +229,7 @@ function render(m){
   if(m.pending&&m.pending!==lastPend)tune([880,440,880],.12,'square');lastPend=m.pending;
   if(won&&!lastWon)tune([523,659,784,1047,784,1047],.16);lastWon=won;
   for(let i=1;i<=50;i++)$('c'+i).classList.toggle('katte',m.tiles.includes(i));
-  const next=[1,2,3,4].map(d=>(m.turn+d)%4).find(i=>!m.players[i].skips)??m.turn;
+  const next=[1,2,3,4].map(d=>(m.turn+d)%m.players.length).find(i=>!m.players[i].skips)??m.turn;
   $('turn').textContent=won?`🏆 ${m.players[m.winner].name} wins!`:`${m.players[m.turn].name}'s turn, ${m.time}s (next: ${m.players[next].name})`;
   $('key').textContent=k.value||'00';$('key').classList.toggle('glow',!!k.value);
   $('pad').style.visibility=k.value?'':'hidden';if(k.value&&k.value!==lastKey)beep(880);lastKey=k.value;
@@ -236,10 +250,10 @@ function render(m){
 // play without a server: same rules as server.py, computer takes three seats
 let L=null;
 const rnd=n=>Math.floor(Math.random()*n), mix=a=>a.sort(()=>Math.random()-.5);
-function solo(){
+function solo(n){
   const tiles={};mix([...Array(45).keys()]).slice(0,4).forEach((v,i)=>tiles[v+4]=Object.keys(NAMES)[i]);
   L={you:0,started:true,turn:0,pending:null,winner:null,roll:[0,0],tiles,log:['Game on'],t0:Date.now(),end:Date.now()+20000,cycle:-1,wait:0,tried:new Set(),
-    players:[$('name').value.replace(/[^\w ]/g,'')||'Player','Bot Blue','Bot Green','Bot Yellow'].map(name=>({name,pos:0,skips:0,blocked:false,online:true}))};
+    players:[$('name').value.replace(/[^\w ]/g,'')||'Player','Bot Blue','Bot Green','Bot Yellow'].slice(0,n+1).map((name,i)=>({name,got:[],look:i?null:look,pos:0,skips:0,blocked:false,online:true}))};
   draw()}
 function key(){
   const t=(Date.now()-L.t0)/1000,c=Math.floor(t/100),slot=Math.floor(t%100/5);
@@ -248,7 +262,7 @@ function key(){
   const id=c*20+slot,live=slot in L.keys&&t%5<3&&L.claimed!==id;
   return{id,value:live?L.keys[slot]:0,cycle:c+1,ends:100-Math.floor(t%100),next:5-Math.floor(t%5),left:Object.keys(L.keys).filter(k=>k>slot).length+(live?1:0)}}
 function next(){L.pending=null;L.wait=0;L.end=Date.now()+20000;
-  for(;;){L.turn=(L.turn+1)%4;const p=L.players[L.turn];if(!p.skips)return;p.skips--;L.log.push(p.name+' misses a turn')}}
+  for(;;){L.turn=(L.turn+1)%L.players.length;const p=L.players[L.turn];if(!p.skips)return;p.skips--;L.log.push(p.name+' misses a turn')}}
 function roll(){const p=L.players[L.turn],n=1+rnd(6);L.roll=[L.roll[0]+1,n];p.pos=Math.min(51,p.pos+n);L.log.push(`${p.name} rolled ${n}`);
   if(p.pos===51){L.winner=L.turn;return}
   const k=L.tiles[p.pos];
@@ -261,29 +275,45 @@ function power(t,back){const me=L.players[L.turn],p=L.players[t],k=L.pending,n=1
     L.log.push(`${me.name} used ${NAMES[k]} on ${p.name}${k==='control'?` (${n} ${back?'back':'forward'})`:''}`)}
   next()}
 function claim(i,n){const k=key(),tag=k.id+':'+i;if(!k.value||L.tried.has(tag))return;L.tried.add(tag);
-  if(n===k.value){L.claimed=k.id;const p=L.players[i];p.pos=Math.min(50,p.pos+2);L.log.push(`${p.name} grabbed key ${n}: +2`)}}
+  if(n===k.value){L.claimed=k.id;const p=L.players[i];p.pos=Math.min(50,p.pos+2);p.got.push(n);L.log.push(`${p.name} grabbed key ${n}: +2`)}}
 function act(m){
-  if(m.a==='rematch')return solo();
+  if(m.a==='rematch')return solo(L.players.length-1);
   if(L.winner===null){if(m.a==='key')claim(0,m.n);else if(L.turn===0){if(m.a==='roll'&&!L.pending)roll();else if(m.a==='power'&&L.pending)power(m.target,m.back)}}
   draw()}
 function draw(){render({...L,log:L.log.slice(-5),tiles:Object.keys(L.tiles).map(Number),key:key(),time:Math.max(0,Math.ceil((L.end-Date.now())/1000))})}
 setInterval(()=>{if(!L)return;
   if(L.winner===null){
     const k=key(),g=L;
-    if(k.value&&L.seen!==k.id){L.seen=k.id;if(Math.random()<.5)setTimeout(()=>{if(L===g&&L.winner===null){claim(1+rnd(3),key().value);draw()}},2200)}
-    if(L.turn&&++L.wait>=3){if(L.pending){const o=[0,1,2,3].filter(i=>i!==L.turn);power(o[rnd(3)],true)}else roll()}
+    if(k.value&&L.seen!==k.id){L.seen=k.id;if(Math.random()<.5)setTimeout(()=>{if(L===g&&L.winner===null){claim(1+rnd(L.players.length-1),key().value);draw()}},2200)}
+    if(L.turn&&++L.wait>=3){if(L.pending){const o=[...L.players.keys()].filter(i=>i!==L.turn);power(o[rnd(o.length)],true)}else roll()}
     else if(Date.now()>=L.end){L.pending?next():roll()}}
   draw()},500);
 connect();
 const forget=()=>{sessionStorage.removeItem('ls');sessionStorage.removeItem('guest')};
 async function logout(){await fetch('/api/logout',{method:'POST'});forget();location.href='/login'}
 fetch('/api/me').then(r=>r.json()).then(d=>{
-  const who=$('who');
-  if(d.name){$('name').value=d.name;$('name').readOnly=true;who.innerHTML='Signed in. <button onclick="logout()">Log out</button>'}
+  const who=$('who');if(d.look){look=d.look;profile()}
+  if(d.name){$('name').value=d.name;$('name').readOnly=true;who.innerHTML='Signed in. <button class="mini" onclick="logout()">Log out</button>'}
   else if(!d.accounts||sessionStorage.getItem('guest')){who.innerHTML='<a href="/login" style="color:#ffd45a">Sign in to play online</a>';if(d.accounts)document.querySelectorAll('.online').forEach(e=>e.style.display='none')}
   else location.replace('/login');
 }).catch(()=>{});
-const mute=document.createElement('button');mute.textContent='🔊';mute.setAttribute('aria-label','Sound on or off');
-mute.style.cssText='position:fixed;right:10px;top:10px;width:auto;padding:8px 12px;z-index:9';
-mute.onclick=()=>{muted=!muted;mute.textContent=muted?'🔇':'🔊'};document.body.append(mute);
+const save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}, load=k=>{try{return localStorage.getItem(k)}catch{}};
+let music=load('music')!=='0',beat=0;muted=load('sfx')==='0';
+const TUNE=[262,330,392,330,294,349,440,349,330,392,494,392,294,370,440,370];
+setInterval(()=>{if(!music||!audio||$('game').hidden||document.hidden)return;
+  const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.frequency.value=TUNE[beat++%16];
+  g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.001,t+.38);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.4)},400);
+function toggle(text,on,flip){const b=document.createElement('button');b.className='mini';const show=()=>b.textContent=text+(on()?' on':' off');
+  b.onclick=()=>{flip();show()};show();return b}
+const bar=document.createElement('div');bar.style.cssText='display:flex;gap:8px;justify-content:flex-end';
+bar.append(toggle('🎵 Music',()=>music,()=>{music=!music;save('music',+music)}),toggle('🔊 Sounds',()=>!muted,()=>{muted=!muted;save('sfx',+!muted)}));
+$('game').prepend(bar);
+// player profile
+let look=[0,0,0,0];try{look=JSON.parse(load('look'))||look}catch{}
+const OPTS=[['Character',['Boy','Girl']],['Dress',['Red','Blue','Green','Gold','Purple','Pink']],['Skin',['Light','Brown','Tan','Deep']],['Extra',['None','Cap','Crown','Glasses']]];
+const preview=()=>{$('me').innerHTML=guy(0,look).replace('class="you"','display="none"')};
+function profile(){$('opts').innerHTML=OPTS.map(([t,o],i)=>`<label>${t} <select data-i="${i}">${o.map((v,k)=>`<option value="${k}"${look[i]===k?' selected':''}>${v}</option>`).join('')}</select></label> `).join('');preview()}
+$('opts').onchange=e=>{look[e.target.dataset.i]=+e.target.value;save('look',JSON.stringify(look));preview();
+  fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({look})}).catch(()=>{})};
+profile();
 </script>
