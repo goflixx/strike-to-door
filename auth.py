@@ -1,0 +1,107 @@
+"""Accounts in MongoDB. Set MONGODB_URI; without it only guest play is offered."""
+import hashlib, hmac, os, re, secrets, time
+from datetime import datetime, timedelta, timezone
+from fastapi import APIRouter, HTTPException, Request, Response
+from pymongo import MongoClient
+from pymongo.errors import DuplicateKeyError, PyMongoError
+
+URI = os.getenv("MONGODB_URI")
+router = APIRouter(prefix="/api")
+_db, tries = None, {}
+
+
+def db():
+    global _db
+    if not URI:
+        raise HTTPException(503, "Accounts are not set up yet. Play as guest.")
+    if _db is None:
+        d = MongoClient(URI, serverSelectionTimeoutMS=5000).get_default_database("strike")
+        d.users.create_index("name_key", unique=True)
+        d.users.create_index("email", unique=True)
+        d.sessions.create_index("expires", expireAfterSeconds=0)
+        _db = d
+    return _db
+
+
+def digest(password, salt):
+    return hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1)
+
+
+def sid_hash(sid):
+    return hashlib.sha256(sid.encode()).hexdigest()
+
+
+def user_name(sid):
+    if not (URI and sid):
+        return None
+    try:
+        s = db().sessions.find_one({"_id": sid_hash(sid), "expires": {"$gt": datetime.now(timezone.utc)}})
+    except PyMongoError:
+        return None
+    return s and s["name"]
+
+
+def sign_in(request, response, name, remember):
+    sid, days = secrets.token_urlsafe(32), 30 if remember else 1
+    db().sessions.insert_one({"_id": sid_hash(sid), "name": name,
+                              "expires": datetime.now(timezone.utc) + timedelta(days=days)})
+    https = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
+    response.set_cookie("sid", sid, max_age=days * 86400 if remember else None,
+                        httponly=True, samesite="lax", secure=https)
+    return {"name": name}
+
+
+def limit(key):
+    now = time.time()
+    tries[key] = [t for t in tries.get(key, []) if now - t < 300] + [now]
+    if len(tries[key]) > 8:
+        raise HTTPException(429, "Too many tries. Wait 5 minutes.")
+
+
+@router.post("/signup")
+def signup(body: dict, request: Request, response: Response):
+    name, email, pw = (str(body.get(k) or "") for k in ("name", "email", "password"))
+    name, email = name.strip(), email.strip().lower()
+    if not re.fullmatch(r"[\w ]{3,12}", name):
+        raise HTTPException(400, "Player name: 3 to 12 letters or numbers.")
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        raise HTTPException(400, "Enter a valid email.")
+    if not 8 <= len(pw) <= 128:
+        raise HTTPException(400, "Password: at least 8 characters.")
+    salt = secrets.token_bytes(16)
+    try:
+        db().users.insert_one({"name": name, "name_key": name.lower(), "email": email,
+                               "salt": salt, "hash": digest(pw, salt)})
+        return sign_in(request, response, name, True)
+    except DuplicateKeyError:
+        raise HTTPException(409, "That name or email is already registered.")
+    except PyMongoError:
+        raise HTTPException(503, "Database not reachable. Try again.")
+
+
+@router.post("/login")
+def login(body: dict, request: Request, response: Response):
+    who = str(body.get("name") or "").strip().lower()
+    pw = str(body.get("password") or "")[:128]
+    limit(who)
+    try:
+        u = db().users.find_one({"$or": [{"name_key": who}, {"email": who}]})
+        if not u or not hmac.compare_digest(digest(pw, u["salt"]), u["hash"]):
+            raise HTTPException(401, "Wrong name, email or password.")
+        return sign_in(request, response, u["name"], bool(body.get("remember")))
+    except PyMongoError:
+        raise HTTPException(503, "Database not reachable. Try again.")
+
+
+@router.get("/me")
+def me(request: Request):
+    return {"accounts": bool(URI), "name": user_name(request.cookies.get("sid"))}
+
+
+@router.post("/logout")
+def logout(request: Request, response: Response):
+    sid = request.cookies.get("sid")
+    if sid and URI:
+        db().sessions.delete_one({"_id": sid_hash(sid)})
+    response.delete_cookie("sid")
+    return {}
