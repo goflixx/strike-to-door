@@ -95,7 +95,20 @@ def login(body: dict, request: Request, response: Response):
 
 @router.get("/me")
 def me(request: Request):
-    return {"accounts": bool(URI), "name": user_name(request.cookies.get("sid"))}
+    name = user_name(request.cookies.get("sid"))
+    u = name and db().users.find_one({"name": name})
+    return {"accounts": bool(URI), "name": name, "look": u.get("look") if u else None}
+
+
+@router.post("/profile")
+def profile(body: dict, request: Request):
+    name, look = user_name(request.cookies.get("sid")), body.get("look")
+    if not name:
+        raise HTTPException(401, "Sign in first.")
+    if not (isinstance(look, list) and len(look) == 4 and all(type(x) is int and 0 <= x < 6 for x in look)):
+        raise HTTPException(400, "Bad profile.")
+    db().users.update_one({"name": name}, {"$set": {"look": look}})
+    return {}
 
 
 @router.post("/logout")
