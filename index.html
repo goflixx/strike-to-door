@@ -1,0 +1,98 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ludo Strike</title>
+<style>
+body{margin:0;padding:12px;font:16px system-ui,sans-serif;background:#131038;color:#f2f0ff;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+h1{margin:0;font:italic 900 34px "Arial Black",system-ui;color:#ffd23f;text-shadow:3px 3px 0 #ff4d5e}
+button,input{font:inherit;padding:10px 14px;border-radius:10px;border:2px solid #575099;background:#241f5c;color:inherit}
+button{cursor:pointer;touch-action:manipulation}button:disabled{opacity:.35;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+#board{width:100%;max-width:760px}
+.t{transition:transform .8s}
+.glow{filter:drop-shadow(0 0 12px #ffd23f);fill:#ffd23f}
+#power:not(:empty){background:#3a1c66;border:2px solid #ffd23f;border-radius:14px;padding:12px}
+[hidden]{display:none!important}
+</style>
+<h1>Ludo Strike</h1>
+<div id="lobby" class="row">
+  <input id="name" placeholder="Your name" maxlength="12">
+  <button onclick="enter('quick')">Quick match</button>
+  <button onclick="enter('private')">Create private room</button>
+  <input id="code" placeholder="Room code" size="9" maxlength="6">
+  <button onclick="enter('join')">Join room</button>
+</div>
+<div id="info"></div>
+<div id="game" hidden style="width:100%">
+  <svg id="board" viewBox="0 0 600 480"></svg>
+  <div id="players" class="row"></div>
+  <p><button id="roll" onclick="send({a:'roll'})">Roll dice</button></p>
+  <div id="power" class="row"></div>
+  <p>Tap the number on the Door Key</p>
+  <div id="pad" class="row"></div>
+  <p id="log"></p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const C=['#ff4d5e','#3d8bff','#2fd17c','#ffd23f'], ICON=['♦','●','▲','★'], FACE='⚀⚁⚂⚃⚄⚅';
+const NAMES={skip:'Skip Strike',block:'Next Katte Skip',reverse:'Reverse Attack',control:'Coin Control'};
+// 50 boxes clockwise-numbered around a 15 x 12 ring
+const xy=i=>i<=15?[i-1,11]:i<=26?[14,26-i]:i<=40?[40-i,0]:[0,i-40];
+const txt=(id,x,y,size,v='')=>`<text id="${id}" x="${x}" y="${y}" font-size="${size}" text-anchor="middle" fill="#fff">${v}</text>`;
+let svg='';
+for(let i=1;i<=50;i++){const [x,y]=xy(i);
+  svg+=`<rect id="c${i}" x="${x*40+2}" y="${y*40+2}" width="36" height="36" rx="7" fill="#241f5c" stroke="#575099"/><text x="${x*40+5}" y="${y*40+13}" font-size="10" fill="#bbb6e8">${i}</text>`}
+svg+=txt('turn',300,75,17)+'<circle cx="300" cy="180" r="70" fill="#1c1850" stroke="#ffd23f" stroke-width="4"/>'
+  +txt('key',300,202,64,'00')+txt('meta',300,275,13)+txt('die',300,360,80)
+  +txt('',120,425,14,'Start')+txt('',480,425,14,'🚪 Door Home');
+for(let i=0;i<4;i++)svg+=`<g class="t" id="p${i}" hidden><circle r="9" fill="${C[i]}" stroke="#fff" stroke-width="2"/><text y="4" font-size="11" text-anchor="middle">${ICON[i]}</text></g>`;
+$('board').innerHTML=svg;
+for(let n=1;n<=9;n++){const b=document.createElement('button');b.textContent=n;b.onclick=()=>send({a:'key',n});$('pad').append(b)}
+
+let ws, lastRoll=0, lastKey=0, audio, join=JSON.parse(sessionStorage.getItem('ls')||'null');
+addEventListener('pointerdown',()=>audio??=new AudioContext());
+function beep(f){if(!audio)return;const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.2)}
+const send=m=>ws.readyState===1&&ws.send(JSON.stringify(m));
+function enter(mode){join={a:'join',mode,name:$('name').value,code:$('code').value};send(join)}
+function use(target,back){if(confirm('Use this power now?'))send({a:'power',target,back:!!back})}
+function connect(){
+  ws=new WebSocket(location.origin.replace(/^http/,'ws')+'/ws');
+  ws.onopen=()=>{$('info').textContent='';if(join)send(join)};
+  ws.onclose=()=>{$('info').textContent='Reconnecting…';setTimeout(connect,1500)};
+  ws.onmessage=e=>{const m=JSON.parse(e.data);
+    if(m.t==='joined'){join={a:'join',mode:'join',name:join.name,code:m.code,token:m.token};sessionStorage.setItem('ls',JSON.stringify(join))}
+    else if(m.t==='error'){join=null;sessionStorage.removeItem('ls');$('info').textContent=m.msg;$('lobby').hidden=false;$('game').hidden=true}
+    else render(m)};
+}
+function render(m){
+  const me=m.you;
+  $('lobby').hidden=true;$('game').hidden=false;
+  $('info').textContent=`Room ${join.code}`+(m.started?'':`: waiting for players (${m.players.length}/4). Share this code.`);
+  for(let i=0;i<4;i++){const p=m.players[i], el=$('p'+i);
+    el.toggleAttribute('hidden',!p);if(!p)continue;
+    let x=120,y=390;
+    if(p.pos>50)x=480;else if(p.pos){const c=xy(p.pos);x=c[0]*40+20;y=c[1]*40+20}
+    el.style.transform=`translate(${x+(i%2?8:-8)}px,${y+(i>1?8:-8)}px)`}
+  $('players').innerHTML=m.players.map((p,i)=>`<b style="color:${C[i]}">${ICON[i]} ${p.name}${i===me?' (you)':''}: ${p.pos>50?'Home':p.pos?'box '+p.pos:'Start'}${p.skips?' ⛔':''}${p.blocked?' 🔒':''}${p.online?'':' (offline)'}</b>`).join('');
+  if(!m.started){$('roll').disabled=true;return}
+  const won=m.winner!==null, mine=m.turn===me&&!won, k=m.key;
+  for(let i=1;i<=50;i++)$('c'+i).style.fill=m.tiles.includes(i)?'#8b2fc9':'';
+  const next=[1,2,3,4].map(d=>(m.turn+d)%4).find(i=>!m.players[i].skips)??m.turn;
+  $('turn').textContent=won?`🏆 ${m.players[m.winner].name} wins!`:`${m.players[m.turn].name}'s turn, ${m.time}s (next: ${m.players[next].name})`;
+  $('key').textContent=k.value||'00';$('key').classList.toggle('glow',!!k.value);
+  if(k.value&&k.value!==lastKey)beep(880);lastKey=k.value;
+  $('meta').textContent=`Cycle ${k.cycle}: ${k.ends}s left, ${k.left} keys left, next in ${k.next}s`;
+  if(m.roll[0]!==lastRoll){lastRoll=m.roll[0];
+    if(m.roll[1]){let n=0;beep(330);const h=setInterval(()=>{$('die').textContent=FACE[n%6];if(++n>8){clearInterval(h);$('die').textContent=FACE[m.roll[1]-1]}},60)}
+    else $('die').textContent=''}
+  $('roll').disabled=!mine||!!m.pending;
+  let h='';
+  if(won)h=`<button onclick="send({a:'rematch'})">Rematch</button>`;
+  else if(mine&&m.pending){h=`<b>⚡ ${NAMES[m.pending]}</b>`;
+    if(m.pending==='reverse')h+='<button onclick="use()">Attack all opponents</button>';
+    else m.players.forEach((p,i)=>{if(i===me)return;
+      h+=m.pending==='control'?`<button onclick="use(${i},1)">Move ${p.name} back</button><button onclick="use(${i},0)">Move ${p.name} forward</button>`:`<button onclick="use(${i})">${p.name}</button>`})}
+  if($('power').dataset.h!==h)$('power').innerHTML=$('power').dataset.h=h;
+  $('log').innerHTML=[...m.log].reverse().join('<br>');
+}
+connect();
+</script>
