@@ -5,6 +5,7 @@ from pathlib import Path
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 import auth
+import social
 
 HOME, TURN = 51, 20          # 50 boxes, then Door Home; seconds per turn
 rng = secrets.SystemRandom()
@@ -151,6 +152,12 @@ async def lifespan(_):
 
 app = FastAPI(lifespan=lifespan)
 app.include_router(auth.router)
+app.include_router(social.router)
+
+
+@app.get("/home.js")
+def home_js():
+    return FileResponse(Path(__file__).with_name("home.js"))
 
 
 def join(m):
@@ -162,7 +169,7 @@ def join(m):
     code, mode = str(m.get("code") or "").strip().upper(), m.get("mode")
     size = m.get("size") if m.get("size") in (2, 3, 4) else 4
     look = m.get("look")
-    if not (isinstance(look, list) and len(look) == 4 and all(type(x) is int and 0 <= x < 6 for x in look)):
+    if not (isinstance(look, list) and len(look) == 7 and all(type(x) is int and 0 <= x < 6 for x in look)):
         look = None
     if mode == "quick":
         code = next((c for c, r in rooms.items() if r.public and r.size == size and len(r.players) < size), None)
