@@ -62,6 +62,10 @@
           <label for="email">Email or player name</label>
           <input id="email" name="email" type="text" autocomplete="username" placeholder="Enter your email or name" required>
         </div>
+        <div class="field" id="mail-field" hidden>
+          <label for="mail">Email</label>
+          <input id="mail" type="email" autocomplete="email" placeholder="you@example.com">
+        </div>
         <div class="field">
           <label for="password">Password</label>
           <div class="password-wrap">
@@ -71,24 +75,41 @@
         </div>
         <div class="options">
           <label class="remember"><input type="checkbox" name="remember"> Remember me</label>
-          <a href="#forgot" id="forgot-link">Forgot password?</a>
         </div>
         <button class="submit" type="submit">Enter the game</button>
         <p class="message" id="message" role="status" aria-live="polite"></p>
       </form>
       <div class="divider">NEW TO THE ADVENTURE?</div>
-      <p class="signup">Create a player account <a href="#signup" id="signup-link">Sign up</a></p>
+      <p class="signup"><span id="ask">No account?</span> <a href="#" id="signup-link">Create account</a></p>
     </section>
-    <a class="back" href="index.html">← Back to the game</a>
+    <a class="back" href="#" id="guest">Play as guest against the computer</a>
   </main>
   <script>
     const bg=document.getElementById('bg');
     bg.innerHTML=Array.from({length:36},()=>{const d=8+Math.random()*12,z=2+Math.random()*3;return `<i style="left:${Math.random()*100}%;width:${z}px;height:${z}px;animation-duration:${d}s;animation-delay:-${Math.random()*d}s"></i>`}).join('');
     const password=document.getElementById('password'),toggle=document.getElementById('toggle-password');
     toggle.addEventListener('click',()=>{const showing=password.type==='text';password.type=showing?'password':'text';toggle.textContent=showing?'Show':'Hide';toggle.setAttribute('aria-label',showing?'Show password':'Hide password')});
-    document.getElementById('login-form').addEventListener('submit',event=>{event.preventDefault();document.getElementById('message').textContent='Login form is ready to connect to your authentication service.'});
-    document.getElementById('forgot-link').addEventListener('click',event=>{event.preventDefault();document.getElementById('message').textContent='Connect this link to your password reset flow.'});
-    document.getElementById('signup-link').addEventListener('click',event=>{event.preventDefault();document.getElementById('message').textContent='Connect this link to your account registration flow.'});
+    const $=id=>document.getElementById(id);let creating=false;
+    $('signup-link').onclick=e=>{e.preventDefault();creating=!creating;
+      $('mail-field').hidden=!creating;$('mail').required=creating;$('message').textContent='';
+      $('login-title').textContent=creating?'Create account':'Welcome back';
+      document.querySelector('[for=email]').textContent=creating?'Player name':'Email or player name';
+      $('email').placeholder=creating?'3 to 12 letters or numbers':'Enter your email or name';
+      password.autocomplete=creating?'new-password':'current-password';
+      document.querySelector('.submit').textContent=creating?'Create account':'Enter the game';
+      $('ask').textContent=creating?'Have an account?':'No account?';
+      $('signup-link').textContent=creating?'Sign in':'Create account'};
+    const enterGame=()=>{sessionStorage.removeItem('ls');location.href='/'};
+    function welcome(){
+      if(!window.speechSynthesis)return enterGame();
+      const u=new SpeechSynthesisUtterance('Welcome to Strike to Door');u.lang='en-IN';
+      u.onend=u.onerror=enterGame;speechSynthesis.cancel();speechSynthesis.speak(u);setTimeout(enterGame,3500)}
+    $('login-form').onsubmit=async e=>{e.preventDefault();const b=document.querySelector('.submit');b.disabled=true;$('message').textContent='Please wait…';
+      try{const r=await fetch(creating?'/api/signup':'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('email').value,email:$('mail').value,password:password.value,remember:document.querySelector('[name=remember]').checked})});
+        const d=await r.json();if(!r.ok)throw Error(d.detail);
+        sessionStorage.removeItem('guest');$('message').textContent='Welcome, '+d.name+'!';welcome()}
+      catch(err){$('message').textContent=err.message;b.disabled=false}};
+    $('guest').onclick=e=>{e.preventDefault();sessionStorage.setItem('guest','1');welcome()};
   </script>
 </body>
 </html>
