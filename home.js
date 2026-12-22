@@ -1,44 +1,69 @@
-// game home menu
-const css=document.createElement('style');css.textContent=`
-#lobby{max-width:460px}#top{display:flex;justify-content:space-around;font-weight:900;color:#ffd45a;background:#0006;border-radius:12px;padding:10px}
-#tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}#tabs button{padding:8px 0;font-size:12px}#tabs .sel{background:#e8a824;color:#3b2600}
-.pane{display:flex;flex-direction:column;gap:12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tile{padding:14px 6px;font-size:14px;min-height:74px}.tile.sel{outline:3px solid #ffd45a}.row{display:flex;gap:6px;align-items:center}.row span,.row input{flex:1;text-align:left}`;
-document.head.append(css);
-const MAPS=['Forest','Desert','Ocean','Volcano','Candy','Snow','Night','Autumn','Galaxy','Royal'],HUE=[0,285,70,240,190,60,120,320,150,35];
-let data={games:0,tokens:0,friends:[],notes:[]},tab='Play',map=+(load('map')||0);
-const paint=()=>$('board').style.filter=`hue-rotate(${HUE[map]}deg) brightness(${map===6?1.1:1.4})`;
-const post=async(u,b={})=>{const r=await fetch('/api/'+u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
-  if(!r.ok)$('info').textContent=(await r.json()).detail;await refresh()};
+// game home screen
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
-const top1=el('div',{id:'top'}),tabs=el('div',{id:'tabs'}),panes={};
-for(const t of ['Play','Maps','Shop','Friends','Profile'])panes[t]=el('div',{className:'pane',hidden:t!=='Play'});
+// name, sky, horizon, far hill, near hill, decoration
+const tree=c=>`<path d="M0 0v-9" stroke="#5a3a22" stroke-width="4"/><path d="M-11-7L0-32L11-7Z" fill="${c}"/>`,
+  dot=(c,r)=>`<path d="M0 0v-16" stroke="#fff" stroke-width="2"/><circle cy="-20" r="${r}" fill="${c}" stroke="#fff8" stroke-width="2"/>`;
+const MAPS=[['Forest','#5ec8ff','#d8f6c8','#3f9e4d','#247a37',tree('#0f5c32')],
+  ['Desert','#ffb45a','#ffe9b0','#e0a24a','#c9822e','<path d="M0 0v-26M0-12h-8v-8M0-16h8v-8" fill="none" stroke="#2f7d43" stroke-width="5" stroke-linecap="round"/>'],
+  ['Ocean','#48b9f5','#cdf3ff','#1f86c9','#0d5f9c','<path d="M-10-4L0-26V-4ZM-12-2H12L7 4H-7Z" fill="#fff"/>'],
+  ['Volcano','#3b0d0d','#ff7a2f','#5c2418','#2b1210','<path d="M-7 0Q-12-14 0-24Q-1-13 7-10Q10-2 3 0Z" fill="#ffb21e"/>'],
+  ['Candy','#ff9fd0','#ffe6f4','#b98cff','#ff6fb0',dot('#ff3f7f',8)],
+  ['Snow','#8fb8e8','#eef7ff','#cfe3f5','#ffffff',tree('#2d6a73')],
+  ['Night','#070b2a','#31407a','#1c2a55','#0e1836',dot('#ffd45a',5)],
+  ['Autumn','#ffc27a','#fff0c9','#c56a25','#8f4514',tree('#e4572e')],
+  ['Galaxy','#12002e','#6b1fa8','#3a1470','#1d0845',dot('#38e8ff',6)],
+  ['Royal','#5a7bff','#ffe9b0','#7a4fb0','#4b2d7f','<path d="M-9 0V-22L-4-17L0-26L4-17L9-22V0Z" fill="#ffd45a"/>']];
+const thumb=([n,a,b,far,near,deco],i)=>`<svg viewBox="0 0 160 100"><defs><linearGradient id="s${i}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset=".7" stop-color="${b}"/></linearGradient></defs><rect width="160" height="100" fill="url(#s${i})"/><circle cx="126" cy="22" r="11" fill="#fff6c8"/><path d="M0 64L34 30L66 62L104 26L160 66V100H0Z" fill="${far}"/><path d="M0 68Q50 44 92 66T160 60V100H0Z" fill="${near}"/><path d="M62 100Q112 84 76 75T92 60" fill="none" stroke="#e8c98a" stroke-width="9" stroke-linecap="round"/><path d="M86 61V50a6 7 0 0 1 12 0v11Z" fill="#7a4320" stroke="#ffd45a" stroke-width="2"/>`
+  +[[22,86,1.1],[136,88,1.3],[44,70,.7]].map(([x,y,s])=>`<g transform="translate(${x} ${y}) scale(${s})">${deco}</g>`).join('')+'</svg>';
+const HUE=[0,285,70,240,190,60,120,320,150,35];
+let data={games:0,tokens:0,friends:[],notes:[]},map=+(load('map')||0);
+const post=async(u,b={})=>{const r=await fetch('/api/'+u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+  $('info').textContent=r.ok?'':(await r.json()).detail;await refresh()};
+// pop-up sheets
+const panes={},title=el('h2'),body=el('div',{className:'card2'}),sheet=el('div',{className:'sheet',hidden:true},body);
+body.append(el('button',{className:'mini',textContent:'✕ Close',onclick:()=>sheet.hidden=true}),title);
+for(const t of ['Play','Shop','Friends','Profile','Settings'])body.append(panes[t]=el('div',{className:'pane'}));
+const open=t=>{title.textContent=t;for(const k in panes)panes[k].hidden=k!==t;sheet.hidden=false};
 panes.Play.append(...$('lobby').children);
 const player=panes.Play.querySelector('details');player.open=true;
-$('lobby').append(top1,tabs,...Object.values(panes));
-function draw5(){
-  top1.replaceChildren(el('span',{textContent:'🟢 '+(data.online??'-')+' online'}),el('span',{textContent:'🎮 '+data.games+' played'}),el('span',{textContent:'🪙 '+data.tokens}));
-  tabs.replaceChildren(...Object.keys(panes).map(t=>el('button',{className:t===tab?'sel':'',textContent:t+(t==='Friends'&&data.notes.length?' 🔔'+data.notes.length:''),
-    onclick:()=>{tab=t;for(const k in panes)panes[k].hidden=k!==t;draw5()}})));
-  const open=Math.min(10,1+Math.floor(data.games/2));if(map>=open)map=0;paint();
-  panes.Maps.replaceChildren(el('div',{className:'grid'},...MAPS.map((m,i)=>el('button',{className:'tile'+(i===map?' sel':''),disabled:i>=open,
-    textContent:i<open?'🗺 '+m:`🔒 ${m} (${i*2} games)`,onclick:()=>{map=i;save('map',i);draw5()}}))));
-  const items=[];OPTS.forEach(([name,vals],i)=>[1,3,4,5,6].includes(i)&&vals.forEach((v,k)=>{if(!k)return;const id=i+':'+k,has=owned.includes(id),price={1:40,3:60,4:30,5:30,6:50}[i];
-    items.push(el('button',{className:'tile',textContent:`${v} ${name.toLowerCase()} ${has?'✔ Wear':'🪙 '+price}`,
-      onclick:()=>{if(has){look[i]=k;save('look',JSON.stringify(look));profile();post('profile',{look})}else if(confirm(`Buy for ${price} tokens?`))post('buy',{item:id})}}))}));
+panes.Profile.append($('who'),player);
+panes.Settings.append(toggle('🎵 Music',()=>music,()=>{music=!music;save('music',+music)}),toggle('🔊 Sounds',()=>!muted,()=>{muted=!muted;save('sfx',+!muted)}));
+// home screen
+const round=(icon,t)=>el('button',{className:'round',textContent:icon,ariaLabel:t,onclick:()=>open(t)});
+const games=el('div',{className:'pill'}),coins=el('div',{className:'pill'}),online=el('div',{className:'pill'});
+document.body.insertBefore(el('div',{id:'hud'},round('👤','Profile'),online,games,coins,round('⚙️','Settings')),document.querySelector('h1'));
+const wood=(icon,text,go)=>el('button',{className:'wood',onclick:go},el('b',{textContent:icon}),text);
+const hero=el('div');
+const rail=el('div',{id:'maps'}),cards=MAPS.map((m,i)=>{const c=el('button',{onclick:()=>{if(c.classList.contains('lock'))return $('info').textContent=`Play ${i*2} games to unlock ${m[0]}.`;map=i;save('map',i);paint()}});
+  c.innerHTML=thumb(m,i)+`<span>${m[0]}</span>`;rail.append(c);return c});
+$('lobby').append(el('div',{id:'stage'},el('div',{className:'col'},wood('🧍','Characters',()=>open('Profile')),wood('🗺️','Maps',()=>rail.scrollBy({left:410,behavior:'smooth'}))),hero,
+  el('div',{className:'col'},wood('🛒','Shop',()=>open('Shop')),wood('👥','Friends',()=>open('Friends')))),
+  rail,el('button',{id:'play',textContent:'▶ PLAY',onclick:()=>open('Play')}),sheet);
+function paint(){
+  const n=Math.min(10,1+Math.floor(data.games/2));if(map>=n)map=0;
+  cards.forEach((c,i)=>{c.className=(i>=n?'lock':'')+(i===map?' sel':'')});
+  $('board').style.filter=`hue-rotate(${HUE[map]}deg) brightness(${map===6?1.1:1.4})`;
+  online.textContent='🟢 '+(data.online??'-');games.textContent='🎮 '+data.games;coins.textContent='🪙 '+data.tokens;
+  hero.innerHTML=`<svg id="hero" viewBox="-30 -90 60 108"><ellipse cy="12" rx="24" ry="6" fill="#ffd45a66"/>${guy(0,look).replace('class="you"','display="none"')}</svg>`;
+}
+$('opts').addEventListener('change',paint);
+function shop(){
+  const items=[];OPTS.forEach(([name,vals],i)=>[1,3,4,5,6].includes(i)&&vals.forEach((v,k)=>{if(!k)return;const id=i+':'+k,has=owned.includes(id),price={1:40,3:60,4:30,5:30,6:50}[i],trial=[...look];trial[i]=k;
+    const b=el('button',{className:'tile',onclick:()=>{if(has){look[i]=k;save('look',JSON.stringify(look));profile();post('profile',{look})}else if(confirm(`Buy for ${price} tokens?`))post('buy',{item:id})}});
+    b.innerHTML=`<svg viewBox="-30 -90 60 105" height="80">${guy(0,trial).replace('class="you"','display="none"')}</svg><br>${v} ${name.toLowerCase()}<br>${has?'✔ Wear':'🪙 '+price}`;items.push(b)}));
   panes.Shop.replaceChildren(el('div',{className:'grid'},...items));
 }
 const add=el('input',{placeholder:'Friend’s player name'}),list=el('div',{className:'pane'});
 panes.Friends.append(el('div',{className:'row'},add,el('button',{className:'mini',textContent:'Add',onclick:()=>post('friend',{name:add.value})})),list);
 function friends(){
   list.replaceChildren(...data.friends.map(f=>{const text=el('input',{placeholder:'Message or room code',maxLength:200});
-    return el('div',{className:'pane'},el('div',{className:'row'},el('span',{textContent:(f.online?'🟢 ':'⚪ ')+f.name}),text,el('button',{className:'mini',textContent:'Send',onclick:()=>post('message',{to:f.name,text:text.value})})))}),
+    return el('div',{className:'row'},el('span',{textContent:(f.online?'🟢 ':'⚪ ')+f.name}),text,el('button',{className:'mini',textContent:'Send',onclick:()=>post('message',{to:f.name,text:text.value})}))}),
     ...data.notes.map(n=>el('div',{textContent:'🔔 '+n})));
   if(data.notes.length)list.append(el('button',{className:'mini',textContent:'Clear notifications',onclick:()=>post('read')}));
 }
-panes.Profile.append($('who'),player,toggle('🎵 Music',()=>music,()=>{music=!music;save('music',+music)}),toggle('🔊 Sounds',()=>!muted,()=>{muted=!muted;save('sfx',+!muted)}));
 async function refresh(){
   const r=await fetch('/api/home').catch(()=>0);
-  if(r&&r.ok){data=await r.json();owned=data.owned;draw5();if(!panes.Friends.contains(document.activeElement))friends();if(!player.contains(document.activeElement))profile()}else draw5()}
+  if(r&&r.ok){data=await r.json();owned=data.owned;if(!panes.Friends.contains(document.activeElement))friends();if(!player.contains(document.activeElement))profile()}
+  paint();shop()}
 window.onWin=won=>post('played',{won});
-draw5();refresh();setInterval(()=>{if(!$('lobby').hidden&&!panes.Friends.contains(document.activeElement))refresh()},15000);
+paint();shop();refresh();setInterval(()=>{if(!$('lobby').hidden&&!panes.Friends.contains(document.activeElement))refresh()},15000);
