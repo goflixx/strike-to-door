@@ -20,11 +20,24 @@ def online(name):
     return time.time() - seen.get(name, 0) < 40
 
 
+def today():
+    return time.strftime("%Y-%m-%d", time.gmtime(time.time() + 19800))   # India date
+
+
+@router.post("/daily")
+def daily(request: Request):
+    r = auth.db().users.update_one({"name": me(request), "daily": {"$ne": today()}},
+                                   {"$set": {"daily": today()}, "$inc": {"tokens": 50}})
+    if not r.modified_count:
+        raise HTTPException(400, "Already collected. Come back tomorrow.")
+    return {}
+
+
 @router.get("/home")
 def home(request: Request):
     n = me(request)
     u = auth.db().users.find_one({"name": n})
-    return {"name": n, "tokens": u.get("tokens", 0), "games": u.get("games", 0), "owned": u.get("owned", []),
+    return {"name": n, "claimed": u.get("daily") == today(), "tokens": u.get("tokens", 0), "games": u.get("games", 0), "owned": u.get("owned", []),
             "friends": [{"name": f, "online": online(f)} for f in u.get("friends", [])],
             "notes": u.get("notes", []), "online": sum(online(x) for x in list(seen))}
 
