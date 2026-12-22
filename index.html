@@ -1,51 +1,122 @@
 <!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ludo Strike</title>
+<title>Strike to Door</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚪</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
-body{margin:0;padding:12px;font:16px system-ui,sans-serif;background:#131038;color:#f2f0ff;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
-h1{margin:0;font:italic 900 34px "Arial Black",system-ui;color:#ffd23f;text-shadow:3px 3px 0 #ff4d5e}
-button,input{font:inherit;padding:10px 14px;border-radius:10px;border:2px solid #575099;background:#241f5c;color:inherit}
-button{cursor:pointer;touch-action:manipulation}button:disabled{opacity:.35;cursor:default}
-.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
-#board{width:100%;max-width:760px}
-.t{transition:transform .8s}
-.glow{filter:drop-shadow(0 0 12px #ffd23f);fill:#ffd23f}
-#power:not(:empty){background:#3a1c66;border:2px solid #ffd23f;border-radius:14px;padding:12px}
+*{box-sizing:border-box}
+body{margin:0;padding:12px;min-height:100vh;font:16px Outfit,system-ui,sans-serif;background:#0b1430;color:#fff;text-align:center}
+h1{display:flex;justify-content:center;align-items:center;gap:12px;margin:8px;font-weight:900;font-size:clamp(30px,8vw,46px);color:#fff8e7;text-shadow:0 3px 0 #9a6b14,0 6px 18px #000}
+.door{width:.75em;height:1.05em;flex:none}
+button,input{font:700 16px Outfit,system-ui;padding:13px 18px;border-radius:12px;min-width:0}
+input{border:2px solid #d9c9a0;background:#fff8e7;color:#14224d}
+button{border:1px solid #fff4;background:linear-gradient(#35509b,#1c2c5e);color:#fff;box-shadow:0 4px 0 #070d24,0 8px 14px #0006;cursor:pointer;touch-action:manipulation}
+button:active:enabled{transform:translateY(3px);box-shadow:0 1px 0 #070d24}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #ffd45a}
+.go{border:0;background:linear-gradient(#ffe08a,#e8a824);color:#3b2600;box-shadow:0 5px 0 #8c5e0a,0 10px 18px #0007;font-size:21px;font-weight:900}
+#lobby{display:flex;flex-direction:column;gap:16px;max-width:380px;margin:20px auto;padding:26px;border-radius:22px;background:#101c42f2;border:2px solid #e8b84b;box-shadow:0 20px 50px #000a}
+.join{display:flex;gap:8px}.join input{flex:1}
+#info{margin:8px;color:#f5dfa6}
+#game{display:flex;flex-direction:column;gap:14px;max-width:1150px;margin:auto}
+#players{grid-area:p;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{padding:10px;border-radius:12px;background:#101c42f2;border-top:5px solid var(--c);font-size:14px}
+.card b{display:block;font-size:15px}
+.card.on{background:var(--c);box-shadow:0 0 0 3px #fff,0 8px 20px #0008;text-shadow:0 1px 3px #000}
+#board{grid-area:b;width:100%;padding:8px;border-radius:20px;background:#fff8e7;border:6px solid #e8b84b;box-shadow:0 0 0 3px #8c5e0a,0 22px 50px #000b}
+#board text{fill:#14224d;font-weight:700}
+#board text.num{fill:#fff;font-weight:900}
+#board rect{stroke:#0003}
+#board rect:nth-of-type(4n+1){fill:#e5394b}#board rect:nth-of-type(4n+2){fill:#2f6fe0}
+#board rect:nth-of-type(4n+3){fill:#1fa866}#board rect:nth-of-type(4n){fill:#d99a00}
+#board rect.katte{fill:#6a1bb1;stroke:#ffd45a;stroke-width:4;animation:pulse 1s infinite alternate}
+#board>circle{fill:#14224d;stroke:#e8b84b;stroke-width:6}
+#board #key{fill:#fff}#board #key.glow{fill:#ffd45a;filter:drop-shadow(0 0 10px #ffd45a)}
+.t{transition:transform .8s;filter:drop-shadow(0 3px 2px #0009)}
+#board .t text{fill:#fff}
+.dock{grid-area:d;position:sticky;bottom:0;display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:18px;background:#101c42f7;border:1px solid #e8b84b88}
+#pad{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+#pad button{padding:12px 0;background:#fff8e7;color:#14224d;box-shadow:0 4px 0 #b59a5c}
+#roll:enabled{animation:pulse .7s infinite alternate}
+#log{grid-area:l;font-size:14px;color:#d6def5}
+#power:not(:empty){position:fixed;z-index:5;left:4%;right:4%;bottom:20px;max-width:440px;margin:auto;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:18px;border-radius:20px;background:#14224d;border:3px solid #e8b84b;box-shadow:0 20px 50px #000c}
+@keyframes pulse{to{filter:brightness(1.25)}}
+@media(min-width:900px){#game{display:grid;grid-template-columns:1.8fr 1fr;grid-template-areas:"b p" "b d" "b l";align-items:start}.dock{position:static}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 [hidden]{display:none!important}
+#bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(ellipse at 50% -10%,#6a3fd1aa,transparent 60%),radial-gradient(ellipse at 50% 115%,#e8791f66,transparent 55%),linear-gradient(#070817,#150c30 60%,#1d0e24)}
+#bg:before{content:"";position:absolute;left:50%;top:-80vmax;width:160vmax;height:160vmax;margin-left:-80vmax;background:repeating-conic-gradient(#ffe3a016 0 5deg,transparent 5deg 18deg);-webkit-mask:radial-gradient(#000,transparent 65%);mask:radial-gradient(#000,transparent 65%);animation:rays 90s linear infinite}
+#bg i{position:absolute;bottom:-10px;border-radius:50%;background:#ffd98a;box-shadow:0 0 8px 2px #ffb84a;animation:rise linear infinite}
+@keyframes rays{to{transform:rotate(360deg)}}
+@keyframes rise{to{transform:translate(40px,-110vh);opacity:0}}
+h1{gap:.55em;margin:42px 0 24px;font-size:clamp(26px,7.4vw,46px)}
+.title{font-weight:900;text-shadow:none;background:linear-gradient(#fffbe6,#ffd45a 55%,#c0861c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #5a3a08)}
+.stage{flex:none;display:block}
+.hop{display:block;perspective:300px;animation:hop 5s infinite}
+.die{display:block;position:relative;font-size:1em;width:.9em;height:.9em;transform-style:preserve-3d;animation:tumble 5s cubic-bezier(.3,.6,.4,1) infinite}
+.die i,.die s{position:absolute;inset:0}
+.die s{background:#d8d0bb}
+.die i{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:.06em;border-radius:14%;background:linear-gradient(135deg,#fff,#f1ecdd 60%,#cdc4ac);box-shadow:inset 0 0 .1em #7a6a4088,inset .03em .03em .05em #fff}
+.die b{width:.17em;height:.17em;border-radius:50%;place-self:center;background:radial-gradient(circle at 65% 70%,#555,#000 65%);box-shadow:inset .02em .02em .03em #000,0 .012em .01em #fff}
+.die i:nth-of-type(1) b{width:.25em;height:.25em;background:radial-gradient(circle at 65% 70%,#ff5a5a,#9c0b1c 70%)}
+.shadow{display:block;width:.95em;height:.22em;margin:.45em auto 0;border-radius:50%;background:radial-gradient(#000e,transparent 70%);animation:shade 5s infinite}
+@keyframes tumble{0%{transform:rotateX(-25deg) rotateY(35deg)}36%,50%{transform:rotateX(335deg) rotateY(485deg)}86%,100%{transform:rotateX(695deg) rotateY(755deg)}}
+@keyframes hop{0%,50%{transform:translateY(0);animation-timing-function:cubic-bezier(.2,.6,.4,1)}18%,68%{transform:translateY(-.55em);animation-timing-function:cubic-bezier(.6,0,.8,.4)}36%,86%{transform:translateY(0);animation-timing-function:ease-out}40%,90%{transform:translateY(-.14em);animation-timing-function:ease-in}44%,94%,100%{transform:translateY(0)}}
+@keyframes shade{0%,36%,50%,86%,100%{transform:scale(1);opacity:.9}18%,68%{transform:scale(.55);opacity:.35}}
+.gate{flex:none;position:relative;width:1.15em;height:1.9em;border:.09em solid #d4a94f;border-bottom-width:.05em;border-radius:.6em .6em 0 0;background:radial-gradient(circle at 50% 70%,#fff,#ffe08a 40%,#ff9416);box-shadow:0 0 0 .05em #6d4a12,0 0 .7em #ffb62e;perspective:3em}
+.gate:after{content:"";position:absolute;top:100%;left:-45%;right:-45%;height:.45em;background:linear-gradient(#ffd45acc,transparent);clip-path:polygon(24% 0,76% 0,100% 100%,0 100%);animation:spill 5s ease-in-out infinite}
+.leaf{display:block;position:relative;height:100%;border-radius:.5em .5em 0 0;background:repeating-linear-gradient(90deg,#6b2f10 0 .08em,#80401a .08em .15em,#53230a .15em .17em);box-shadow:inset 0 0 .12em #000a;transform-origin:left;animation:swing 5s ease-in-out infinite}
+.leaf u{position:absolute;left:15%;right:15%;top:10%;height:38%;border-radius:.35em .35em .04em .04em;box-shadow:inset .03em .04em .05em #000b,.02em .02em 0 #d79a6466}
+.leaf u+u{top:57%;height:34%;border-radius:.04em}
+.leaf:after{content:"";position:absolute;right:7%;top:50%;width:.13em;height:.13em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c8,#d9a520 55%,#6b4a00);box-shadow:0 .03em .05em #000}
+@keyframes swing{0%,14%,92%,100%{transform:rotateY(0)}20%{transform:rotateY(-6deg)}48%{transform:rotateY(-82deg)}55%{transform:rotateY(-72deg)}66%{transform:rotateY(-76deg)}95%{transform:rotateY(-4deg)}}
+@keyframes spill{0%,14%,92%,100%{opacity:.1}48%,66%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.die{transform:rotateX(-25deg) rotateY(35deg)}}
 </style>
-<h1>Ludo Strike</h1>
-<div id="lobby" class="row">
-  <input id="name" placeholder="Your name" maxlength="12">
-  <button onclick="enter('quick')">Quick match</button>
-  <button onclick="enter('private')">Create private room</button>
-  <input id="code" placeholder="Room code" size="9" maxlength="6">
-  <button onclick="enter('join')">Join room</button>
+<div id="bg" aria-hidden="true"></div>
+<h1><span class="stage" aria-hidden="true"><span class="hop"><span class="die" id="cube"></span></span><span class="shadow"></span></span><b class="title">Strike to Door</b><span class="gate" aria-hidden="true"><span class="leaf"><u></u><u></u></span></span></h1>
+<div id="lobby">
+<input id="name" placeholder="Your name" maxlength="12">
+<button class="go" onclick="enter('quick')">▶ Play now</button>
+<button onclick="enter('private')">Create private room</button>
+<div class="join"><input id="code" placeholder="Room code" maxlength="6"><button onclick="enter('join')">Join</button></div>
 </div>
 <div id="info"></div>
-<div id="game" hidden style="width:100%">
-  <svg id="board" viewBox="0 0 600 480"></svg>
-  <div id="players" class="row"></div>
-  <p><button id="roll" onclick="send({a:'roll'})">Roll dice</button></p>
-  <div id="power" class="row"></div>
-  <p>Tap the number on the Door Key</p>
-  <div id="pad" class="row"></div>
-  <p id="log"></p>
+<div id="game" hidden>
+<div id="players"></div>
+<svg id="board" viewBox="0 0 600 480"></svg>
+<div class="dock">
+<button id="roll" class="go" onclick="send({a:'roll'})">🎲 Roll dice</button>
+<div>Tap the Door Key number</div>
+<div id="pad"></div>
 </div>
+<p id="log"></p>
+</div>
+<div id="power"></div>
 <script>
 const $=id=>document.getElementById(id);
-const C=['#ff4d5e','#3d8bff','#2fd17c','#ffd23f'], ICON=['♦','●','▲','★'], FACE='⚀⚁⚂⚃⚄⚅';
+const C=['#e5394b','#2f6fe0','#1fa866','#d99a00'], ICON=['♦','●','▲','★'], FACE='⚀⚁⚂⚃⚄⚅';
 const NAMES={skip:'Skip Strike',block:'Next Katte Skip',reverse:'Reverse Attack',control:'Coin Control'};
 // 50 boxes clockwise-numbered around a 15 x 12 ring
 const xy=i=>i<=15?[i-1,11]:i<=26?[14,26-i]:i<=40?[40-i,0]:[0,i-40];
 const txt=(id,x,y,size,v='')=>`<text id="${id}" x="${x}" y="${y}" font-size="${size}" text-anchor="middle" fill="#fff">${v}</text>`;
 let svg='';
 for(let i=1;i<=50;i++){const [x,y]=xy(i);
-  svg+=`<rect id="c${i}" x="${x*40+2}" y="${y*40+2}" width="36" height="36" rx="7" fill="#241f5c" stroke="#575099"/><text x="${x*40+5}" y="${y*40+13}" font-size="10" fill="#bbb6e8">${i}</text>`}
+  svg+=`<rect id="c${i}" x="${x*40+2}" y="${y*40+2}" width="36" height="36" rx="7" fill="#241f5c" stroke="#575099"/><text class="num" x="${x*40+20}" y="${y*40+25}" font-size="15" text-anchor="middle">${i}</text>`}
+svg+=['M300 180L210 90V270Z','M300 180L210 90H390Z','M300 180L390 90V270Z','M300 180L210 270H390Z'].map((d,i)=>`<path d="${d}" fill="${C[i]}"/>`).join('');
+for(const x of [65,425])svg+=`<rect x="${x}" y="355" width="110" height="80" rx="16" style="fill:#e8b84b44;stroke:#e8b84b"/>`;
 svg+=txt('turn',300,75,17)+'<circle cx="300" cy="180" r="70" fill="#1c1850" stroke="#ffd23f" stroke-width="4"/>'
   +txt('key',300,202,64,'00')+txt('meta',300,275,13)+txt('die',300,360,80)
   +txt('',120,425,14,'Start')+txt('',480,425,14,'🚪 Door Home');
 for(let i=0;i<4;i++)svg+=`<g class="t" id="p${i}" hidden><circle r="9" fill="${C[i]}" stroke="#fff" stroke-width="2"/><text y="4" font-size="11" text-anchor="middle">${ICON[i]}</text></g>`;
 $('board').innerHTML=svg;
+// floating golden sparks
+$('bg').innerHTML=Array.from({length:40},()=>{const d=8+Math.random()*12,z=2+Math.random()*3;
+  return `<i style="left:${Math.random()*100}%;width:${z}px;height:${z}px;animation-duration:${d}s;animation-delay:-${Math.random()*d}s"></i>`}).join('');
+// spinning title die: opposite faces add up to 7
+const PIPS=[[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]];
+const TURN=['','rotateY(90deg)','rotateX(90deg)','rotateX(-90deg)','rotateY(-90deg)','rotateY(180deg)'];
+$('cube').innerHTML=PIPS.map((p,i)=>`<s style="transform:${TURN[i]} translateZ(.43em)"></s><i style="transform:${TURN[i]} translateZ(.45em)">${p.map(n=>`<b style="grid-area:${Math.ceil(n/3)}/${(n-1)%3+1}"></b>`).join('')}</i>`).join('');
 for(let n=1;n<=9;n++){const b=document.createElement('button');b.textContent=n;b.onclick=()=>send({a:'key',n});$('pad').append(b)}
 
 let ws, lastRoll=0, lastKey=0, audio, join=JSON.parse(sessionStorage.getItem('ls')||'null');
@@ -72,10 +143,10 @@ function render(m){
     let x=120,y=390;
     if(p.pos>50)x=480;else if(p.pos){const c=xy(p.pos);x=c[0]*40+20;y=c[1]*40+20}
     el.style.transform=`translate(${x+(i%2?8:-8)}px,${y+(i>1?8:-8)}px)`}
-  $('players').innerHTML=m.players.map((p,i)=>`<b style="color:${C[i]}">${ICON[i]} ${p.name}${i===me?' (you)':''}: ${p.pos>50?'Home':p.pos?'box '+p.pos:'Start'}${p.skips?' ⛔':''}${p.blocked?' 🔒':''}${p.online?'':' (offline)'}</b>`).join('');
+  $('players').innerHTML=m.players.map((p,i)=>`<div class="card${m.started&&m.turn===i?' on':''}" style="--c:${C[i]}"><b>${ICON[i]} ${p.name}${i===me?' (you)':''}</b>${p.pos>50?'Home':p.pos?'Box '+p.pos:'Start'}${p.skips?' ⛔':''}${p.blocked?' 🔒':''}${p.online?'':' (offline)'}</div>`).join('');
   if(!m.started){$('roll').disabled=true;return}
   const won=m.winner!==null, mine=m.turn===me&&!won, k=m.key;
-  for(let i=1;i<=50;i++)$('c'+i).style.fill=m.tiles.includes(i)?'#8b2fc9':'';
+  for(let i=1;i<=50;i++)$('c'+i).classList.toggle('katte',m.tiles.includes(i));
   const next=[1,2,3,4].map(d=>(m.turn+d)%4).find(i=>!m.players[i].skips)??m.turn;
   $('turn').textContent=won?`🏆 ${m.players[m.winner].name} wins!`:`${m.players[m.turn].name}'s turn, ${m.time}s (next: ${m.players[next].name})`;
   $('key').textContent=k.value||'00';$('key').classList.toggle('glow',!!k.value);
