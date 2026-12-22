@@ -37,7 +37,10 @@ def daily(request: Request):
 def home(request: Request):
     n = me(request)
     u = auth.db().users.find_one({"name": n})
-    return {"name": n, "claimed": u.get("daily") == today(), "tokens": u.get("tokens", 0), "games": u.get("games", 0), "owned": u.get("owned", []),
+    uid = u.get("uid") or str(u["_id"])[-6:].upper()
+    if not u.get("uid"):
+        auth.db().users.update_one({"name": n}, {"$set": {"uid": uid}})
+    return {"id": uid, "name": n, "claimed": u.get("daily") == today(), "tokens": u.get("tokens", 0), "games": u.get("games", 0), "owned": u.get("owned", []),
             "friends": [{"name": f, "online": online(f)} for f in u.get("friends", [])],
             "notes": u.get("notes", []), "online": sum(online(x) for x in list(seen))}
 
@@ -71,7 +74,8 @@ def note(to, text):
 @router.post("/friend")
 def friend(body: dict, request: Request):
     n, users = me(request), auth.db().users
-    f = users.find_one({"name_key": str(body.get("name")).strip().lower()})
+    q = str(body.get("name")).strip()
+    f = users.find_one({"$or": [{"name_key": q.lower()}, {"uid": q.upper()}]})
     if not f or f["name"] == n:
         raise HTTPException(404, "Player not found.")
     if not users.find_one({"name": n, "friends": f["name"]}):
