@@ -94,6 +94,7 @@ h1{gap:.55em;margin:42px 0 24px;font-size:clamp(26px,7.4vw,46px)}
 .flag{transform-box:fill-box;transform-origin:left;animation:wave .5s ease-in-out infinite alternate}@keyframes wave{to{transform:skewY(12deg) scaleX(.82)}}
 .guy{transform-box:fill-box;transform-origin:50% 100%;animation:idle 2s ease-in-out infinite}@keyframes idle{50%{transform:scaleY(1.05)}}
 .walk .guy{animation:walk .22s ease-in-out infinite alternate}@keyframes walk{from{transform:rotate(-9deg)}to{transform:translateY(-12px) rotate(9deg)}}
+#board g.t{transition:transform .4s}
 .you{display:none}.mine .you{display:block}
 </style>
 <link rel="stylesheet" href="/css/home.css">
@@ -165,10 +166,11 @@ svg+='<g transform="translate(300 3900)"><ellipse rx="115" ry="60" fill="url(#st
   +[-160,160].map(x=>`<rect x="${x-11}" y="-70" width="22" height="105" rx="4" fill="url(#stone)" stroke="#a5731f" stroke-width="2"/><circle class="flame" cx="${x}" cy="-88" r="26" fill="url(#fire)"/>`).join('')+'<text y="106">START</text></g>';
 const SKIN=['#f1c9a0','#c68642','#e8b184','#8d5524'],HAIRC=['#3b1f0e','#151515','#7a1020','#5a2d0c'],
   HAIR=['M-13-47L-11-60L-5-54L0-63L5-54L11-60L13-47Q0-55-13-47Z','M-15-35Q-19-60 0-59Q19-60 15-35L11-35Q14-51 0-51Q-14-51-11-35Z','M-13-48Q-12-62 0-62Q12-62 13-48H23V-45H-13Z','M-13-46Q-13-60 0-59Q13-60 13-46Q3-54-13-46ZM10-56Q26-54 21-34Q17-46 11-48Z'];
+document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute"><linearGradient id="shade"><stop stop-color="#fff" stop-opacity=".45"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient><radialGradient id="ball" cx=".35" cy=".3" r=".75"><stop stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient></svg>');
 const DRESS=['#e5394b','#2f6fe0','#1fa866','#d99a00','#9b4dca','#e8559b'];
 function guy(i,l){const [girl,dress,skin,acc,shoe=0,slv=0,pant=0]=l||[],c=l?DRESS[dress]:C[i],line=(d,s)=>`<path d="${d}" stroke="${s}" stroke-width="7" stroke-linecap="round"/>`;
   return line('M-5-10L-7 7M5-10L7 7',['#2b2320','#2f6fe0','#111','#eee'][pant])+line('M-11 8h5M6 8h5',['#111','#e5394b','#fff','#ffd45a'][shoe])+line('M-10-27L-19-12M10-27L19-12',[c,'#ffd45a','#fff','#111'][slv])
-  +`<path d="${girl?'M-8-32Q0-37 8-32L18-4H-18Z':'M-12-30Q0-38 12-30L11-7H-11Z'}" fill="${c}" stroke="#fff8" stroke-width="1.5"/><circle cy="-44" r="13" fill="${SKIN[l?skin:i]}"/>`
+  +`<path d="${girl?'M-8-32Q0-37 8-32L18-4H-18Z':'M-12-30Q0-38 12-30L11-7H-11Z'}" fill="${c}" stroke="#fff8" stroke-width="1.5"/><path d="${girl?'M-8-32Q0-37 8-32L18-4H-18Z':'M-12-30Q0-38 12-30L11-7H-11Z'}" fill="url(#shade)"/><circle cy="-44" r="13" fill="${SKIN[l?skin:i]}"/><circle cy="-44" r="13" fill="url(#ball)"/>`
   +`<path d="${l?(girl?HAIR[1]:'M-13-47Q-13-61 0-61Q13-61 13-47Q0-55-13-47Z'):HAIR[i]}" fill="${l?'#2a1408':HAIRC[i]}"/>`
   +'<circle cx="-4.5" cy="-43" r="1.9"/><circle cx="4.5" cy="-43" r="1.9"/><path d="M-5-38q5 4 10 0" fill="none" stroke="#5a2414" stroke-width="1.6"/>'
   +(acc===1?'<path d="M-13-50Q0-70 13-50H23V-46H-13Z" fill="#1c2c5e"/>':acc===2?'<path d="M-11-55L-11-70L-5-62L0-73L5-62L11-70L11-55Z" fill="#ffd45a" stroke="#8c5e0a"/>':acc===3?'<path d="M-10-43a5 5 0 1 0 10 0a5 5 0 1 0 10 0" fill="none" stroke="#111" stroke-width="2"/>':'')
@@ -181,6 +183,14 @@ wind+='</g>';
 svg+= '</g>'+wind+'<rect width="600" height="640" fill="url(#vig)" pointer-events="none"/><path d="M580 45V600" stroke="#d9b56a88" stroke-width="3"/><text x="578" y="32">🚪</text>'
   +C.map((c,i)=>`<circle class="t" id="m${i}" r="6" fill="${c}" stroke="#fff"/>`).join('');
 $('board').innerHTML=svg;
+$('world').insertAdjacentHTML('beforeend','<g id="mapkey" style="display:none;cursor:pointer"><circle r="34" fill="#ffd45a" stroke="#fff" stroke-width="4"/><text y="8" style="fill:#3b2600">🗝</text></g>');
+$('mapkey').onclick=e=>send({a:'key',n:+e.currentTarget.dataset.n});
+let hold=0,myIdx=0;
+function place(el,i){const b=el.shown;el.style.transform=`translate(${px(b)+(i%2?16:-16)}px,${py(b)+(i>1?10:-10)}px)`}
+function flash(n){const d=document.createElement('div');d.textContent=n;d.style.cssText='position:fixed;left:0;right:0;top:32%;z-index:9;font:900 110px Cinzel,serif;color:#ffd45a;text-shadow:0 6px 0 #5a3a08,0 0 30px #000;pointer-events:none';document.body.append(d);setTimeout(()=>d.remove(),800)}
+setInterval(()=>{let mover;if($('game').hidden)return;
+  if(Date.now()>=hold)for(let i=0;i<4;i++){const el=$('p'+i),d=Math.sign((el.goal??0)-(el.shown??0));el.classList.toggle('walk',!!d);if(d){el.shown+=d;place(el,i);mover??=el}}
+  if(mover)tune([300+mover.shown*8],.06);camAt=(mover||$('p'+myIdx)).shown||0;cam()},420);
 // floating golden sparks
 $('bg').innerHTML=Array.from({length:40},()=>{const d=8+Math.random()*12,z=2+Math.random()*3;
   return `<i style="left:${Math.random()*100}%;width:${z}px;height:${z}px;animation-duration:${d}s;animation-delay:-${Math.random()*d}s"></i>`}).join('');
@@ -217,16 +227,15 @@ function render(m){
     el.toggleAttribute('hidden',!p);$('m'+i).toggleAttribute('hidden',!p);if(!p)continue;
     const look=JSON.stringify(p.look||0);if(el.dataset.look!==look){el.dataset.look=look;el.querySelector('.guy').innerHTML=guy(i,p.look)}
     el.classList.toggle('mine',i===me);
-    el.style.transform=`translate(${px(p.pos)+(i%2?16:-16)}px,${py(p.pos)+(i>1?10:-10)}px)`;
-    if(el.dataset.at!=p.pos){if(el.dataset.at!==undefined){el.classList.add('walk');setTimeout(()=>el.classList.remove('walk'),1000)}el.dataset.at=p.pos}
+    el.goal=p.pos;if(el.shown===undefined||!m.roll?.[0]){el.shown=p.pos;place(el,i)}
     $('m'+i).style.transform=`translate(${574+i*4}px,${600-p.pos/51*550}px)`}
   // camera keeps your coin in view
-  camAt=m.players[me].pos;cam();
+  myIdx=me;
   $('players').innerHTML=m.players.map((p,i)=>`<div class="card${m.started&&m.turn===i?' on':''}" style="--c:${C[i]}"><b>${ICON[i]} ${p.name}${i===me?' (you)':''}</b>${p.pos>50?'Home':p.pos?'Box '+p.pos:'Start'}${p.skips?' ⛔':''}${p.blocked?' 🔒':''}${p.online?'':' (offline)'}<br>🗝 Keys: ${p.got.slice(-8).join(' ')||'none'}</div>`).join('');
   if(!m.started){$('roll').disabled=true;return}
   const won=m.winner!==null, mine=m.turn===me&&!won, k=m.key;
   const spots=m.players.map(p=>p.pos).join();
-  if(lastPos&&spots!==lastPos)tune([392,523,659],.07);lastPos=spots;
+  
   if(m.pending&&m.pending!==lastPend)tune([880,440,880],.12,'square');lastPend=m.pending;
   if(won&&!lastWon)tune([523,659,784,1047,784,1047],.16);if(won&&!lastWon)window.onWin?.(m.winner===me);lastWon=won;
   for(let i=1;i<=50;i++)$('c'+i).classList.toggle('katte',m.tiles.includes(i));
@@ -236,9 +245,11 @@ function render(m){
   $('pad').style.visibility=k.value?'':'hidden';if(k.value&&k.value!==lastKey)beep(880);lastKey=k.value;
   $('meta').textContent=`Cycle ${k.cycle}: ${k.ends}s left, ${k.left} keys left, next in ${k.next}s`;
   if(m.roll[0]!==lastRoll){lastRoll=m.roll[0];
-    if(m.roll[1]){let n=0;tune([200,320,180,290,220,340],.06,'square');const h=setInterval(()=>{$('die').textContent=FACE[n%6];if(++n>8){clearInterval(h);$('die').textContent=FACE[m.roll[1]-1]}},60)}
+    if(m.roll[1]){let n=0;hold=Date.now()+900;setTimeout(()=>flash(m.roll[1]),600);tune([200,320,180,290,220,340],.06,'square');const h=setInterval(()=>{$('die').textContent=FACE[n%6];if(++n>8){clearInterval(h);$('die').textContent=FACE[m.roll[1]-1]}},60)}
     else $('die').textContent=''}
   $('roll').disabled=!mine||!!m.pending;
+  const mk=$('mapkey'),spot=Math.min(50,m.players[me].pos+2+k.value%3);
+  mk.style.display=k.value&&!won?'':'none';mk.dataset.n=k.value;mk.setAttribute('transform',`translate(${px(spot)} ${py(spot)-55})`);mk.lastChild.textContent='🗝'+k.value;
   let h='';
   if(won)h=`<button onclick="send({a:'rematch'})">Rematch</button>`;
   else if(mine&&m.pending){h=`<b>⚡ ${NAMES[m.pending]}</b>`;
@@ -264,7 +275,7 @@ function key(){
   return{id,value:live?L.keys[slot]:0,cycle:c+1,ends:100-Math.floor(t%100),next:5-Math.floor(t%5),left:Object.keys(L.keys).filter(k=>k>slot).length+(live?1:0)}}
 function next(){L.pending=null;L.wait=0;L.end=Date.now()+20000;
   for(;;){L.turn=(L.turn+1)%L.players.length;const p=L.players[L.turn];if(!p.skips)return;p.skips--;L.log.push(p.name+' misses a turn')}}
-function roll(){const p=L.players[L.turn],n=1+rnd(6);L.roll=[L.roll[0]+1,n];p.pos=Math.min(51,p.pos+n);L.log.push(`${p.name} rolled ${n}`);
+function roll(){const p=L.players[L.turn],n=1+(L.turn?Math.min(rnd(6),rnd(6)):rnd(6));L.roll=[L.roll[0]+1,n];p.pos=Math.min(51,p.pos+n);L.log.push(`${p.name} rolled ${n}`);
   if(p.pos===51){L.winner=L.turn;return}
   const k=L.tiles[p.pos];
   if(k&&p.blocked)p.blocked=false;else if(k){L.pending=k;L.wait=0;L.end=Date.now()+20000;L.log.push(`${p.name} landed on ${NAMES[k]}`);return}
@@ -285,8 +296,8 @@ function draw(){render({...L,log:L.log.slice(-5),tiles:Object.keys(L.tiles).map(
 setInterval(()=>{if(!L)return;
   if(L.winner===null){
     const k=key(),g=L;
-    if(k.value&&L.seen!==k.id){L.seen=k.id;if(Math.random()<.5)setTimeout(()=>{if(L===g&&L.winner===null){claim(1+rnd(L.players.length-1),key().value);draw()}},2200)}
-    if(L.turn&&++L.wait>=3){if(L.pending){const o=[...L.players.keys()].filter(i=>i!==L.turn);power(o[rnd(o.length)],true)}else roll()}
+    if(k.value&&L.seen!==k.id){L.seen=k.id;if(Math.random()<.15)setTimeout(()=>{if(L===g&&L.winner===null){claim(1+rnd(L.players.length-1),key().value);draw()}},2200)}
+    if(L.turn&&++L.wait>=9){if(L.pending){const o=[...L.players.keys()].filter(i=>i!==L.turn);Math.random()<.6?next():power(o[rnd(o.length)],true)}else roll()}
     else if(Date.now()>=L.end){L.pending?next():roll()}}
   draw()},500);
 connect();
