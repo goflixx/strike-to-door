@@ -12,13 +12,14 @@ rooms = {}
 
 
 class Room:
-    def __init__(self, public):
+    def __init__(self, public, size=4):
+        self.size = size
         self.public, self.players, self.started = public, [], False
         self.winner, self.last_key, self.touched = None, 0, time.time()
 
     def start(self):
         for p in self.players:
-            p.update(pos=0, skips=0, blocked=False)
+            p.update(pos=0, skips=0, blocked=False, got=[])
         self.tiles = dict(zip(rng.sample(range(4, 49), 4),
                               ["skip", "block", "reverse", "control"]))
         self.turn, self.pending, self.winner, self.roll = 0, None, None, [0, 0]
@@ -52,12 +53,13 @@ class Room:
             self.claimed.add(k["slot"])
             p = self.players[i]
             p["pos"] = min(HOME - 1, p["pos"] + 2)
+            p["got"].append(n)
             self.log.append(f"{p['name']} grabbed key {n}: +2 boxes")
 
     def next_turn(self):
         self.pending = None
         while True:
-            self.turn = (self.turn + 1) % 4
+            self.turn = (self.turn + 1) % len(self.players)
             p = self.players[self.turn]
             if not p["skips"]:
                 break
@@ -91,7 +93,7 @@ class Room:
                     p["pos"] = max(0, p["pos"] - n)
             self.log.append(f"Reverse Attack by {me['name']}: opponents go back {n}")
         else:
-            if type(target) is not int or target not in range(4) or target == self.turn:
+            if type(target) is not int or target not in range(len(self.players)) or target == self.turn:
                 return
             p = self.players[target]
             if kind == "skip":
@@ -106,8 +108,8 @@ class Room:
         self.next_turn()
 
     def state(self):
-        s = {"t": "state", "started": self.started, "players": [
-            {k: p[k] for k in ("name", "pos", "skips", "blocked")} | {"online": p["ws"] is not None}
+        s = {"t": "state", "size": self.size, "started": self.started, "players": [
+            {k: p[k] for k in ("name", "pos", "skips", "blocked", "got", "look")} | {"online": p["ws"] is not None}
             for p in self.players]}
         if self.started:
             s |= {"turn": self.turn, "tiles": list(self.tiles), "pending": self.pending,
@@ -158,16 +160,20 @@ def join(m):
             if p["token"] == token:
                 return code, r, p
     code, mode = str(m.get("code") or "").strip().upper(), m.get("mode")
+    size = m.get("size") if m.get("size") in (2, 3, 4) else 4
+    look = m.get("look")
+    if not (isinstance(look, list) and len(look) == 4 and all(type(x) is int and 0 <= x < 6 for x in look)):
+        look = None
     if mode == "quick":
-        code = next((c for c, r in rooms.items() if r.public and len(r.players) < 4), None)
+        code = next((c for c, r in rooms.items() if r.public and r.size == size and len(r.players) < size), None)
     if mode == "private" or (mode == "quick" and not code):
         code = secrets.token_hex(3).upper()
-        rooms[code] = Room(mode == "quick")
+        rooms[code] = Room(mode == "quick", size)
     r = rooms.get(code)
-    if not r or len(r.players) >= 4:
+    if not r or len(r.players) >= r.size:
         return None
     name = re.sub(r"[^\w ]", "", str(m.get("name") or ""))[:12] or f"Player{len(r.players) + 1}"
-    p = dict(token=secrets.token_urlsafe(16), name=name, ws=None, pos=0, skips=0, blocked=False)
+    p = dict(token=secrets.token_urlsafe(16), name=name, ws=None, pos=0, skips=0, blocked=False, got=[], look=look)
     r.players.append(p)
     return code, r, p
 
@@ -215,7 +221,7 @@ async def socket(ws: WebSocket):
                 code, room, player = found
                 player["ws"] = ws
                 await ws.send_json({"t": "joined", "code": code, "token": player["token"]})
-                if len(room.players) == 4 and not room.started:
+                if len(room.players) == room.size and not room.started:
                     room.start()
             elif room and room.started:
                 i = room.players.index(player)
