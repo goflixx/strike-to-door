@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 import auth
 import social
+import adventure
 
 HOME, TURN = 51, 20          # 50 boxes, then Door Home; seconds per turn
 rng = secrets.SystemRandom()
@@ -154,6 +155,16 @@ async def lifespan(_):
 app = FastAPI(lifespan=lifespan)
 app.include_router(auth.router)
 app.include_router(social.router)
+app.include_router(adventure.router)
+
+
+def static_file(name, media=None):
+    return lambda: FileResponse(Path(__file__).with_name(name), media_type=media)
+
+
+for name, media in (("manifest.webmanifest", "application/manifest+json"), ("sw.js", "text/javascript"),
+                    ("icon-192.png", "image/png"), ("icon-512.png", "image/png")):
+    app.add_api_route("/" + name, static_file(name, media))
 app.mount("/css", StaticFiles(directory=Path(__file__).with_name("css")))
 
 
