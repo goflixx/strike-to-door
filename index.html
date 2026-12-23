@@ -72,6 +72,22 @@ body:not(.playing) .pad,body:not(.playing) #hud,body:not(.playing) #home{display
 #nextBtn{display:none}#menu.won #nextBtn{display:block}#menu.won :is(.home,#playScr){display:none!important}
 #prof{width:min(380px,90vw);max-height:88vh;overflow:auto;touch-action:pan-y;border:1px solid #ffffff30;border-radius:16px;background:#0d1e27;color:#f4f7f5;font:14px Outfit,sans-serif}#prof::backdrop{background:#000b}
 #prof input,#prof select{width:100%;box-sizing:border-box;margin:4px 0 8px;font-size:15px;text-transform:none;user-select:text}
+#prof{width:min(660px,94vw);max-height:92vh;padding:0;overflow:auto;border:2px solid #f2a93b;border-radius:26px;background:#0a1a24;box-shadow:0 0 44px #f2a93b66}
+#prof[open]{display:grid;grid-template-columns:230px 1fr;animation:pop .35s cubic-bezier(.2,1.5,.4,1)}@keyframes pop{from{transform:scale(.7) rotate(-3deg);opacity:0}}
+#prof aside{padding:18px 14px;text-align:center;background:radial-gradient(circle at 50% 22%,#7b3fe4,#1c1a5e 55%,#0a1a24)}
+.ring{width:128px;height:128px;margin:auto;padding:5px;border-radius:50%;position:relative;overflow:hidden}
+.ring::before{content:"";position:absolute;inset:0;background:conic-gradient(#ffe066,#ff4d8d,#39e6ff,#7dff6a,#ffe066);animation:whirl 2.4s linear infinite}@keyframes whirl{to{transform:rotate(1turn)}}
+.ring div{position:relative;height:100%;border-radius:50%;overflow:hidden;background:#2b5d73}.ring img{width:100%;transform:scale(1.55);transform-origin:50% 22%}
+#pname{margin:10px 0 2px;font:900 22px Cinzel,serif;color:#ffe066;overflow-wrap:anywhere}#pid{margin:0 0 12px;font-size:11px;color:#c9c4ff;overflow-wrap:anywhere}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tiles p{margin:0;padding:8px 2px;border-radius:14px;background:#ffffff14;border:1px solid #ffffff2e;font-size:11px}.tiles b{display:block;font-size:22px;color:#fff}
+#prof section{padding:14px 18px;min-width:0}#prof h4{margin:10px 0 6px;font-size:16px;color:#39e6ff}#prof label{font-size:12px;color:#a9bfb8}
+#prof input,#prof select{height:40px;padding:0 12px;border-radius:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.find{display:flex;gap:8px;align-items:center}.find input{flex:1}
+#prof #psave{width:100%;border:0;background:linear-gradient(90deg,#ffb02e,#ff4d8d);color:#1a0b02;font-weight:800}
+#prof #px{position:absolute;right:10px;top:10px;width:36px;height:36px;padding:0;border-radius:50%}
+#flist p,#found p{display:flex;justify-content:space-between;align-items:center;margin:4px 0;padding:8px 10px;border-radius:10px;background:#ffffff0f}
+@media(max-width:540px){#prof[open]{grid-template-columns:1fr}}
+.map img,#menu .lv img{display:block;width:100%;height:clamp(48px,15vh,100px);object-fit:cover;border-radius:8px;margin-bottom:5px}.shut img{filter:grayscale(1)}
+@media(prefers-reduced-motion:reduce){#prof[open],.ring::before{animation:none}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@900&family=Outfit:wght@400;600;800&display=swap">
 <div id="hud">Level 1</div>
@@ -90,11 +106,13 @@ body:not(.playing) .pad,body:not(.playing) #hud,body:not(.playing) #home{display
 <div id="badges" class="home"></div>
 </div>
 <dialog id="del"><h3>Delete your account?</h3><p>This permanently removes your name, email, coins, maps and outfits. It cannot be undone.</p><input id="delpw" type="password" placeholder="Your password" autocomplete="current-password"><p id="delmsg" role="alert"></p><button id="delno">Keep account</button> <button id="delyes">Delete forever</button></dialog>
-<dialog id="prof"><button id="px">Close</button><h3>My profile</h3><p id="pid"></p>
-<label>Gender<select id="pg"><option value="boy">Boy</option><option value="girl">Girl</option></select></label>
-<div id="acc"><label>Username<input id="pn" maxlength="12"></label><label>Age<input id="pa" type="number" min="5" max="120"></label><button id="psave">Save</button>
-<h4>Find a friend</h4><input id="pq" placeholder="Name or user ID"><button id="pfind">Search</button><div id="found"></div><h4>My friends</h4><div id="flist"></div></div>
-<h4>Purchased items</h4><p id="pown"></p><p id="pmsg" role="alert"></p></dialog>
+<dialog id="prof"><button id="px" aria-label="Close">✕</button>
+<aside><div class="ring"><div><img id="pface" alt="Your character"></div></div><h3 id="pname"></h3><p id="pid"></p>
+<div class="tiles"><p><b id="sage">–</b>Age</p><p><b id="smaps">0</b>Maps cleared</p><p><b id="scoin">0</b>Coins</p><p><b id="sfit">0</b>Outfits</p></div></aside>
+<section><h4>My profile</h4><div class="two"><label>Gender<select id="pg"><option value="boy">Boy</option><option value="girl">Girl</option></select></label></div>
+<div id="acc"><div class="two"><label>Username<input id="pn" maxlength="12"></label><label>Age<input id="pa" type="number" min="5" max="120"></label></div><button id="psave">Save changes</button>
+<h4>Find a friend</h4><div class="find"><input id="pq" placeholder="Name or user ID"><button id="pfind">Search</button></div><div id="found"></div><h4>My friends</h4><div id="flist"></div></div>
+<h4>Purchased items</h4><p id="pown"></p><p id="pmsg" role="alert"></p></section></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -192,7 +210,30 @@ function build(n){
   cp={x:-2,y:0};Object.assign(P,{x:me?-3:-1.5,y:0,vy:0,on:null});Object.assign(F,{x:me?-1.5:-3,y:0,tx:me?-1.5:-3,ty:0});
   $('hud').textContent=`Level ${n+1}`}
 let pick=null,camX=2;
-const thumb=i=>`<svg viewBox="0 0 80 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="80" height="50" fill="${['#7cc4e8','#e89a5c','#39406e','#8b95a3'][i]}"/><path d="M0 36L22 14L40 34L60 18L80 34V50H0Z" fill="${['#3f8a3a','#5a7a32','#27504a','#e9eef3'][i]}"/><path ${['d="M34 22h12v28H34z" fill="#bfe9ff"','d="M8 38h20M34 30h16M56 38h18" stroke="#6b3f1c" stroke-width="4"','d="M18 16h6v9h-6zM56 10h6v9h-6z" fill="#e4572e"','d="M0 44L26 26L50 46L66 34L80 44V50H0Z" fill="#5b6678"'][i]}/></svg>`;
+const art=[];
+function paint(i){if(art[i])return art[i];const c=document.createElement('canvas'),W=c.width=480,H=c.height=300,g=c.getContext('2d');let n=i*97+13;const R=()=>(n=(n*16807)%2147483647)/2147483647;
+  const P=[['#3f86c9','#cfeaf7','#8fb3c4','#4d7f6a','#1f4a2c','#2c7896'],['#4a2d6b','#ffb45e','#b4677a','#7c3f42','#2f1b1c','#8a5560'],['#050a24','#31467a','#2b3d68','#172744','#07101f','#14284c'],['#6d8299','#dfe8ef','#a9bccd','#6f859b','#33465a','#8aa2b5']][i];
+  const grad=(y0,y1,a,b)=>{const q=g.createLinearGradient(0,y0,0,y1);q.addColorStop(0,a);q.addColorStop(1,b);return q};
+  const dot=(x,y,r,col,a=1)=>{g.globalAlpha=a;g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.globalAlpha=1};
+  const glow=(x,y,r,col)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,col);q.addColorStop(1,'#0000');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)};
+  g.fillStyle=grad(0,210,P[0],P[1]);g.fillRect(0,0,W,H);
+  if(i===2){for(let k=0;k<120;k++)dot(R()*W,R()*150,R()*1.2,'#fff',R());glow(370,60,80,'#cfe0ff88');dot(370,60,22,'#f4f6ff')}
+  else{glow(i===1?250:380,i===1?150:50,130,'#fff4c4cc');for(let k=0;k<50;k++)dot((k%5)*110+R()*80,25+(k%3)*22+R()*16,8+R()*20,'#fff',.09)}
+  const ridge=(base,amp,col)=>{let y=base;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W;x+=6){y+=(R()-.5)*amp+(base-y)*.08;g.lineTo(x,y)}g.lineTo(W,H);g.fillStyle=grad(base-amp,H,col,P[4]);g.fill()};
+  ridge(125,34,P[2]);g.fillStyle=grad(100,200,'#0000',P[1]+'99');g.fillRect(0,90,W,110);ridge(165,22,P[3]);
+  const pine=(x,y,h)=>{g.fillStyle=P[4];for(let k=0;k<5;k++){const t=y-h+k*h*.17,w=h*(.08+k*.05);g.beginPath();g.moveTo(x,t);g.lineTo(x+w,t+h*.3);g.lineTo(x-w,t+h*.3);g.fill()}};
+  for(let k=0;k<60;k++)pine(R()*W,188+R()*18,18+R()*26);
+  g.fillStyle=grad(205,H,P[5],P[4]);g.fillRect(0,205,W,95);
+  for(let k=0;k<220;k++){g.globalAlpha=.08+R()*.2;g.fillStyle=P[1];g.fillRect(R()*W,207+R()*90,6+R()*30,1.2)}g.globalAlpha=1;
+  if(i===0){g.fillStyle='#4c5a4a';g.beginPath();g.moveTo(170,215);g.lineTo(195,95);g.lineTo(290,90);g.lineTo(320,215);g.fill();
+    for(let k=0;k<260;k++){g.globalAlpha=.15+R()*.45;g.fillStyle='#fff';g.fillRect(220+R()*45,94+R()*100,1.5,8+R()*22)}for(let k=0;k<70;k++)dot(205+R()*75,205+R()*18,3+R()*9,'#fff',.2)}
+  if(i===1){g.strokeStyle='#24120e';for(const d of[0,26]){g.lineWidth=3;g.beginPath();g.moveTo(40,150-d);g.quadraticCurveTo(240,215-d,440,150-d);g.stroke()}
+    g.lineWidth=2;for(let t=0;t<=1;t+=.05){const x=40+400*t,y=150+130*t*(1-t);g.beginPath();g.moveTo(x,y);g.lineTo(x,y-26);g.stroke()}}
+  if(i===2)for(let k=0;k<14;k++){const x=30+R()*420,y=110+R()*90;glow(x,y,20,'#ffab3caa');dot(x,y,4,'#ffd98a');for(let j=0;j<5;j++)dot(x+(R()-.5)*5,215+(215-y)*.3+j*7,2,'#ffab3c',.5-j*.08)}
+  for(const x of[14,42,70,424,455])pine(x,H-8-R()*30,110+R()*60);
+  const v=g.createRadialGradient(240,150,120,240,150,320);v.addColorStop(0,'#0000');v.addColorStop(1,'#0009');g.fillStyle=v;g.fillRect(0,0,W,H);
+  return art[i]=c.toDataURL('image/jpeg',.88)}
+const thumb=i=>`<img alt="" src="${paint(i)}">`;
 const state=(i,done)=>i<done?'Cleared':i>done?'Locked':'Ready to play';
 function home(){const done=Math.min(saved(),LEVELS.length);
   $('who').textContent=user||'Guest explorer';$('gear').textContent='Outfits '+S.own.length;
@@ -444,19 +485,26 @@ function show(){if(!view){const r=new THREE.WebGLRenderer({canvas:$('show'),anti
   const id=JSON.stringify(S.look),girl=S.look.g==='girl';
   if(id!==view.id){view.id=id;view.k.forEach(k=>view.sc.remove(k));view.k=[0,1].map(i=>{const k=kid(i?!girl:girl,i?{}:S.look);scene.remove(k);k.dust.forEach(d=>scene.remove(d));k.position.x=i?.6:-.6;view.sc.add(k);return k})}
   view.k.forEach((k,i)=>k.rotation.y=turn[i]);view.r.render(view.sc,view.c)}
-$('show').onpointerdown=e=>{px=e.clientX;e.target.setPointerCapture(e.pointerId)};
-$('show').onpointermove=e=>{if(!e.buttons)return;const r=e.target.getBoundingClientRect();turn[e.clientX<r.left+r.width/2?0:1]+=(e.clientX-px)*.02;px=e.clientX;show()};
+const flick=[0,0];let held=false,side=0,spun=0;
+$('show').onpointerdown=e=>{px=e.clientX;held=true;const r=e.target.getBoundingClientRect();side=e.clientX<r.left+r.width/2?0:1;flick[side]=0;e.target.setPointerCapture(e.pointerId)};
+$('show').onpointermove=e=>{if(!held)return;const d=(e.clientX-px)*.055;turn[side]+=d;flick[side]=d;px=e.clientX};
+$('show').onpointerup=$('show').onpointercancel=()=>held=false;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function twirl(ms){requestAnimationFrame(twirl);const dt=Math.min(ms-spun,50)/1000;spun=ms;if(playing||!view||!$('show').offsetParent)return;
+  [1,-1].forEach((d,i)=>{if(held&&i===side)return;turn[i]+=flick[i]+(calm?0:d*2.2*dt);flick[i]*=.94});show()}
+requestAnimationFrame(twirl);
 const api=async(path,body)=>{const r=await fetch('/api/'+path,body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:'Something went wrong.');return d};
 const oops=e=>$('pmsg').textContent=e.message;
 const rows=(el,list,add)=>el.replaceChildren(...list.map(f=>{const p=document.createElement('p');p.textContent=`${f.name} · ${f.id} `;
   if(add){const b=document.createElement('button');b.textContent='Add';b.onclick=()=>api('friend',{id:f.id}).then(card).then(()=>b.textContent='Added').catch(oops);p.append(b)}return p}));
-async function card(){const d=await api('card');$('pa').value=d.age||'';rows($('flist'),d.friends)}
+async function card(){const d=await api('card');$('pa').value=d.age||'';$('sage').textContent=d.age||'–';rows($('flist'),d.friends)}
 $('acct').onclick=e=>{if(e.target.closest('button'))return;$('pmsg').textContent='';$('found').replaceChildren();
   $('pid').textContent=user?'User ID: '+uid:'Sign in to get a user ID, change your name and add friends.';$('acc').hidden=!user;$('pn').value=user||'';$('pg').value=S.look.g||'boy';
+  $('pname').textContent=user||'Guest explorer';$('pface').src=picture(S.look,false,S.look.g==='girl');$('sage').textContent='–';$('smaps').textContent=Math.min(saved(),LEVELS.length)+'/'+LEVELS.length;$('scoin').textContent=S.coins;$('sfit').textContent=S.own.length;
   $('pown').textContent=Object.entries(ITEMS).flatMap(([t,l])=>l.filter(x=>x[2]&&S.own.includes(t+x[0])).map(x=>`${x[1]} (${t})`)).join(', ')||'Nothing yet.';
   $('prof').showModal();if(user)card().catch(oops)};
 $('px').onclick=()=>$('prof').close();
-$('pg').onchange=()=>{S.look={...S.look,g:$('pg').value};S.newLook=1;dress(0,S.look);save()};
+$('pg').onchange=()=>{S.look={...S.look,g:$('pg').value};S.newLook=1;dress(0,S.look);save();$('pface').src=picture(S.look,false,S.look.g==='girl')};
 $('psave').onclick=()=>api('card',{name:$('pn').value,age:$('pa').value}).then(()=>location.reload()).catch(oops);
 $('pfind').onclick=()=>api('search?q='+encodeURIComponent($('pq').value.trim())).then(d=>{rows($('found'),d,1);$('pmsg').textContent=d.length?'':'No player found.'}).catch(oops);
 save();dress(0,S.look);cards();build(0);requestAnimationFrame(frame);
