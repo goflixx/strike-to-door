@@ -358,7 +358,7 @@ function act(){
   sfx('box');tell()}
 async function immersive(){try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch{}}
 for(const id of['create','join','solo'])$(id).addEventListener('click',immersive);
-function jump(){if(playing&&P.on){sfx(kids[me].girl?'girl':'boy');if(S.sound!==false)footfall(P.on.t,1.1);P.vy=9;P.on=null}}
+function jump(){if(playing)P.buf=.14}
 for(const k of['l','r']){const b=$(k);b.onpointerdown=()=>keys[k]=1;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=0}
 function swap(){if(!playing||!solo||!P.on||P.on.amp)return;const x=P.x,y=P.y;
   Object.assign(P,{x:F.x,y:F.y,vy:0,vx:0,on:null});Object.assign(F,{x,y,tx:x,ty:y,face:P.face});me=1-me}
@@ -377,62 +377,64 @@ function step(dt,t){
   coins.forEach(c=>{c.rotation.z=t*3;c.material.visible=playing;if(playing&&c.visible&&Math.abs(P.x-c.position.x)<.6&&Math.abs(P.y+.8-c.position.y)<1){c.visible=false;S.coins++;S.add++;kids[me].joy=performance.now()+600;save();sfx('coin')}});
   if(!playing)return;
   if(P.on)P.x+=P.on.d;
-  const dir=keys.r-keys.l;P.vx=(P.vx||0)+(dir*5-(P.vx||0))*Math.min(1,dt*14);const nx=P.x+P.vx*dt;if(dir)P.face=dir;
+  const dir=keys.r-keys.l;P.vx=(P.vx||0)+(dir*5-(P.vx||0))*(1-Math.exp(-dt*(!P.on?10:dir*(P.vx||0)>=0&&dir?11:17)));const nx=P.x+P.vx*dt;if(dir)P.face=dir;
   const wall=B.by<0&&P.y<B.y+.7&&P.y>B.y-.6&&Math.abs(nx-B.x)<.6&&Math.abs(nx-B.x)<Math.abs(P.x-B.x);
   const far=!solo&&Math.abs(nx-F.tx)>15&&Math.abs(nx-F.tx)>Math.abs(P.x-F.tx);
   const mate=!gone&&P.y<F.y+.9&&P.y>F.y-.9&&Math.abs(nx-F.x)<.5&&Math.abs(nx-F.x)<Math.abs(P.x-F.x);
   if(!far&&!wall&&!mate&&nx>-3.8&&!plats.some(q=>q.t==='g'&&P.y<q.top-.3&&nx>q.a-.3&&nx<q.b+.3))P.x=nx;else P.vx=0;
-  P.vy-=22*dt;let ny=P.y+P.vy*dt;P.on=null;
+  P.vy-=22*(Math.abs(P.vy)<2?.7:P.vy<0?1.1:1)*dt;let ny=P.y+P.vy*dt;P.on=null;
   for(const q of B.by<0?[...plats,{a:B.x-.38,b:B.x+.38,top:B.y+.76,off:0,d:0,t:'c'}]:plats){if(q.t==='x'&&!on)continue;
     if(P.vy<=0&&P.x>q.a+q.off-.25&&P.x<q.b+q.off+.25&&P.y>=q.top-.05&&ny<=q.top){ny=q.top;P.vy=0;P.on=q}}
   P.y=ny;
+  if(P.on){P.coy=.1;P.ground=P.on}else P.coy=(P.coy||0)-dt;
+  if(P.buf>0){P.buf-=dt;if(P.coy>0){sfx(kids[me].girl?'girl':'boy');if(S.sound!==false)footfall(P.ground&&P.ground.t,1.1);kids[me].squash=-.8;P.vy=9;P.on=null;P.coy=P.buf=0}}
   if(P.on&&P.on.t==='g')cp={x:P.on.a+.8,y:P.on.top};
   let hit=false;stones.forEach((s,i)=>{s.position.y=9-(t*4+i*5)%11;s.rotation.x=t*3;if(Math.abs(P.x-s.position.x)<.6&&Math.abs(s.position.y-P.y-.9)<.8)hit=true});
   if(P.y<-5||hit)respawn();
   if((solo||!me)&&Math.abs(P.x-L.door)<1.5&&P.on&&Math.abs(F.x-L.door)<1.5){playing=false;finish(level+1)}}
 // movement and expression for one kid
 function pose(k,i,ms,run,air,carry,s,c,y){
-  const dy=y-k.ly;k.ly=y;const falling=air&&dy<-.05,rising=air&&!falling,cheer=ms<k.cheer;
+  const dt=Math.min(.05,Math.max(.001,(ms-(k.ms||ms-16))/1000)),dy=y-k.ly;k.ms=ms;k.ly=y;k.vy=(k.vy||0)+((Math.abs(dy)<1?dy/dt:0)-(k.vy||0))*.45;
+  const falling=air&&k.vy<-11,rising=air&&!falling,up=k.vy>0,tuck=1-Math.min(1,Math.abs(k.vy)/9),g1=run?Math.min(1,Math.abs(k.vx)/4.6):0,S1=Math.sin(k.phase)*g1,cheer=ms<k.cheer;
   k.idle=!run&&!air&&!carry&&!cheer?k.idle+1:0;const wave=k.idle>200&&(ms+i*2500)%7000<1800,happy=cheer||wave||ms<k.joy;
-  const ease=(o,n,v)=>o[n]+=(v-o[n])*.35;
+  const mix=1-Math.exp(-dt*22),ease=(o,n,v)=>o[n]+=(v-o[n])*mix;
   k.limbs.forEach((g,n)=>{const d=n%2?-1:1,out=-d;let a=0,j=0,z=0;
-    if(n<2){
-      if(rising){a=n%2?.3:-1;j=n%2?.9:1.6}
-      else if(falling){a=n%2?-.4:.2;j=.5+Math.sin(ms*.02+n*3)*.3}
-      else if(run){a=s*d*1.1;j=Math.max(0,-c*d)*1.6+.1}
+    if(n<2){let toe=0;
+      if(air){if(up){a=n%2?.25-.65*tuck:-.35-.7*tuck;j=n%2?.45+tuck:.9+.7*tuck;toe=.5}else{a=n%2?.15:-.35;j=n%2?.45:.25;toe=-.15;if(falling)j+=Math.sin(ms*.02+n*3)*.3}}
+      else if(run){a=S1*d*.95-.1*g1;j=.2*g1+Math.max(0,-c*d)*1.7*g1+Math.max(0,c*d)*.25*g1;toe=.45*Math.max(0,S1*d)-.25*Math.max(0,-S1*d)}
       else if(cheer)j=.25;
-      ease(g.foot.rotation,'x',run?s*d*.35:rising?.4:0)}
+      ease(g.foot.rotation,'x',toe)}
     else{z=out*.08;j=-.2;a=Math.sin(ms*.002+i)*.05;
       if(carry){a=-1.1;j=-.65}
       else if(cheer){a=-2.8+Math.sin(ms*.016+n*2)*.3;z=out*.35;j=-.3}
       else if(falling){a=-2.4+Math.sin(ms*.03+n*3)*.6;z=out*.7;j=-.3}
-      else if(rising){a=n%2?.5:-2.6;z=out*.25;j=-.5}
-      else if(run){a=-s*d*1.15;j=-1.2-Math.max(0,s*d)*.5}
+      else if(rising){a=up?(n%2?.6-.3*tuck:-2.3+.7*tuck):-.6;z=out*(up?.25:1);j=up?-.8:-.45}
+      else if(run){a=-S1*d*.95-.1;j=-.3-1.05*g1-Math.max(0,S1*d)*.45}
       else if(wave&&n===3){a=0;z=2.5+Math.sin(ms*.012)*.35;j=-.3}
       ease(g.fingers.rotation,'x',run||carry?-1.5:cheer||falling||wave?0:-.4)}
     ease(g.rotation,'x',a);ease(g.rotation,'z',z);ease(g.joint.rotation,'x',j)});
-  k.body.rotation.x=run?.2:air?.06:0;ease(k.body.rotation,'y',run?s*.22:0);
-  k.body.position.y=run?Math.abs(c)*.07:Math.sin(ms*.003+i)*.014;
+  const lean=run?.08+.16*g1:air?(up?.14:.02):0;ease(k.body.rotation,'x',lean);ease(k.body.rotation,'y',run?S1*.2:0);ease(k.body.rotation,'z',run?c*.035*g1:0);
+  k.body.position.z=-Math.sin(k.body.rotation.x)*.74;k.body.position.y=(1-Math.cos(k.body.rotation.x))*.74+(run?Math.abs(Math.sin(k.phase))*.065*g1:air?0:Math.sin(ms*.003+i)*.014);
   if(cheer)k.position.y+=Math.abs(Math.sin(ms*.012))*.18;
-  const h=k.head.rotation;ease(h,'y',k.idle>70?Math.sin(ms*.0009+i*2)*.6:0);ease(h,'x',falling?.2:rising?-.15:run?-.1:0);h.z=happy?Math.sin(ms*.008)*.1:0;
+  const h=k.head.rotation;ease(h,'y',k.idle>70?Math.sin(ms*.0009+i*2)*.6:0);ease(h,'x',falling?.2:rising?(up?-.2:.12):run?-.14*g1:0);h.z=happy?Math.sin(ms*.008)*.1:0;
   const eye=falling?1.35:(ms+i*900)%3600<130?.1:happy?.35:rising?1.15:1;
   k.eyes.forEach(e=>{e.scale.y=eye;e.scale.x=falling?1.15:1});
   const open=falling?1.25:rising?.8:cheer?1:0,effort=carry&&!open;
   k.mouth.visible=open>0;k.mouth.scale.set(.7+open*.3,open*.9,.35);k.flat.visible=effort;k.smile.visible=!open&&!effort;k.smile.scale.setScalar(happy?1.35:1);
   k.brows.forEach((w,n)=>{const d=n?1:-1;w.position.y=.375+(falling?.055:rising||happy?.03:0);w.rotation.z=falling?-d*.35:run||carry?d*.25:0})}
-let zoom=0,last=0,sent=0;const p0=i=>Math.max(0,P.y)+1.2+(i%3)*.5;
+let zoom=0,last=0,sent=0,lead=0,camY=0;const p0=i=>Math.max(0,P.y)+1.2+(i%3)*.5;
 function frame(ms){
   const dt=Math.min((ms-last)/1000,.04),t=Date.now()/1000;last=ms;
   step(dt,t);
-  F.x+=(F.tx-F.x)*.3;F.y+=(F.ty-F.y)*.3;
+  const fe=1-Math.exp(-dt*20);F.x+=(F.tx-F.x)*fe;F.y+=(F.ty-F.y)*fe;
   kids.forEach((k,i)=>{const p=i===me?P:F,air=playing&&(i===me?!P.on:Math.abs(F.ty-F.y)>.05),dx=p.x-k.lx;k.lx=p.x;
-    k.vx+=((dt>0&&Math.abs(dx)<1?dx/dt:0)-k.vx)*.25;const run=!air&&Math.abs(k.vx)>.4;k.phase+=Math.min(Math.abs(dx),.2)*3.4;
+    k.vx+=((dt>0&&Math.abs(dx)<1?dx/dt:0)-k.vx)*(1-Math.exp(-dt*18));const run=!air&&Math.abs(k.vx)>.4;k.phase+=Math.min(Math.abs(dx),.2)*3.4;
     const s=run?Math.sin(k.phase)*.8*Math.min(1,Math.abs(k.vx)/4):0,c=Math.cos(k.phase),carry=B.by===i;
-    const st=Math.floor(k.phase/Math.PI);if(i===me&&playing&&run&&st!==k.st&&S.sound!==false&&ac&&ac.state==='running')footfall(P.on&&P.on.t);k.st=st;
+    const st=Math.floor(k.phase/Math.PI);if(i===me&&playing&&run&&st!==k.st&&S.sound!==false&&ac&&ac.state==='running')footfall(P.on&&P.on.t);if(run&&st!==k.st&&Math.abs(k.vx)>3){const d=k.dust[Math.abs(st)%5];d.position.set(p.x-p.face*.2,p.y+.06,i?.4:-.2);d.scale.setScalar(.6)}k.st=st;
     if(k.was&&!air){k.squash=1;if(i===me&&playing&&P.on&&S.sound!==false)footfall(P.on.t,1.7);k.dust.forEach((d,n)=>{d.position.set(p.x+(n-2)*.14,p.y+.08,i?.4:-.2);d.scale.setScalar(1)})}k.was=air;
-    k.squash*=.84;k.dust.forEach((d,n)=>{d.position.x+=(n-2)*.008;d.scale.multiplyScalar(.9)});
+    k.squash*=Math.exp(-dt*11);k.dust.forEach((d,n)=>{d.position.x+=(n-2)*.008;d.scale.multiplyScalar(.9)});
     k.visible=i===me||!gone;k.position.set(p.x,p.y,i?.4:-.2);k.scale.set(.66+k.squash*.07,.66-k.squash*.09,.66+k.squash*.07);
-    k.rotation.y+=(p.face*Math.PI/2*(run||air?1:.6)-k.rotation.y)*.2;pose(k,i,ms,run,air,carry,s,c,p.y);
+    k.rotation.y+=(p.face*Math.PI/2*(run||air?1:.6)-k.rotation.y)*(1-Math.exp(-dt*14));pose(k,i,ms,run,air,carry,s,c,p.y);
     if(carry)crate.position.set(p.x+p.face*.55,p.y+.55,k.position.z)});
   flies.forEach((b,i)=>{b.visible=playing;b.position.set(P.x-6+i*2.6+Math.sin(t+i)*1.2,p0(i)+Math.sin(t*2.3+i*2)*.35,-1+Math.cos(t*.8+i));b.wings.forEach((w,n)=>w.rotation.z=(n?1:-1)*Math.sin(t*16+i))});
   if(B.by<0)crate.position.set(B.x,B.y,0);
@@ -445,7 +447,7 @@ function frame(ms){
   leaves.forEach((l,i)=>{l.position.set(P.x-9+(i*1.9+t*.7)%22,6-(t*.7+i*.53)%7,Math.sin(t+i)*2);l.rotation.set(t*2+i,t+i,i)});
   if(playing&&!solo&&ms-sent>66&&ws.readyState===1){sent=ms;ws.send(JSON.stringify({t:'pos',level,x:P.x,y:P.y,face:P.face}))}
   drops.forEach((d,i)=>d.position.y=6-(t*7+i*1.3)%12);
-  const wide=cam.aspect>1;camX+=((playing?(P.x+F.x)/2+.5:P.x+8+Math.sin(ms*.0002)*7)-camX)*(playing?.2:.03);zoom+=((playing?Math.max(0,Math.abs(P.x-F.x)-4):0)-zoom)*.08;cam.position.set(camX,P.y*.5+(wide?4:6)+zoom*.25,(wide?9.5:19)+zoom*.7);cam.lookAt(camX,P.y*.5+1,0);
+  const wide=cam.aspect>1;lead+=((playing?P.face*1.1:0)-lead)*(1-Math.exp(-dt*2.5));camX+=((playing?(P.x+F.x)/2+lead:P.x+8+Math.sin(ms*.0002)*7)-camX)*(1-Math.exp(-dt*(playing?7:2)));camY+=(P.y*.5-camY)*(1-Math.exp(-dt*5));zoom+=((playing?Math.max(0,Math.abs(P.x-F.x)-4):0)-zoom)*.08;cam.position.set(camX,camY+(wide?4:6)+zoom*.25,(wide?9.5:19)+zoom*.7);cam.lookAt(camX,camY+1,0);
   sun.position.set(P.x+5+e*9,12-e*7,8);disc.position.set(P.x+15,14-e*10,-32);sun.target.position.set(P.x,0,0);
   gl.render(scene,cam);requestAnimationFrame(frame)}
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();gl.setSize(innerWidth,innerHeight)});
