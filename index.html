@@ -57,9 +57,9 @@ body:not(.playing) .pad,body:not(.playing) #hud,body:not(.playing) #home{display
 const $=id=>document.getElementById(id);
 // platforms: start, end, height, type (g ground, s stone, b branch, x bridge), sideways movement
 const LEVELS=[
- {name:'Waterfall Forest',p:[[-4,10,0,'g'],[11.5,13,0,'s'],[14.5,16,0,'s'],[17.5,22,0,'g'],[24,27,.6,'b'],[28.5,31,1.2,'b'],[32,40,1,'g'],[40,48,1,'x'],[48,57,1,'g']],lev:[37,49.5],box:33.5,stones:[],door:55,fall:27},
- {name:'Swinging Branches',p:[[-4,6,0,'g'],[8,10.5,0,'b',1.5],[13.5,15.5,1,'b'],[18,20,.6,'b',2],[24,34,1,'g'],[36,38.5,1,'b',1.5],[41,45,1,'g'],[45,53,1,'x'],[53,62,1,'g']],lev:[43.5,54.5],box:41.6,stones:[27.5,31],door:60,fall:11},
- {name:'Lantern Lake',lantern:1,p:[[-4,12,0,'g'],[13.5,16,0,'s'],[17.5,30,0,'g'],[31.5,34,.6,'s'],[35.5,46,1,'g'],[46,55,1,'x'],[55,66,1,'g']],lev:[43,56.5],box:40,stones:[24],door:63,fall:15}];
+ {name:'Waterfall Forest',p:[[-4,10,0,'g'],[11.5,13,0,'s'],[14.5,16,0,'s'],[17.5,22,0,'g'],[24,27,.6,'b'],[28.5,31,1.2,'b'],[32,40,1,'g'],[40,48,1,'x'],[48,57,1,'g']],lev:[37],box:50,stones:[],door:55,fall:27},
+ {name:'Swinging Branches',p:[[-4,6,0,'g'],[8,10.5,0,'b',1.5],[13.5,15.5,1,'b'],[18,20,.6,'b',2],[24,34,1,'g'],[36,38.5,1,'b',1.5],[41,45,1,'g'],[45,53,1,'x'],[53,62,1,'g']],lev:[43.5],box:55.5,stones:[27.5,31],door:60,fall:11},
+ {name:'Lantern Lake',lantern:1,p:[[-4,12,0,'g'],[13.5,16,0,'s'],[17.5,30,0,'g'],[31.5,34,.6,'s'],[35.5,46,1,'g'],[46,55,1,'x'],[55,66,1,'g']],lev:[43],box:57,stones:[24],door:63,fall:15}];
 const scene=new THREE.Scene();scene.background=new THREE.Color('#9fd8ff');scene.fog=new THREE.Fog('#9fd8ff',25,55);
 const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,100);
 const gl=new THREE.WebGLRenderer({antialias:true});gl.setPixelRatio(Math.min(devicePixelRatio,2));gl.setSize(innerWidth,innerHeight);gl.shadowMap.enabled=true;document.body.prepend(gl.domElement);
@@ -211,13 +211,14 @@ function step(dt,t){
   if(P.on)P.x+=P.on.d;
   const dir=keys.r-keys.l;P.vx=(P.vx||0)+(dir*5-(P.vx||0))*Math.min(1,dt*14);const nx=P.x+P.vx*dt;if(dir)P.face=dir;
   const wall=B.by<0&&P.y<B.y+.7&&P.y>B.y-.6&&Math.abs(nx-B.x)<.6&&Math.abs(nx-B.x)<Math.abs(P.x-B.x);
-  const far=!solo&&Math.abs(nx-F.tx)>13&&Math.abs(nx-F.tx)>Math.abs(P.x-F.tx);
+  const far=!solo&&Math.abs(nx-F.tx)>15&&Math.abs(nx-F.tx)>Math.abs(P.x-F.tx);
   if(!far&&!wall&&nx>-3.8&&!plats.some(q=>q.t==='g'&&P.y<q.top-.3&&nx>q.a-.3&&nx<q.b+.3))P.x=nx;else P.vx=0;
   P.vy-=22*dt;let ny=P.y+P.vy*dt;P.on=null;
   for(const q of B.by<0?[...plats,{a:B.x-.38,b:B.x+.38,top:B.y+.76,off:0,d:0,t:'c'}]:plats){if(q.t==='x'&&!on)continue;
     if(P.vy<=0&&P.x>q.a+q.off-.25&&P.x<q.b+q.off+.25&&P.y>=q.top-.05&&ny<=q.top){ny=q.top;P.vy=0;P.on=q}}
   P.y=ny;
-  if(P.on&&P.on.t==='g')cp={x:P.on.a+.8,y:P.on.top};
+  const br=L.p.find(q=>q[3]==='x');
+  if(P.on&&P.on.t==='g'&&(P.on.a<br[0]||F.x>br[1]))cp={x:P.on.a+.8,y:P.on.top};
   let hit=false;stones.forEach((s,i)=>{s.position.y=9-(t*4+i*5)%11;s.rotation.x=t*3;if(Math.abs(P.x-s.position.x)<.6&&Math.abs(s.position.y-P.y-.9)<.8)hit=true});
   if(P.y<-5||hit){const c={...cp};send({t:'out',level,cp:c});out(c);tell()}
   if((solo||!me)&&Math.abs(P.x-L.door)<1.5&&P.on&&Math.abs(F.x-L.door)<1.5){playing=false;finish(level+1)}}
