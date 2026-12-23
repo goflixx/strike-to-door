@@ -2,6 +2,7 @@
 import hashlib, hmac, os, re, secrets, smtplib, time
 from email.message import EmailMessage
 from datetime import datetime, timedelta, timezone
+from bson import ObjectId
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from pymongo import MongoClient
 from pymongo.errors import DuplicateKeyError, PyMongoError
@@ -95,10 +96,11 @@ def login(body: dict, request: Request, response: Response):
 
 
 @router.get("/me")
-def me(request: Request):
+def me(request: Request, who: str = ""):
     name = user_name(request.cookies.get("sid"))
     u = name and db().users.find_one({"name": name})
-    return {"accounts": bool(URI), "name": name, "look": u.get("look") if u else None}
+    gone = bool(URI and ObjectId.is_valid(who) and not db().users.find_one({"_id": ObjectId(who)}))
+    return {"accounts": bool(URI), "name": name, "id": str(u["_id"]) if u else None, "gone": gone, "look": u.get("look") if u else None}
 
 
 @router.post("/profile")
@@ -112,6 +114,49 @@ def profile(body: dict, request: Request):
     if any(look[i] and f"{i}:{look[i]}" not in owned for i in (1, 3, 4, 5, 6)):
         raise HTTPException(403, "Buy that item first.")
     db().users.update_one({"name": name}, {"$set": {"look": look}})
+    return {}
+
+
+@router.post("/sync")
+def sync(body: dict, request: Request):
+    name = user_name(request.cookies.get("sid"))
+    if not name:
+        raise HTTPException(401, "Sign in first.")
+    try:
+        coins, add, level = (int(body.get(k) or 0) for k in ("coins", "add", "level"))
+        own = [str(x)[:20] for x in list(body.get("own") or [])[:60]]
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Bad save data.")
+    best = {"progress.level": min(max(level, 0), 100)}
+    if body.get("first"):   # first sync from a device: keep the higher total
+        best["progress.coins"], add = min(max(coins, 0), 100000), 0
+    change = {"$max": best, "$addToSet": {"progress.own": {"$each": own}}}
+    look = body.get("look")
+    if isinstance(look, dict):
+        change["$set"] = {"progress.look": {k: str(v)[:20] for k, v in look.items()
+                                            if k in ("shirt", "pants", "shoes", "cap", "bag")}}
+    users, who = db().users, {"name": name}
+    users.update_one(who, change)
+    users.update_one(who, {"$inc": {"progress.coins": min(max(add, -2000), 2000)}})
+    users.update_one(who, {"$max": {"progress.coins": 0}})
+    p = users.find_one(who)["progress"]
+    return {"coins": p["coins"], "level": p["level"], "own": p.get("own", []), "look": p.get("look")}
+
+
+@router.post("/delete")
+def delete_account(body: dict, request: Request, response: Response):
+    name = user_name(request.cookies.get("sid"))
+    if not name:
+        raise HTTPException(401, "Sign in first.")
+    limit("delete:" + name)
+    u = db().users.find_one({"name": name})
+    if not u or not hmac.compare_digest(digest(str(body.get("password") or "")[:128], u["salt"]), u["hash"]):
+        raise HTTPException(403, "Wrong password.")
+    db().sessions.delete_many({"name": name})
+    db().users.delete_one({"_id": u["_id"]})   # email, password, progress and outfits
+    for key in (name.lower(), u["email"], "delete:" + name, "forgot:" + u["email"], "reset:" + u["email"]):
+        tries.pop(key, None)
+    response.delete_cookie("sid")
     return {}
 
 
