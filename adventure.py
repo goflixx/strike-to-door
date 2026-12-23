@@ -26,11 +26,16 @@ async def adv(ws: WebSocket):
             if not any(r["seats"]) and time.time() - r["idle"] > 600:
                 rooms.pop(c)
         code, me = str(first.get("code") or "").upper(), first.get("me")
+        public = bool(first.get("public"))
+        if public and not code:   # join someone who is already waiting
+            code = next((c for c, r in rooms.items() if r["public"] and not r["started"]
+                         and r["seats"][0] and not r["seats"][1]), "")
+            me = 1 if code else None
         if not code:
             code, me = secrets.token_hex(2).upper(), 0
-            rooms[code] = {"seats": [None, None], "started": False, "idle": time.time()}
+            rooms[code] = {"seats": [None, None], "started": False, "public": public, "idle": time.time()}
         elif code in rooms and me not in (0, 1):
-            me = 1 if not rooms[code]["started"] and not rooms[code]["seats"][1] else None
+            me = 1 if not rooms[code]["started"] and not rooms[code]["public"] and not rooms[code]["seats"][1] else None
         if code not in rooms or me not in (0, 1) or rooms[code]["seats"][me]:
             return await send(ws, {"t": "error", "msg": "Room not found or full."})
         room = rooms[code]
