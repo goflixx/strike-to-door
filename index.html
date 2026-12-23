@@ -29,30 +29,37 @@ body:not(.playing) .pad,body:not(.playing) #hud,body:not(.playing) #home{display
 .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:stretch}
 .panel{width:270px;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;padding:14px;border-radius:24px;border:4px solid #8a5a1c;background:linear-gradient(#fff3d0,#e8c680);color:#5a2a08;box-shadow:inset 0 0 0 3px #fff8,0 12px 24px #0009}
 #levels{display:flex;gap:10px}
-.lv{padding:5px;border-radius:14px;width:104px;font-size:12px;background:#8a5a1c;color:#fff}.lv svg{display:block;width:100%;border-radius:9px;margin-bottom:4px}
+.lv{padding:5px;border-radius:14px;width:78px;font-size:11px;background:#8a5a1c;color:#fff}.lv svg{display:block;width:100%;border-radius:9px;margin-bottom:4px}
 .lv.sel{background:#2f9e1e;box-shadow:0 0 0 3px #ffe066}.lv:disabled{filter:grayscale(1) brightness(.7)}
 #solo,#create{width:100%;color:#fff;font-weight:900;text-shadow:0 2px 2px #0007}
 #solo{font-size:24px;background:linear-gradient(#b5ee45,#3d9408);box-shadow:0 6px #235200}
 #create{background:linear-gradient(#58c4ff,#1668b8);box-shadow:0 5px #0b3d70}
 #back{padding:8px 18px}
+#bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}#shop div{display:flex;gap:8px;align-items:center}#shop button{padding:6px 10px;min-width:44px}
+#menu:has(#playScr:not([hidden]),#shop:not([hidden]))>:is(img,.logo,#bar:has(~#playScr:not([hidden]))){display:none}
+#sw{right:250px;width:76px;height:76px}#playScr{text-align:center;color:#fff}.row{display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+#levels{justify-content:center;flex-wrap:wrap;margin-top:8px}#levels .lv{width:min(28vw,230px);font-size:16px}#pub,#create,#solo{width:auto;font-size:16px}
 </style>
 <div id="hud">Level 1</div>
-<button class="pad" id="l" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 4L7 12l8 8"/></svg></button><button class="pad" id="r" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button><button class="pad" id="j" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 21V4M5 11l7-7 7 7"/></svg></button><button class="pad" id="a" aria-label="Pick up"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9"/></svg></button><button id="home" onclick="quit()">✕</button><div id="rotate">📱 ↻<br>Turn your phone sideways</div>
+<button class="pad" id="l" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 4L7 12l8 8"/></svg></button><button class="pad" id="r" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button><button class="pad" id="j" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 21V4M5 11l7-7 7 7"/></svg></button><button class="pad" id="a" aria-label="Pick up"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9"/></svg></button><button class="pad" id="sw" aria-label="Switch player" hidden>⇄</button><button id="home" onclick="quit()">✕</button><div id="rotate">📱 ↻<br>Turn your phone sideways</div>
 <div id="menu">
 <img src="/logo-192.png" alt="" width="64" height="64" style="border-radius:16px"><div class="logo">TwinTrek</div>
+<div id="bar"><span id="who">Guest</span><span id="bank"></span><button id="auth">Sign in</button><button id="shopBtn">👕 Dress shop</button><button id="inst" hidden>⬇ Install</button></div>
+<div id="shop" class="panel" hidden style="width:auto"></div>
 <div id="msg">Two friends, one forest. Reach the gate together!</div>
-<div class="wrap">
- <div class="panel"><div id="levels"></div><button id="solo">▶ PLAY</button><small>Solo practice</small></div>
- <div class="panel"><b>👫 Play with a friend</b><button id="create">Create room</button><div><input id="code" placeholder="CODE" maxlength="4"> <button id="join">Join</button></div></div>
+<button id="open" style="font-size:26px;padding:14px 60px;background:#5cbf1a;color:#fff">▶ PLAY</button>
+<div id="playScr" hidden><b id="done"></b><div id="levels"></div>
+ <div class="row"><button id="solo">🧍🧍 Solo (control both)</button><button id="pub">🌍 Public match</button><button id="create">🔒 Private room</button></div>
+ <div class="row"><input id="code" placeholder="CODE" maxlength="4"><button id="join">Join friend</button><button id="back">← Home</button></div></div>
 </div>
-<div><button onclick="location.href='/login'">Sign in</button> <button onclick="quit()">Exit</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 // platforms: start, end, height, type (g ground, s stone, b branch, x bridge), sideways movement
 const LEVELS=[
- {name:'Waterfall Forest',p:[[-4,10,0,'g'],[11.5,13,0,'s'],[14.5,16,0,'s'],[17.5,22,0,'g'],[24,27,.6,'b'],[28.5,31,1.2,'b'],[32,40,1,'g'],[40,48,1,'x'],[48,57,1,'g']],lev:[37],box:33.5,stones:[],door:55,fall:27},
- {name:'Swinging Branches',p:[[-4,6,0,'g'],[8,10.5,0,'b',1.5],[13.5,15.5,1,'b'],[18,20,.6,'b',2],[24,34,1,'g'],[36,38.5,1,'b',1.5],[41,45,1,'g'],[45,53,1,'x'],[53,62,1,'g']],lev:[43.5],box:41.6,stones:[27.5,31],door:60,fall:11}];
+ {name:'Waterfall Forest',p:[[-4,10,0,'g'],[11.5,13,0,'s'],[14.5,16,0,'s'],[17.5,22,0,'g'],[24,27,.6,'b'],[28.5,31,1.2,'b'],[32,40,1,'g'],[40,48,1,'x'],[48,57,1,'g']],lev:[37,49.5],box:33.5,stones:[],door:55,fall:27},
+ {name:'Swinging Branches',p:[[-4,6,0,'g'],[8,10.5,0,'b',1.5],[13.5,15.5,1,'b'],[18,20,.6,'b',2],[24,34,1,'g'],[36,38.5,1,'b',1.5],[41,45,1,'g'],[45,53,1,'x'],[53,62,1,'g']],lev:[43.5,54.5],box:41.6,stones:[27.5,31],door:60,fall:11},
+ {name:'Lantern Lake',lantern:1,p:[[-4,12,0,'g'],[13.5,16,0,'s'],[17.5,30,0,'g'],[31.5,34,.6,'s'],[35.5,46,1,'g'],[46,55,1,'x'],[55,66,1,'g']],lev:[43,56.5],box:40,stones:[24],door:63,fall:15}];
 const scene=new THREE.Scene();scene.background=new THREE.Color('#9fd8ff');scene.fog=new THREE.Fog('#9fd8ff',25,55);
 const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,100);
 const gl=new THREE.WebGLRenderer({antialias:true});gl.setPixelRatio(Math.min(devicePixelRatio,2));gl.setSize(innerWidth,innerHeight);gl.shadowMap.enabled=true;document.body.prepend(gl.domElement);
@@ -71,19 +78,20 @@ function grass(a,b,top,w){const n=Math.round((b-a)*22),geo=new THREE.ConeGeometr
   const g=new THREE.InstancedMesh(geo,mat,n),o=new THREE.Object3D();g.frustumCulled=false;g.receiveShadow=true;
   for(let i=0;i<n;i++){o.position.set(a+Math.random()*(b-a),top,Math.random()*3.8-1.9);o.scale.setScalar(.6+Math.random()*.8);o.rotation.y=Math.random()*3;o.updateMatrix();g.setMatrixAt(i,o.matrix)}
   w.add(g);for(let x=a+.6;x<b;x+=1.7){const z=x%2>1?1.5:-.9;mesh(tube(.015,.015,.26),'#3f8a1f',x,top+.13,z,w);mesh(ball(.07),['#fff','#ffd93a','#ff7aa8'][Math.round(x*3+90)%3],x,top+.29,z,w)}}
-function kid(girl){
-  const k=new THREE.Group(),body=new THREE.Group(),skin='#e8ad80',shirt=girl?'#e5394b':'#d8342c',hair=girl?'#1d0d08':'#5a3216',low=girl?skin:'#3c6b4a';k.add(body);
+function kid(girl,o={}){
+  const k=new THREE.Group(),body=new THREE.Group(),skin='#e8ad80',shirt=o.shirt||(girl?'#e5394b':'#d8342c'),hair=girl?'#1d0d08':'#5a3216',low=o.pants||(girl?skin:'#3c6b4a');k.add(body);
   const add=(g,c,x,y,z,p=body)=>mesh(g,c,x,y,z,p),joint=(p,x,y)=>{const g=new THREE.Group();g.position.set(x,y,0);p.add(g);return g};
-  add(tube(.23,.19,.52),shirt,0,1.07,0).scale.z=.75;add(girl?tube(.19,.42,.42):tube(.2,.21,.2),girl?shirt:'#2c4a7a',0,girl?.74:.76,0);
-  add(tube(.2,.2,.07),'#4a2a12',0,.85,0).scale.z=.78;add(box(.09,.07,.02),'#ffd45a',0,.85,.155);add(box(.34,.38,.17),girl?'#7a3fb0':'#e8a21a',0,1.08,-.24);
+  add(tube(.23,.19,.52),shirt,0,1.07,0).scale.z=.75;add(girl?tube(.19,.42,.42):tube(.2,.21,.2),girl?shirt:(o.pants||'#2c4a7a'),0,girl?.74:.76,0);
+  add(tube(.2,.2,.07),'#4a2a12',0,.85,0).scale.z=.78;add(box(.09,.07,.02),'#ffd45a',0,.85,.155);add(box(.34,.38,.17),o.bag||(girl?'#7a3fb0':'#e8a21a'),0,1.08,-.24);
   [-.1,.1].forEach(x=>{add(box(.06,.46,.02),'#5a3a1a',x,1.1,.18);add(box(.11,.05,.03),'#fff',x*.7,1.31,.15).rotation.z=x*5});
   add(tube(.07,.08,.14),skin,0,1.38,0);add(ball(.27),skin,0,1.66,0).scale.y=1.08;
   add(new THREE.SphereGeometry(.29,20,14,0,7,0,1.25),hair,0,1.7,-.025).rotation.x=-.25;
   if(girl){add(box(.42,.55,.12),hair,0,1.45,-.22);[-.25,.25].forEach(x=>{add(tube(.065,.03,.45),hair,x,1.52,-.04);add(ball(.055),'#ff5c9a',x,1.72,.04)})}
   else[-.16,-.08,0,.08,.16].forEach((x,i)=>add(ball(.08),hair,x,1.89+(i%2)*.035,.13));
+  if(o.cap){add(new THREE.SphereGeometry(.31,16,8,0,7,0,1.25),o.cap,0,1.73,0);add(box(.32,.04,.24),o.cap,0,1.83,.32)}
   k.eyes=[];for(const d of[-1,1]){add(ball(.055),skin,d*.27,1.65,0);const e=joint(body,d*.095,1.69);e.position.z=.225;add(ball(.055),'#fff',0,0,0,e);add(ball(.033),'#5a3a22',0,0,.042,e);add(ball(.017),'#000',0,0,.07,e);k.eyes.push(e);add(box(.11,.025,.02),hair,d*.095,1.775,.25);add(ball(.04),'#e58f7a',d*.15,1.58,.215).scale.z=.3}
   add(ball(.042),'#d99a70',0,1.61,.272);add(box(.11,.025,.02),'#8c3a30',0,1.51,.245);
-  const legs=[-.12,.12].map(x=>{const g=joint(k,x,.74);add(tube(.095,.075,.34),low,0,-.17,0,g);g.joint=joint(g,0,-.34);add(tube(.072,.055,.34),low,0,-.15,0,g.joint);add(tube(.062,.062,.1),'#fff',0,-.27,0,g.joint);add(box(.16,.1,.29),girl?'#b02030':'#2a62c9',0,-.34,.06,g.joint);add(box(.17,.04,.31),'#eee',0,-.395,.06,g.joint);return g});
+  const legs=[-.12,.12].map(x=>{const g=joint(k,x,.74);add(tube(.095,.075,.34),low,0,-.17,0,g);g.joint=joint(g,0,-.34);add(tube(.072,.055,.34),low,0,-.15,0,g.joint);add(tube(.062,.062,.1),'#fff',0,-.27,0,g.joint);add(box(.16,.1,.29),o.shoes||(girl?'#b02030':'#2a62c9'),0,-.34,.06,g.joint);add(box(.17,.04,.31),'#eee',0,-.395,.06,g.joint);return g});
   const arms=[-.3,.3].map(x=>{const g=joint(body,x,1.27);add(ball(.09),shirt,0,0,0,g);add(tube(.085,.07,.27),shirt,0,-.13,0,g);g.joint=joint(g,0,-.28);add(tube(.055,.045,.28),skin,0,-.13,0,g.joint);add(ball(.07),skin,0,-.3,0,g.joint);add(ball(.03),skin,-x*.18,-.29,.05,g.joint);return g});
   Object.assign(k,{limbs:[...legs,...arms],body,phase:0,squash:0,lx:0,vx:0,was:false,dust:[0,1,2,3,4].map(()=>{const d=mesh(ball(.09),'#d9c9a0',0,-20,0,scene);d.castShadow=false;return d})});
   scene.add(k);return k}
@@ -95,7 +103,7 @@ function tree(x,y,z,s,w){const t=new THREE.Group();t.position.set(x,y,z);t.scale
   mesh(tube(.18,.36,3),'#5d3a22',0,1.5,0,t);[-1,1].forEach(d=>mesh(tube(.06,.11,1.2),'#5d3a22',d*.4,2.6,0,t).rotation.z=-d*.7);
   const c=new THREE.Group();c.position.y=2.6;t.add(c);[[0,1.2,1.05],[-.9,.5,.75],[.9,.6,.8],[-.4,1,.7],[.5,1.4,.65],[0,.4,.8]].forEach(([a,b,r],i)=>mesh(new THREE.IcosahedronGeometry(r,1),['#3f8f2a','#57a832','#6cbb3a'][i%3],a,b,(i%2)*.4-.2,c));
   sway.push(c)}
-let world,plats,level=0,me=0,solo=false,playing=false,ws,cp,stones,drops;
+let coins=[],world,plats,level=0,me=0,solo=false,playing=false,ws,cp,stones,drops;
 const P={x:0,y:0,vy:0,on:null,face:1},F={x:-2,y:0,tx:-2,ty:0,face:1},keys={l:0,r:0};
 const kids=[kid(false),kid(true)],B={x:0,y:0,by:-1};
 let crate,buttons,river,flow;
@@ -124,36 +132,42 @@ function build(n){
   drops=Array.from({length:45},(_,i)=>mesh(ball(.07),'#fff',L.fall-3.3+(i*1.7)%6.6,0,-5.6-(i%3)*.1,world));
   for(let x=-8;x<70;x+=9)mesh(rock(6),'#8fbf4a',x,-4,-16,world);
   stones=L.stones.map(x=>mesh(rock(.55),'#6b737a',x,9,0,world));
+  if(L.lantern){
+    for(let x=0;x<L.door;x+=4){const y=(L.p.find(q=>x>=q[0]&&x<=q[1])||[0,0,0])[2];mesh(tube(.07,.07,3),'#a8281c',x,y+1.5,-1.8,world);mesh(box(.7,.07,.07),'#a8281c',x+.3,y+3,-1.8,world);const l=mesh(ball(.3),'#e8371f',x+.6,y+2.6,-1.8,world);l.scale.y=.85;l.material.emissive.set('#7a1500');mesh(tube(.04,.04,.25),'#ffc21a',x+.6,y+2.2,-1.8,world)}
+    for(const x of[-.5,2.5])mesh(tube(.2,.2,3.4),'#c0391f',x,1.7,-1.4,world);mesh(box(4.2,.3,.6),'#c0391f',1,3.3,-1.4,world);mesh(new THREE.ConeGeometry(2.6,.9,4),'#6b3a22',1,3.9,-1.4,world).scale.z=.4;
+    for(let x=46;x<=55;x+=1.5)mesh(box(.25,.8,.25),'#d9d9d2',x,1.35,-1.1,world);mesh(box(9,.14,.2),'#d9d9d2',50.5,1.75,-1.1,world)}
+  coins=L.p.filter(q=>q[3]!=='x').flatMap(q=>[.3,.7].map(f=>{const c=mesh(tube(.22,.22,.07),'#ffd21a',q[0]+(q[1]-q[0])*f,q[2]+.9,0,world);c.rotation.x=1.57;c.material.emissive.set('#6a4a00');return c}));
   cp={x:-2,y:0};Object.assign(P,{x:me?-3:-1.5,y:0,vy:0,on:null});Object.assign(F,{x:me?-1.5:-3,y:0,tx:me?-1.5:-3,ty:0});
   $('hud').textContent=`Level ${n+1}`}
 let pick=null,camX=2;
-function cards(){const open=Math.min(saved(),1);if(pick===null)pick=open;
-  $('levels').innerHTML=LEVELS.map((L,i)=>`<button class="lv${i===pick?' sel':''}" data-i="${i}"${i>open?' disabled':''}><svg viewBox="0 0 80 50"><rect width="80" height="50" fill="${i?'#ffb070':'#8fd8ff'}"/><path d="M0 34L20 14L40 34L60 18L80 34V50H0Z" fill="#4c9a3a"/>${i?'<path d="M8 36h20M34 28h16M56 36h18" stroke="#7a4a24" stroke-width="5"/><circle cx="44" cy="12" r="5" fill="#777"/>':'<rect x="32" y="20" width="16" height="30" fill="#4fc3f7"/><path d="M36 22v24M43 24v20" stroke="#fff" stroke-width="2"/>'}</svg>${i>open?'🔒 ':''}Level ${i+1}</button>`).join('')}
+function cards(){const open=Math.min(saved(),LEVELS.length-1);$('done').textContent=`Cleared ${Math.min(saved(),LEVELS.length)} of ${LEVELS.length} maps`;if(pick===null)pick=open;
+  $('levels').innerHTML=LEVELS.map((L,i)=>`<button class="lv${i===pick?' sel':''}" data-i="${i}"${i>open?' disabled':''}><svg viewBox="0 0 80 50"><rect width="80" height="50" fill="${['#8fd8ff','#ffb070','#ff8a7a'][i]}"/><path d="M0 34L20 14L40 34L60 18L80 34V50H0Z" fill="#4c9a3a"/>${i?'<path d="M8 36h20M34 28h16M56 36h18" stroke="#7a4a24" stroke-width="5"/><circle cx="44" cy="12" r="5" fill="#777"/>':'<rect x="32" y="20" width="16" height="30" fill="#4fc3f7"/><path d="M36 22v24M43 24v20" stroke="#fff" stroke-width="2"/>'}</svg>${i>open?'🔒 ':''}${i<saved()?'✅ ':''}${L.name}</button>`).join('')}
 $('levels').onclick=e=>{const b=e.target.closest('button');if(b){pick=+b.dataset.i;cards()}};
 function say(text){document.body.classList.remove('playing');$('msg').textContent=text;$('menu').hidden=false}
-function go(n){build(n);playing=true;document.body.classList.add('playing');$('menu').hidden=true}
+function go(n){build(n);$('sw').hidden=!solo;playing=true;document.body.classList.add('playing');$('menu').hidden=true}
 function finish(n){
   if(ws&&!solo)ws.send(JSON.stringify({t:'level',n}));
   next(n)}
 function next(n){
-  playing=false;const to=n%LEVELS.length;try{localStorage.setItem('adv',Math.min(n,1))}catch{}pick=to;cards();
+  playing=false;const to=n%LEVELS.length;try{localStorage.setItem('adv',Math.min(Math.max(saved(),n),LEVELS.length))}catch{}pick=to;cards();
   say(n<LEVELS.length?'🎉 Level complete! Next level starting…':'🏆 All levels done! Starting again together…');
   setTimeout(()=>go(to),2500)}
 const saved=()=>{try{return +localStorage.getItem('adv')||0}catch{return 0}};
 let room='';
 const send=m=>{if(ws&&!solo&&ws.readyState===1)ws.send(JSON.stringify(m))};
 function quit(){send({t:'exit'});room='';if(ws)ws.onclose=null;location.href='/'}
-function connect(code,again){
+function connect(code,again,open){
   if(ws){ws.onclose=null;ws.close()}
   if(!again)room='';solo=false;
   ws=new WebSocket(location.origin.replace('http','ws')+'/adv');
-  ws.onopen=()=>ws.send(JSON.stringify(again?{code,me}:{code}));
+  ws.onopen=()=>ws.send(JSON.stringify(again?{code,me}:{code,public:!!open}));
   ws.onclose=()=>{if(room){$('hud').textContent='Reconnecting…';setTimeout(()=>connect(room,true),1500)}else say('Connection lost. Try again.')};
   ws.onmessage=e=>{const m=JSON.parse(e.data);
-    if(m.t==='joined'){me=m.me;room=m.code;if(!again)say(me?'Joined. Starting…':`Room code: ${m.code}. Waiting for your friend…`)}
-    else if(m.t==='start'){go(0);if(!me&&pick)finish(pick)}
+    if(m.t==='joined'){me=m.me;room=m.code;if(!again){dress(me,S.look);dress(1-me,{});say(me?'Joined. Starting…':open?'Looking for another player…':`Your room code: ${m.code} — send it to your friend`)}}
+    else if(m.t==='look')dress(1-me,m.look);
+    else if(m.t==='start'){send({t:'look',look:S.look});go(0);if(!me&&pick){send({t:'sync',level:pick});go(pick)}}
     else if(m.t==='away')$('hud').textContent='Friend disconnected. Waiting…';
-    else if(m.t==='back'){$('hud').textContent=`Level ${level+1}`;if(!me)send({t:'sync',level})}
+    else if(m.t==='back'){send({t:'look',look:S.look});$('hud').textContent=`Level ${level+1}`;if(!me)send({t:'sync',level})}
     else if(m.t==='sync'&&m.level!==level)go(m.level);
     else if(m.t==='pos'&&m.level===level)Object.assign(F,{tx:m.x,ty:m.y,face:m.face});
     else if(m.t==='out'&&m.level===level)out(m.cp);
@@ -179,6 +193,9 @@ async function immersive(){try{await document.documentElement.requestFullscreen(
 for(const id of['create','join','solo'])$(id).addEventListener('click',immersive);
 function jump(){if(playing&&P.on){P.vy=9;P.on=null}}
 for(const k of['l','r']){const b=$(k);b.onpointerdown=()=>keys[k]=1;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=0}
+function swap(){if(!playing||!solo||!P.on||P.on.amp)return;const x=P.x,y=P.y;
+  Object.assign(P,{x:F.x,y:F.y,vy:0,vx:0,on:null});Object.assign(F,{x,y,tx:x,ty:y,face:P.face});me=1-me}
+$('sw').onpointerdown=swap;addEventListener('keydown',e=>{if(e.key==='s')swap()});
 $('j').onpointerdown=jump;$('a').onpointerdown=act;
 onkeydown=e=>{if(e.key==='ArrowLeft')keys.l=1;if(e.key==='ArrowRight')keys.r=1;if(e.key===' ')jump();if(e.key==='e')act()};
 onkeyup=e=>{if(e.key==='ArrowLeft')keys.l=0;if(e.key==='ArrowRight')keys.r=0};
@@ -186,14 +203,15 @@ oncontextmenu=e=>e.preventDefault();
 function step(dt,t){
   const L=LEVELS[level];
   for(const q of plats)if(q.amp){const o=Math.sin(t*1.2)*q.amp;q.d=o-q.off;q.off=o;q.m.position.x=o}
-  const on=L.lev.some(x=>(B.by<0&&Math.abs(B.x-x)<.8)||(solo?[P]:[P,F]).some(p=>Math.abs(p.x-x)<.8&&Math.abs(p.y-heightAt(x))<.3));
+  const on=L.lev.some(x=>(B.by<0&&Math.abs(B.x-x)<.8)||[P,F].some(p=>Math.abs(p.x-x)<.8&&Math.abs(p.y-heightAt(x))<.3));
   buttons.forEach(b=>{b.scale.y=on?.4:1;b.material.color.set(on?'#35c94a':'#ffc21a')});
   for(const q of plats)if(q.t==='x')q.m.visible=on;
+  coins.forEach(c=>{c.rotation.z=t*3;if(playing&&c.visible&&Math.abs(P.x-c.position.x)<.6&&Math.abs(P.y+.8-c.position.y)<1){c.visible=false;S.coins++;save()}});
   if(!playing)return;
   if(P.on)P.x+=P.on.d;
   const dir=keys.r-keys.l;P.vx=(P.vx||0)+(dir*5-(P.vx||0))*Math.min(1,dt*14);const nx=P.x+P.vx*dt;if(dir)P.face=dir;
   const wall=B.by<0&&P.y<B.y+.7&&P.y>B.y-.6&&Math.abs(nx-B.x)<.6&&Math.abs(nx-B.x)<Math.abs(P.x-B.x);
-  const far=!solo&&Math.abs(nx-F.tx)>7&&Math.abs(nx-F.tx)>Math.abs(P.x-F.tx);
+  const far=!solo&&Math.abs(nx-F.tx)>13&&Math.abs(nx-F.tx)>Math.abs(P.x-F.tx);
   if(!far&&!wall&&nx>-3.8&&!plats.some(q=>q.t==='g'&&P.y<q.top-.3&&nx>q.a-.3&&nx<q.b+.3))P.x=nx;else P.vx=0;
   P.vy-=22*dt;let ny=P.y+P.vy*dt;P.on=null;
   for(const q of B.by<0?[...plats,{a:B.x-.38,b:B.x+.38,top:B.y+.76,off:0,d:0,t:'c'}]:plats){if(q.t==='x'&&!on)continue;
@@ -202,7 +220,7 @@ function step(dt,t){
   if(P.on&&P.on.t==='g')cp={x:P.on.a+.8,y:P.on.top};
   let hit=false;stones.forEach((s,i)=>{s.position.y=9-(t*4+i*5)%11;s.rotation.x=t*3;if(Math.abs(P.x-s.position.x)<.6&&Math.abs(s.position.y-P.y-.9)<.8)hit=true});
   if(P.y<-5||hit){const c={...cp};send({t:'out',level,cp:c});out(c);tell()}
-  if(!me&&Math.abs(P.x-L.door)<1.5&&P.on&&(solo||Math.abs(F.x-L.door)<1.5)){playing=false;finish(level+1)}}
+  if((solo||!me)&&Math.abs(P.x-L.door)<1.5&&P.on&&Math.abs(F.x-L.door)<1.5){playing=false;finish(level+1)}}
 let last=0,sent=0;const p0=i=>Math.max(0,P.y)+1.2+(i%3)*.5;
 function frame(ms){
   const dt=Math.min((ms-last)/1000,.04),t=Date.now()/1000;last=ms;
@@ -213,7 +231,7 @@ function frame(ms){
     const s=run?Math.sin(k.phase)*.8*Math.min(1,Math.abs(k.vx)/4):0,c=Math.cos(k.phase),carry=B.by===i;
     if(k.was&&!air){k.squash=1;k.dust.forEach((d,n)=>{d.position.set(p.x+(n-2)*.14,p.y+.08,i?.4:-.2);d.scale.setScalar(1)})}k.was=air;
     k.squash*=.84;k.dust.forEach((d,n)=>{d.position.x+=(n-2)*.008;d.scale.multiplyScalar(.9)});
-    k.visible=!solo||i===me;k.position.set(p.x,p.y,i?.4:-.2);k.scale.set(.78+k.squash*.08,.78-k.squash*.11,.78+k.squash*.08);
+    k.visible=true;k.position.set(p.x,p.y,i?.4:-.2);k.scale.set(.78+k.squash*.08,.78-k.squash*.11,.78+k.squash*.08);
     k.rotation.y+=(p.face*Math.PI/2*(run||air?1:.6)-k.rotation.y)*.2;k.body.rotation.x=run?.17:air?.08:0;k.body.position.y=run?Math.abs(c)*.06:Math.sin(ms*.003+i)*.012;
     k.eyes.forEach(e=>e.scale.y=(ms+i*900)%3600<130?.1:1);
     k.limbs.forEach((g,n)=>{const d=n%2?-1:1;let a,j;
@@ -236,5 +254,38 @@ function frame(ms){
   sun.position.set(P.x+5+e*9,12-e*7,8);disc.position.set(P.x+15,14-e*10,-32);sun.target.position.set(P.x,0,0);
   gl.render(scene,cam);requestAnimationFrame(frame)}
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();gl.setSize(innerWidth,innerHeight)});
-cards();build(0);requestAnimationFrame(frame);
+const S=(()=>{const d={coins:0,look:{},own:[]};try{return Object.assign(d,JSON.parse(localStorage.getItem('tt')))}catch{return d}})();
+function save(){try{localStorage.setItem('tt',JSON.stringify(S))}catch{}$('bank').textContent='🪙 '+S.coins;if(playing)$('hud').textContent=`Level ${level+1} · 🪙 ${S.coins}`}
+function dress(i,look){scene.remove(kids[i]);kids[i].dust.forEach(d=>scene.remove(d));kids[i]=kid(i===1,look)}
+const COLORS=['#2f7de1','#2f9e44','#f08c00','#222222'],ITEMS=['shirt','pants','shoes','cap','bag'];
+function shop(){$('shop').innerHTML='<b>Each colour: 20 🪙</b>'+ITEMS.map(n=>`<div><span style="width:52px">${n}</span><button data-n="${n}">↺</button>${COLORS.map(c=>`<button data-n="${n}" data-c="${c}" style="background:${c}">${S.own.includes(n+c)?'✓':''}</button>`).join('')}</div>`).join('')}
+$('shopBtn').onclick=()=>{$('shop').hidden=!$('shop').hidden;shop()};
+$('shop').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{n,c}=b.dataset;
+  if(c&&!S.own.includes(n+c)){if(S.coins<20)return $('msg').textContent='Not enough coins. Collect more in the maps.';S.coins-=20;S.own.push(n+c)}
+  S.look[n]=c;save();shop();dress(me,S.look)};
+$('solo').addEventListener('click',()=>{dress(0,S.look);dress(1,{})});
+$('pub').onclick=()=>{connect('',false,true);immersive()};
+$('open').onclick=()=>{$('playScr').hidden=false;$('open').hidden=true;$('shop').hidden=true;cards()};
+$('back').onclick=()=>{if(ws){send({t:'exit'});ws.onclose=null;ws.close()}room='';$('playScr').hidden=true;$('open').hidden=false;$('msg').textContent='Two friends, one forest.'};
+let user=null;fetch('/api/me').then(r=>r.json()).then(d=>{user=d.name;if(user){$('who').textContent='👤 '+user;$('auth').textContent='Sign out'}}).catch(()=>{});
+$('auth').onclick=async()=>{if(!user)return location.href='/login';await fetch('/api/logout',{method:'POST'});location.reload()};
+// Chrome tab: first tap hides the address bar; Install appears when Chrome allows it
+addEventListener('pointerup',()=>{if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement)immersive()});
+let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('inst').hidden=false});
+$('inst').onclick=()=>{ask.prompt();$('inst').hidden=true};
+save();dress(0,S.look);cards();build(0);requestAnimationFrame(frame);
+</script>
+<div id="update" hidden style="position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:8;display:flex;gap:10px;align-items:center;white-space:nowrap;padding:8px 14px;border-radius:30px;background:#12372a;color:#fff;border:3px solid #ffd45a">
+New version available <button id="up-now">Update</button><button id="up-later">Later</button></div>
+<style>body.playing #update{visibility:hidden}</style>
+<script>
+let have=null,later=null,latest=null;
+async function checkUpdate(){
+  try{latest=(await (await fetch('/version',{cache:'no-store'})).json()).v}catch{return}
+  if(!have)have=latest;
+  document.getElementById('update').hidden=latest===have||latest===later}
+document.getElementById('up-now').onclick=()=>location.reload();
+document.getElementById('up-later').onclick=()=>{later=latest;document.getElementById('update').hidden=true};
+checkUpdate();setInterval(checkUpdate,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 </script>
