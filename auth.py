@@ -134,7 +134,7 @@ def sync(body: dict, request: Request):
     look = body.get("look")
     if isinstance(look, dict):
         change["$set"] = {"progress.look": {k: str(v)[:20] for k, v in look.items()
-                                            if k in ("shirt", "pants", "shoes", "cap", "bag")}}
+                                            if k in ("shirt", "pants", "shoes", "cap", "bag", "g")}}
     users, who = db().users, {"name": name}
     users.update_one(who, change)
     users.update_one(who, {"$inc": {"progress.coins": min(max(add, -2000), 2000)}})
@@ -153,10 +153,64 @@ def delete_account(body: dict, request: Request, response: Response):
     if not u or not hmac.compare_digest(digest(str(body.get("password") or "")[:128], u["salt"]), u["hash"]):
         raise HTTPException(403, "Wrong password.")
     db().sessions.delete_many({"name": name})
+    db().users.update_many({}, {"$pull": {"friends": u["_id"]}})
     db().users.delete_one({"_id": u["_id"]})   # email, password, progress and outfits
     for key in (name.lower(), u["email"], "delete:" + name, "forgot:" + u["email"], "reset:" + u["email"]):
         tries.pop(key, None)
     response.delete_cookie("sid")
+    return {}
+
+
+def current(request):
+    name = user_name(request.cookies.get("sid"))
+    u = name and db().users.find_one({"name": name})
+    if not u:
+        raise HTTPException(401, "Sign in first.")
+    return u
+
+
+def public(users):   # only name and ID are ever shown to other players
+    return [{"id": str(f["_id"]), "name": f["name"]} for f in users]
+
+
+@router.get("/card")
+def card(request: Request):
+    u = current(request)
+    return {"age": u.get("age"), "friends": public(db().users.find({"_id": {"$in": u.get("friends", [])}}))}
+
+
+@router.post("/card")
+def edit_card(body: dict, request: Request):
+    u = current(request)
+    name, age = str(body.get("name") or "").strip(), str(body.get("age") or "")
+    if not re.fullmatch(r"[\w ]{3,12}", name):
+        raise HTTPException(400, "Player name: 3 to 12 letters or numbers.")
+    if age and not (re.fullmatch(r"\d{1,3}", age) and 5 <= int(age) <= 120):
+        raise HTTPException(400, "Age must be from 5 to 120.")
+    try:
+        db().users.update_one({"_id": u["_id"]}, {"$set": {
+            "name": name, "name_key": name.lower(), "age": int(age) if age else None}})
+    except DuplicateKeyError:
+        raise HTTPException(409, "That name is taken.")
+    db().sessions.update_many({"name": u["name"]}, {"$set": {"name": name}})
+    return {}
+
+
+@router.get("/search")
+def search(request: Request, q: str = ""):
+    u, q = current(request), q.strip()[:24]
+    if len(q) < 3:
+        raise HTTPException(400, "Type at least 3 characters.")
+    match = {"_id": ObjectId(q)} if ObjectId.is_valid(q) else {"name_key": {"$regex": "^" + re.escape(q.lower())}}
+    return public(f for f in db().users.find(match).limit(6) if f["_id"] != u["_id"])
+
+
+@router.post("/friend")
+def add_friend(body: dict, request: Request):
+    u, other = current(request), str(body.get("id") or "")
+    if not ObjectId.is_valid(other) or other == str(u["_id"]) or not db().users.find_one({"_id": ObjectId(other)}):
+        raise HTTPException(404, "Player not found.")
+    db().users.update_one({"_id": u["_id"]}, {"$addToSet": {"friends": ObjectId(other)}})
     return {}
 
 
