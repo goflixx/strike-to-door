@@ -1,7 +1,8 @@
 """Accounts in MongoDB. Set MONGODB_URI; without it only guest play is offered."""
-import hashlib, hmac, os, re, secrets, time
+import hashlib, hmac, os, re, secrets, smtplib, time
+from email.message import EmailMessage
 from datetime import datetime, timedelta, timezone
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from pymongo import MongoClient
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
@@ -121,3 +122,49 @@ def logout(request: Request, response: Response):
         db().sessions.delete_one({"_id": sid_hash(sid)})
     response.delete_cookie("sid")
     return {}
+
+
+SMTP_USER, SMTP_PASS = os.getenv("SMTP_USER"), os.getenv("SMTP_PASS")
+
+
+def send_code(email, code):
+    m = EmailMessage()
+    m["From"], m["To"], m["Subject"] = SMTP_USER, email, "TwinTrek password code"
+    m.set_content(f"Your TwinTrek code is {code}. It expires in 10 minutes.")
+    with smtplib.SMTP_SSL(os.getenv("SMTP_HOST", "smtp.gmail.com"), 465, timeout=15) as s:
+        s.login(SMTP_USER, SMTP_PASS)
+        s.send_message(m)
+
+
+@router.post("/forgot")
+def forgot(body: dict, tasks: BackgroundTasks):
+    email = str(body.get("email") or "").strip().lower()
+    if not (SMTP_USER and SMTP_PASS):
+        raise HTTPException(503, "Password email is not set up yet.")
+    limit("forgot:" + email)
+    code = f"{secrets.randbelow(10**6):06d}"
+    found = db().users.update_one({"email": email}, {"$set": {"reset": {
+        "hash": sid_hash(code), "until": time.time() + 600, "left": 5}}}).matched_count
+    if found:
+        tasks.add_task(send_code, email, code)
+    return {"msg": "If that email is registered, a code is on its way."}
+
+
+@router.post("/reset")
+def reset(body: dict):
+    email, code, pw = (str(body.get(k) or "") for k in ("email", "code", "password"))
+    email = email.strip().lower()
+    if not 8 <= len(pw) <= 128:
+        raise HTTPException(400, "Password: at least 8 characters.")
+    limit("reset:" + email)
+    # each try uses up one of the 5 attempts before the code is checked
+    u = db().users.find_one_and_update(
+        {"email": email, "reset.until": {"$gt": time.time()}, "reset.left": {"$gt": 0}},
+        {"$inc": {"reset.left": -1}})
+    if not u or not hmac.compare_digest(u["reset"]["hash"], sid_hash(code.strip())):
+        raise HTTPException(400, "Wrong or expired code.")
+    salt = secrets.token_bytes(16)
+    db().users.update_one({"_id": u["_id"]}, {"$set": {"salt": salt, "hash": digest(pw, salt)},
+                                              "$unset": {"reset": ""}})
+    db().sessions.delete_many({"name": u["name"]})
+    return {"msg": "Password changed. Go back and sign in."}
