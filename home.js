@@ -46,7 +46,7 @@ const rail=el('div',{id:'maps'}),cards=MAPS.map((m,i)=>{const c=el('button',{onc
 rail.append(el('button',{disabled:true},el('span',{textContent:'✨ More maps coming soon'})));
 $('lobby').append(el('div',{id:'stage'},el('div',{className:'col'},wood('🧍','Characters',()=>open('Profile')),wood('🗺️','Maps',()=>rail.scrollBy({left:410,behavior:'smooth'})),gift),hero,
   el('div',{className:'col'},wood('🛒','Shop',()=>open('Shop')),wood('👥','Friends',()=>open('Friends')))),
-  rail,el('button',{id:'play',textContent:'▶ PLAY',onclick:()=>open('Play')}),sheet);
+  rail,el('button',{className:'wood',textContent:'🌳 3D Adventure (2 players)',onclick:()=>location.href='/adventure'}),el('button',{id:'play',textContent:'▶ PLAY',onclick:()=>open('Play')}),sheet);
 function paint(){
   const n=Math.min(10,1+Math.floor(data.games/2));if(map>=n)map=0;
   cards.forEach((c,i)=>{c.className=(i>=n?'lock':'')+(i===map?' sel':'')});
@@ -75,3 +75,9 @@ async function refresh(){
   paint();shop()}
 window.onWin=won=>post('played',{won});
 paint();shop();refresh();setInterval(()=>{if(!$('lobby').hidden&&!panes.Friends.contains(document.activeElement))refresh()},15000);
+
+// install as an app (Chrome)
+navigator.serviceWorker?.register('/sw.js');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();
+  const b=el('button',{className:'wood',textContent:'📲 Install app',onclick:()=>{e.prompt();b.remove()}});
+  $('play').before(b)});
