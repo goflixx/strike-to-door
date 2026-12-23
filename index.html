@@ -41,9 +41,10 @@ body:not(.playing) .pad,body:not(.playing) #hud,body:not(.playing) #home{display
 #menu:has(#playScr:not([hidden]),#shop:not([hidden]))>:is(img,.logo,#bar:has(~#playScr:not([hidden]))){display:none}
 #sw{right:250px;width:76px;height:76px}#playScr{text-align:center;color:#fff}.row{display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap}
 #levels{justify-content:center;flex-wrap:wrap;margin-top:8px}#levels .lv{width:min(28vw,230px);font-size:16px}#pub,#create,#solo{width:auto;font-size:16px}
+#snd{position:fixed;right:66px;top:10px;width:46px;height:46px;padding:0;border-radius:50%;z-index:6}#sndbox{position:fixed;right:12px;top:66px;z-index:6;display:flex;flex-direction:column;gap:8px}#sndbox button{font-size:14px;padding:8px 14px}
 </style>
 <div id="hud">Level 1</div>
-<button class="pad" id="l" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 4L7 12l8 8"/></svg></button><button class="pad" id="r" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button><button class="pad" id="j" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 21V4M5 11l7-7 7 7"/></svg></button><button class="pad" id="a" aria-label="Pick up"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9"/></svg></button><button class="pad" id="sw" aria-label="Switch player" hidden>⇄</button><button id="home" onclick="quit()">✕</button><div id="rotate">📱 ↻<br>Turn your phone sideways</div>
+<button class="pad" id="l" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 4L7 12l8 8"/></svg></button><button class="pad" id="r" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button><button class="pad" id="j" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 21V4M5 11l7-7 7 7"/></svg></button><button class="pad" id="a" aria-label="Pick up"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9"/></svg></button><button class="pad" id="sw" aria-label="Switch player" hidden>⇄</button><button id="snd" aria-label="Sound settings">🔊</button><div id="sndbox" hidden><button id="mus"></button><button id="fx"></button></div><button id="home" onclick="quit()">✕</button><div id="rotate">📱 ↻<br>Turn your phone sideways</div>
 <div id="menu">
 <img src="/logo-192.png" alt="" width="64" height="64" style="border-radius:16px"><div class="logo">TwinTrek</div>
 <div id="bar"><span id="who">Guest</span><span id="bank"></span><button id="auth">Sign in</button><button id="shopBtn">👕 Dress shop</button><button id="inst" hidden>⬇ Install</button></div>
@@ -153,7 +154,7 @@ function go(n){build(n);$('sw').hidden=!solo;playing=true;document.body.classLis
 function finish(n){
   if(ws&&!solo)ws.send(JSON.stringify({t:'level',n}));
   next(n)}
-function next(n){
+function next(n){sfx('win');
   playing=false;const to=n%LEVELS.length;try{localStorage.setItem('adv',Math.min(Math.max(saved(),n),LEVELS.length))}catch{}pick=to;cards();
   say(n<LEVELS.length?'🎉 Level complete! Next level starting…':'🏆 All levels done! Starting again together…');
   setTimeout(()=>go(to),2500)}
@@ -181,7 +182,7 @@ function connect(code,again,open){
     else if(m.t==='left'){room='';playing=false;say('Your friend left the game.')}
     else if(m.t==='error'){room='';playing=false;say(m.msg)}}}
 // one player out means both restart from the same checkpoint
-function out(c){const L=LEVELS[level];cp=c;
+function out(c){sfx('fall');const L=LEVELS[level];cp=c;
   if(B.by>=0)Object.assign(B,{x:L.box,y:heightAt(L.box),by:-1});
   Object.assign(P,{x:c.x-(me?.7:0),y:c.y,vy:0,on:null});Object.assign(F,{x:c.x,tx:c.x,y:c.y,ty:c.y})}
 $('create').onclick=()=>connect('');$('join').onclick=()=>$('code').value.trim()?connect($('code').value.trim()):say('Type the room code.');
@@ -193,10 +194,10 @@ function act(){
   if(B.by===me){let x=P.x+P.face*.75;const lever=L.lev.find(l=>Math.abs(l-x)<1.2);if(lever!==undefined)x=lever;
     const y=heightAt(x);Object.assign(B,y===undefined?{x:L.box,y:heightAt(L.box)}:{x,y:lever===undefined?y:y+.18},{by:-1});if(Math.abs(P.x-B.x)<.65&&Math.abs(P.y-B.y)<.5)P.x=B.x-P.face*.66}
   else if(B.by<0&&Math.abs(B.x-P.x)<1.3&&Math.abs(B.y-P.y)<1.2)B.by=me;else return;
-  tell()}
+  sfx('box');tell()}
 async function immersive(){try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch{}}
 for(const id of['create','join','solo'])$(id).addEventListener('click',immersive);
-function jump(){if(playing&&P.on){P.vy=9;P.on=null}}
+function jump(){if(playing&&P.on){sfx('jump');P.vy=9;P.on=null}}
 for(const k of['l','r']){const b=$(k);b.onpointerdown=()=>keys[k]=1;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=0}
 function swap(){if(!playing||!solo||!P.on||P.on.amp)return;const x=P.x,y=P.y;
   Object.assign(P,{x:F.x,y:F.y,vy:0,vx:0,on:null});Object.assign(F,{x,y,tx:x,ty:y,face:P.face});me=1-me}
@@ -209,9 +210,10 @@ function step(dt,t){
   const L=LEVELS[level];
   for(const q of plats)if(q.amp){const o=Math.sin(t*1.2)*q.amp;q.d=o-q.off;q.off=o;q.m.position.x=o}
   const on=L.lev.some(x=>(B.by<0&&Math.abs(B.x-x)<.8)||[P,F].some(p=>Math.abs(p.x-x)<.8&&Math.abs(p.y-heightAt(x))<.3));
+  if(on!==wasOn){wasOn=on;if(on&&playing)sfx('button')}
   buttons.forEach(b=>{b.scale.y=on?.4:1;b.material.color.set(on?'#35c94a':'#ffc21a')});
   for(const q of plats)if(q.t==='x')q.m.visible=on;
-  coins.forEach(c=>{c.rotation.z=t*3;if(playing&&c.visible&&Math.abs(P.x-c.position.x)<.6&&Math.abs(P.y+.8-c.position.y)<1){c.visible=false;S.coins++;save()}});
+  coins.forEach(c=>{c.rotation.z=t*3;if(playing&&c.visible&&Math.abs(P.x-c.position.x)<.6&&Math.abs(P.y+.8-c.position.y)<1){c.visible=false;S.coins++;save();sfx('coin')}});
   if(!playing)return;
   if(P.on)P.x+=P.on.d;
   const dir=keys.r-keys.l;P.vx=(P.vx||0)+(dir*5-(P.vx||0))*Math.min(1,dt*14);const nx=P.x+P.vx*dt;if(dir)P.face=dir;
@@ -260,6 +262,23 @@ function frame(ms){
   sun.position.set(P.x+5+e*9,12-e*7,8);disc.position.set(P.x+15,14-e*10,-32);sun.target.position.set(P.x,0,0);
   gl.render(scene,cam);requestAnimationFrame(frame)}
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();gl.setSize(innerWidth,innerHeight)});
+// music and effects are generated in the browser, so there are no audio files
+let ac,beat=0,wasOn=false;
+function tone(f,d,type,vol,to,at=0){if(!ac||ac.state!=='running')return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+const FX={jump:()=>tone(300,.18,'square',.08,620),coin:()=>{tone(988,.08,'sine',.2);tone(1319,.25,'sine',.2,0,.08)},
+  box:()=>tone(140,.15,'triangle',.3,80),button:()=>tone(440,.25,'triangle',.2,660),fall:()=>tone(400,.5,'sawtooth',.1,70),
+  win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.35,'triangle',.2,0,i*.14))};
+const sfx=n=>{if(S.sound!==false)FX[n]()};
+const TUNE=[523,0,659,784,880,784,659,0,587,0,659,784,659,587,523,0];
+setInterval(()=>{if(S.music===false)return;const n=TUNE[beat%16];if(n)tone(n,.4,'triangle',.06);if(beat%4===0)tone([131,175,147,196][(beat>>2)%4],1,'sine',.09);beat++},300);
+for(const e of['pointerdown','keydown'])addEventListener(e,()=>{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()},true);
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
+function labels(){$('mus').textContent='🎵 Music: '+(S.music===false?'Off':'On');$('fx').textContent='🔔 Sound: '+(S.sound===false?'Off':'On')}
+$('snd').onclick=()=>{$('sndbox').hidden=!$('sndbox').hidden;labels()};
+$('mus').onclick=()=>{S.music=S.music===false;save();labels()};
+$('fx').onclick=()=>{S.sound=S.sound===false;save();labels()};
 const S=(()=>{const d={coins:0,look:{},own:[]};try{return Object.assign(d,JSON.parse(localStorage.getItem('tt')))}catch{return d}})();
 function save(){try{localStorage.setItem('tt',JSON.stringify(S))}catch{}$('bank').textContent='🪙 '+S.coins;if(playing)$('hud').textContent=`Level ${level+1} · 🪙 ${S.coins}`}
 function dress(i,look){scene.remove(kids[i]);kids[i].dust.forEach(d=>scene.remove(d));kids[i]=kid(i===1,look)}
@@ -282,7 +301,7 @@ $('shop').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.
   if(d.close)return $('shop').hidden=true;if(d.tab){tab=d.tab;return shop()}
   const[v,name,price]=ITEMS[tab][d.i],key=tab+v;
   if(price&&!S.own.includes(key)){if(S.coins<price)return shop(`You need ${price-S.coins} more coins for ${name}.`);S.coins-=price;S.own.push(key)}
-  S.look[tab]=v;save();dress(me,S.look);shop()};
+  S.look[tab]=v;save();sfx('coin');dress(me,S.look);shop()};
 $('solo').addEventListener('click',()=>{dress(0,S.look);dress(1,{})});
 $('pub').onclick=()=>{connect('',false,true);immersive()};
 $('open').onclick=()=>{$('playScr').hidden=false;$('open').hidden=true;cards()};
