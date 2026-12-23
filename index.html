@@ -38,23 +38,54 @@ body:not(.playing) .pad,body:not(.playing) #hud,body:not(.playing) #home{display
 #bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}#shop{position:fixed;inset:0;z-index:5;background:#0b2a10f5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
 #shop nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}#shop nav button{padding:8px 12px;font-size:14px}#shop button.sel{background:#ffd45a}
 .card{width:min(15vw,130px);padding:6px;border-radius:16px;font-size:12px;line-height:1.5}.card img{display:block;width:100%}
-#menu:has(#playScr:not([hidden]),#shop:not([hidden]))>:is(img,.logo,#bar:has(~#playScr:not([hidden]))){display:none}
+#menu:has(#playScr:not([hidden])) :is(.home,.logo){display:none!important}
 #sw{right:250px;width:76px;height:76px}#playScr{text-align:center;color:#fff}.row{display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap}
 #levels{justify-content:center;flex-wrap:wrap;margin-top:8px}#levels .lv{width:min(28vw,230px);font-size:16px}#pub,#create,#solo{width:auto;font-size:16px}
 #snd{position:fixed;right:66px;top:10px;width:46px;height:46px;padding:0;border-radius:50%;z-index:6}#sndbox{position:fixed;right:12px;top:66px;z-index:6;display:flex;flex-direction:column;gap:8px}#sndbox button{font-size:14px;padding:8px 14px}
+
+#menu{font-family:Outfit,sans-serif;font-weight:600;justify-content:space-between;gap:10px;padding:10px 0;background:linear-gradient(90deg,#071218f2,#071218c4 55%,#07121880)}
+#menu:has(#playScr:not([hidden])){justify-content:safe center}#menu>*{flex-shrink:0}body:not(.playing) #snd{right:12px;top:14px}
+#acct{display:flex;align-items:center;gap:12px;width:calc(100% - 96px);align-self:flex-start;margin-left:14px;text-align:left}
+.ava{width:50px;height:50px;flex:none;overflow:hidden;border-radius:12px;border:2px solid #f2a93b;background:#2b5d73}.ava img{width:100%;transform:scale(1.9);transform-origin:50% 24%}
+#who{display:block;font-size:17px}.meter{width:150px;height:5px;margin:4px 0;border-radius:5px;background:#ffffff26}#prog{display:block;height:100%;border-radius:5px;background:#f2a93b}
+.info small{font-size:11px;color:#a9bfb8;margin-right:8px}.stat{display:flex;gap:8px;margin-left:auto}.stat span{padding:7px 12px;border-radius:10px;background:#0d1e27;border:1px solid #ffffff22;font-size:13px}#bank::before{content:"Coins ";color:#f2a93b}
+#mid{display:flex;align-items:center;justify-content:space-between;gap:20px;width:min(760px,calc(100% - 32px))}.lead{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left}
+#menu:has(#playScr:not([hidden])) #mid{justify-content:center}
+#menu .logo{font:900 clamp(32px,11vh,64px)/1 Cinzel,serif;color:#fff;letter-spacing:1px;text-shadow:0 3px 6px #000a;animation:none}
+#msg{font-size:14px;font-weight:400;color:#c9dbd4}#hero{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#cast{display:flex;align-items:flex-end;padding:0 20px;border-bottom:3px solid #ffffff2e}#cast img{height:clamp(100px,34vh,220px)}
+#menu button{font:600 15px Outfit,sans-serif;color:#f4f7f5;background:#132a36;border:1px solid #ffffff30;border-radius:12px;padding:11px 18px;box-shadow:0 3px 8px #0006;text-shadow:none;cursor:pointer}
+#menu button:hover{background:#1c3b4b}#menu button:active{transform:translateY(1px)}#menu button:focus-visible{outline:2px solid #f2a93b;outline-offset:3px}
+#menu #open,#menu #solo,#menu #shop button.sel{background:#f2a93b;border-color:#f2a93b;color:#241602;font-weight:800}#menu #open{font-size:20px;padding:13px 50px}
+#menu input{background:#0d1e27;color:#fff;border:1px solid #ffffff30;border-radius:12px;box-shadow:none}
+#badges,#levels{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.map,#menu .lv{width:clamp(110px,20vw,170px);padding:6px 6px 8px;border-radius:12px;background:#0d1e27;border:1px solid #ffffff22;text-align:left;color:#f4f7f5}
+.map svg,#menu .lv svg{display:block;width:100%;height:clamp(34px,11vh,76px);border-radius:8px;margin-bottom:5px}
+.map b,.map small,.lv b,.lv small{display:block;font-size:12px}.map small,.lv small{font-size:11px;font-weight:400;color:#a9bfb8}
+.shut{opacity:.55}.shut svg{filter:grayscale(1)}.soon{border-style:dashed}.map.soon small{color:#f2a93b}#menu .lv.sel{border:2px solid #f2a93b;background:#132a36}
+.pad{background:#0d1e27b3;color:#fff;border:2px solid #ffffff66;box-shadow:0 4px 10px #0006}.pad::after{display:none}.pad svg{stroke:#fff}.pad:active{background:#f2a93bcc;box-shadow:none}
+#hud,#home,#snd{background:#0d1e27cc;color:#fff;border:1px solid #ffffff30;box-shadow:none;border-radius:12px;font-family:Outfit,sans-serif}
+#acct{flex-wrap:wrap}#menu #delacc{font-size:12px;padding:8px 10px;color:#ffb4a8;background:transparent}
+#del{width:min(340px,88vw);border:1px solid #ffffff30;border-radius:16px;background:#0d1e27;color:#f4f7f5;text-align:center;font-family:Outfit,sans-serif}#del::backdrop{background:#000b}#del h3{margin:0}#del p{font-size:13px;font-weight:400;margin:8px 0}
+#delpw{box-sizing:border-box;width:100%;text-transform:none}#delno,#delyes{background:#24485a;color:#fff;box-shadow:none}#delyes{background:#c0392b}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@900&family=Outfit:wght@400;600;800&display=swap">
 <div id="hud">Level 1</div>
 <button class="pad" id="l" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 4L7 12l8 8"/></svg></button><button class="pad" id="r" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button><button class="pad" id="j" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 21V4M5 11l7-7 7 7"/></svg></button><button class="pad" id="a" aria-label="Pick up"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9"/></svg></button><button class="pad" id="sw" aria-label="Switch player" hidden>⇄</button><button id="snd" aria-label="Sound settings">🔊</button><div id="sndbox" hidden><button id="mus"></button><button id="fx"></button></div><button id="home" onclick="quit()">✕</button><div id="rotate">📱 ↻<br>Turn your phone sideways</div>
 <div id="menu">
-<img src="/logo-192.png" alt="" width="64" height="64" style="border-radius:16px"><div class="logo">TwinTrek</div>
-<div id="bar"><span id="who">Guest</span><span id="bank"></span><button id="auth">Sign in</button><button id="shopBtn">👕 Dress shop</button><button id="inst" hidden>⬇ Install</button></div>
+<header id="acct" class="home"><span class="ava"><img id="face" alt=""></span>
+ <div class="info"><b id="who">Guest</b><div class="meter"><i id="prog"></i></div><small id="maps"></small><small id="note"></small></div>
+ <div class="stat"><span id="bank"></span><span id="gear"></span></div><button id="auth">Sign in</button><button id="delacc" hidden>Delete account</button></header>
+<div id="mid"><div class="lead"><div class="logo">TwinTrek</div><div id="msg">Two friends, one forest. Reach the gate together.</div>
+ <div id="hero" class="home"><button id="open">Play</button><button id="shopBtn">Dress shop</button><button id="inst" hidden>Install app</button></div></div>
+ <div id="cast" class="home"><img id="boy" alt="Boy explorer"><img id="girl" alt="Girl explorer"></div></div>
 <div id="shop" hidden></div>
-<div id="msg">Two friends, one forest. Reach the gate together!</div>
-<button id="open" style="font-size:26px;padding:14px 60px;background:#5cbf1a;color:#fff">▶ PLAY</button>
 <div id="playScr" hidden><b id="done"></b><div id="levels"></div>
- <div class="row"><button id="solo">🧍🧍 Solo (control both)</button><button id="pub">🌍 Public match</button><button id="create">🔒 Private room</button></div>
- <div class="row"><input id="code" placeholder="CODE" maxlength="4"><button id="join">Join friend</button><button id="back">← Home</button></div></div>
+ <div class="row"><button id="solo">Solo (control both)</button><button id="pub">Public match</button><button id="create">Private room</button></div>
+ <div class="row"><input id="code" placeholder="CODE" maxlength="4"><button id="join">Join friend</button><button id="back">Back</button></div></div>
+<div id="badges" class="home"></div>
 </div>
+<dialog id="del"><h3>Delete your account?</h3><p>This permanently removes your name, email, coins, maps and outfits. It cannot be undone.</p><input id="delpw" type="password" placeholder="Your password" autocomplete="current-password"><p id="delmsg" role="alert"></p><button id="delno">Keep account</button> <button id="delyes">Delete forever</button></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -95,11 +126,16 @@ function kid(girl,o={}){
     if(a==='hat'){add(tube(.48,.48,.04),c,0,1.86,0);add(tube(.22,.27,.22),c,0,1.97,0)}
     else if(a==='crown'){add(tube(.24,.22,.1),c,0,1.95,0);for(let i=0;i<6;i++)add(new THREE.ConeGeometry(.06,.14,4),c,Math.cos(i*1.047)*.2,2.07,Math.sin(i*1.047)*.2)}
     else{add(new THREE.SphereGeometry(.31,16,8,0,7,0,1.25),a,0,1.73,0);add(box(.32,.04,.24),a,0,1.83,.32)}}
-  k.eyes=[];for(const d of[-1,1]){add(ball(.055),skin,d*.27,1.65,0);const e=joint(body,d*.095,1.69);e.position.z=.225;add(ball(.055),'#fff',0,0,0,e);add(ball(.033),'#5a3a22',0,0,.042,e);add(ball(.017),'#000',0,0,.07,e);k.eyes.push(e);add(box(.11,.025,.02),hair,d*.095,1.775,.25);add(ball(.04),'#e58f7a',d*.15,1.58,.215).scale.z=.3}
-  add(ball(.042),'#d99a70',0,1.61,.272);add(box(.11,.025,.02),'#8c3a30',0,1.51,.245);
-  const legs=[-.12,.12].map(x=>{const g=joint(k,x,.74);add(tube(.095,.075,.34),low,0,-.17,0,g);g.joint=joint(g,0,-.34);add(tube(.072,.055,.34),low,0,-.15,0,g.joint);add(tube(.062,.062,.1),'#fff',0,-.27,0,g.joint);add(box(.16,.1,.29),o.shoes||(girl?'#b02030':'#2a62c9'),0,-.34,.06,g.joint);add(box(.17,.04,.31),'#eee',0,-.395,.06,g.joint);return g});
-  const arms=[-.3,.3].map(x=>{const g=joint(body,x,1.27);add(ball(.09),shirt,0,0,0,g);add(tube(.085,.07,.27),shirt,0,-.13,0,g);g.joint=joint(g,0,-.28);add(tube(.055,.045,.28),skin,0,-.13,0,g.joint);add(ball(.07),skin,0,-.3,0,g.joint);add(ball(.03),skin,-x*.18,-.29,.05,g.joint);return g});
-  Object.assign(k,{limbs:[...legs,...arms],body,phase:0,squash:0,lx:0,vx:0,was:false,dust:[0,1,2,3,4].map(()=>{const d=mesh(ball(.09),'#d9c9a0',0,-20,0,scene);d.castShadow=false;return d})});
+  k.eyes=[];k.brows=[];for(const d of[-1,1]){add(ball(.055),skin,d*.27,1.65,0);const e=joint(body,d*.095,1.69);e.position.z=.225;add(ball(.055),'#fff',0,0,0,e);add(ball(.033),'#5a3a22',0,0,.042,e);add(ball(.017),'#000',0,0,.07,e);k.eyes.push(e);k.brows.push(add(box(.11,.028,.02),hair,d*.095,1.775,.25))}
+  add(ball(.042),'#d99a70',0,1.61,.272);k.smile=add(new THREE.TorusGeometry(.065,.013,6,14,Math.PI),'#8c3a30',0,1.545,.248);k.smile.rotation.z=Math.PI;
+  k.mouth=add(ball(.06),'#6b1f1a',0,1.51,.235);k.flat=add(box(.1,.022,.02),'#8c3a30',0,1.51,.248);k.mouth.visible=k.flat.visible=false;
+  const legs=[-.12,.12].map(x=>{const g=joint(k,x,.74);add(tube(.095,.075,.34),low,0,-.17,0,g);g.joint=joint(g,0,-.34);add(ball(.076),low,0,0,0,g.joint);add(tube(.072,.055,.34),low,0,-.15,0,g.joint);
+    const f=g.foot=joint(g.joint,0,-.3),shoe=o.shoes||(girl?'#b02030':'#2a62c9');add(tube(.064,.064,.1),'#fff',0,.03,0,f);add(box(.16,.1,.24),shoe,0,-.04,.04,f);add(ball(.08),shoe,0,-.045,.16,f).scale.y=.65;add(box(.17,.04,.34),'#eee',0,-.095,.07,f);[.06,.12].forEach(z=>add(box(.1,.015,.02),'#fff',0,.018,z,f));return g});
+  const arms=[-.3,.3].map(x=>{const g=joint(body,x,1.27);add(ball(.09),shirt,0,0,0,g);add(tube(.085,.07,.27),shirt,0,-.13,0,g);g.joint=joint(g,0,-.28);add(ball(.068),skin,0,0,0,g.joint);add(tube(.055,.045,.26),skin,0,-.12,0,g.joint);
+    add(box(.1,.08,.055),skin,0,-.28,0,g.joint);const f=g.fingers=joint(g.joint,0,-.32);[-.036,-.012,.012,.036].forEach(v=>add(tube(.013,.011,.08),skin,v,-.035,0,f));add(tube(.017,.013,.07),skin,-x*.2,-.28,.035,g.joint).rotation.z=x>0?-.7:.7;return g});
+  const head=k.head=new THREE.Group();head.position.y=1.4;body.add(head);
+  body.children.filter(m=>m!==head&&m.position.y>1.42).forEach(m=>{m.position.y-=1.4;head.add(m)});
+  Object.assign(k,{limbs:[...legs,...arms],body,idle:0,joy:0,cheer:0,ly:0,phase:0,squash:0,lx:0,vx:0,was:false,dust:[0,1,2,3,4].map(()=>{const d=mesh(ball(.09),'#d9c9a0',0,-20,0,scene);d.castShadow=false;return d})});
   scene.add(k);return k}
 const flies=Array.from({length:6},(_,i)=>{const b=new THREE.Group();b.wings=[-1,1].map(d=>{const g=new THREE.Group();b.add(g);const w=mesh(new THREE.CircleGeometry(.11,8),['#ffb300','#ff5c9a','#5ab4ff'][i%3],d*.1,0,0,g);w.rotation.x=-1.57;w.material.side=THREE.DoubleSide;return g});scene.add(b);return b});
 function decorate(a,b,top,w){for(let x=a+.8;x<b-.4;x+=2.3){const z=-1.7-(x%1)*.3;[[0,.28],[.35,.2],[-.33,.18]].forEach(([d,r])=>mesh(new THREE.IcosahedronGeometry(r,1),'#3f8f2a',x+d,top+r*.7,z,w));
@@ -142,20 +178,29 @@ function build(n){
     for(let x=0;x<L.door;x+=4){const y=(L.p.find(q=>x>=q[0]&&x<=q[1])||[0,0,0])[2];mesh(tube(.07,.07,3),'#a8281c',x,y+1.5,-1.8,world);mesh(box(.7,.07,.07),'#a8281c',x+.3,y+3,-1.8,world);const l=mesh(ball(.3),'#e8371f',x+.6,y+2.6,-1.8,world);l.scale.y=.85;l.material.emissive.set('#7a1500');mesh(tube(.04,.04,.25),'#ffc21a',x+.6,y+2.2,-1.8,world)}
     for(const x of[-.5,2.5])mesh(tube(.2,.2,3.4),'#c0391f',x,1.7,-1.4,world);mesh(box(4.2,.3,.6),'#c0391f',1,3.3,-1.4,world);mesh(new THREE.ConeGeometry(2.6,.9,4),'#6b3a22',1,3.9,-1.4,world).scale.z=.4;
     for(let x=46;x<=55;x+=1.5)mesh(box(.25,.8,.25),'#d9d9d2',x,1.35,-1.1,world);mesh(box(9,.14,.2),'#d9d9d2',50.5,1.75,-1.1,world)}
-  coins=L.p.filter(q=>q[3]!=='x').flatMap(q=>[.3,.7].map(f=>{const c=mesh(tube(.22,.22,.07),'#ffd21a',q[0]+(q[1]-q[0])*f,q[2]+.9,0,world);c.rotation.x=1.57;c.material.emissive.set('#6a4a00');return c}));
+  coins=L.p.filter(q=>q[3]!=='x').flatMap(q=>{const n=Math.max(2,Math.round((q[1]-q[0])/1.5));
+    return Array.from({length:n},(_,i)=>{const c=mesh(tube(.2,.2,.07),'#ffd21a',q[0]+(q[1]-q[0])*(i+.5)/n,q[2]+.8,0,world);c.rotation.x=1.57;c.material.emissive.set('#6a4a00');return c})});
   cp={x:-2,y:0};Object.assign(P,{x:me?-3:-1.5,y:0,vy:0,on:null});Object.assign(F,{x:me?-1.5:-3,y:0,tx:me?-1.5:-3,ty:0});
   $('hud').textContent=`Level ${n+1}`}
 let pick=null,camX=2;
-function cards(){const open=Math.min(saved(),LEVELS.length-1);$('done').textContent=`Cleared ${Math.min(saved(),LEVELS.length)} of ${LEVELS.length} maps`;if(pick===null)pick=open;
-  $('levels').innerHTML=LEVELS.map((L,i)=>`<button class="lv${i===pick?' sel':''}" data-i="${i}"${i>open?' disabled':''}><svg viewBox="0 0 80 50"><rect width="80" height="50" fill="${['#8fd8ff','#ffb070','#ff8a7a'][i]}"/><path d="M0 34L20 14L40 34L60 18L80 34V50H0Z" fill="#4c9a3a"/>${i?'<path d="M8 36h20M34 28h16M56 36h18" stroke="#7a4a24" stroke-width="5"/><circle cx="44" cy="12" r="5" fill="#777"/>':'<rect x="32" y="20" width="16" height="30" fill="#4fc3f7"/><path d="M36 22v24M43 24v20" stroke="#fff" stroke-width="2"/>'}</svg>${i>open?'🔒 ':''}${i<saved()?'✅ ':''}${L.name}</button>`).join('')}
-$('levels').onclick=e=>{const b=e.target.closest('button');if(b){pick=+b.dataset.i;cards()}};
+const thumb=i=>`<svg viewBox="0 0 80 50" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="80" height="50" fill="${['#7cc4e8','#e89a5c','#39406e','#8b95a3'][i]}"/><path d="M0 36L22 14L40 34L60 18L80 34V50H0Z" fill="${['#3f8a3a','#5a7a32','#27504a','#e9eef3'][i]}"/><path ${['d="M34 22h12v28H34z" fill="#bfe9ff"','d="M8 38h20M34 30h16M56 38h18" stroke="#6b3f1c" stroke-width="4"','d="M18 16h6v9h-6zM56 10h6v9h-6z" fill="#e4572e"','d="M0 44L26 26L50 46L66 34L80 44V50H0Z" fill="#5b6678"'][i]}/></svg>`;
+const state=(i,done)=>i<done?'Cleared':i>done?'Locked':'Ready to play';
+function home(){const done=Math.min(saved(),LEVELS.length);
+  $('who').textContent=user||'Guest explorer';$('gear').textContent='Outfits '+S.own.length;
+  $('maps').textContent=`${done} of ${LEVELS.length} maps cleared`;$('prog').style.width=done/LEVELS.length*100+'%';
+  $('note').textContent=user?'Signed in':'Sign in to save on every device';
+  $('face').src=$('boy').src=picture(S.look);$('girl').src=picture({},false,true);
+  $('badges').innerHTML=LEVELS.map((L,i)=>`<div class="map${i>done?' shut':''}">${thumb(i)}<b>${L.name}</b><small>${state(i,done)}</small></div>`).join('')+`<div class="map soon">${thumb(3)}<b>Next map</b><small>Coming soon</small></div>`}
+function cards(){home();const open=Math.min(saved(),LEVELS.length-1);$('done').textContent=`Cleared ${Math.min(saved(),LEVELS.length)} of ${LEVELS.length} maps`;if(pick===null)pick=open;
+  $('levels').innerHTML=LEVELS.map((L,i)=>`<button class="lv${i===pick?' sel':''}" data-i="${i}"${i>open?' disabled':''}>${thumb(i)}<b>${L.name}</b><small>${state(i,saved())}</small></button>`).join('')+`<button class="lv soon" disabled>${thumb(3)}<b>Next map</b><small>Coming soon</small></button>`}
+$('levels').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){pick=+b.dataset.i;cards()}};
 function say(text){document.body.classList.remove('playing');$('msg').textContent=text;$('menu').hidden=false}
 function go(n){build(n);$('sw').hidden=!solo;playing=true;document.body.classList.add('playing');$('menu').hidden=true}
 function finish(n){
   if(ws&&!solo)ws.send(JSON.stringify({t:'level',n}));
   next(n)}
-function next(n){sfx('win');
-  playing=false;const to=n%LEVELS.length;try{localStorage.setItem('adv',Math.min(Math.max(saved(),n),LEVELS.length))}catch{}pick=to;cards();
+function next(n){sfx('win');kids.forEach(k=>k.cheer=performance.now()+2400);
+  playing=false;const to=n%LEVELS.length;try{localStorage.setItem('adv',Math.min(Math.max(saved(),n),LEVELS.length))}catch{}pick=to;cards();sync();
   say(n<LEVELS.length?'🎉 Level complete! Next level starting…':'🏆 All levels done! Starting again together…');
   setTimeout(()=>go(to),2500)}
 const saved=()=>{try{return +localStorage.getItem('adv')||0}catch{return 0}};
@@ -176,15 +221,16 @@ function connect(code,again,open){
     else if(m.t==='back'){send({t:'look',look:S.look});$('hud').textContent=`Level ${level+1}`;if(!me)send({t:'sync',level})}
     else if(m.t==='sync'&&m.level!==level)go(m.level);
     else if(m.t==='pos'&&m.level===level)Object.assign(F,{tx:m.x,ty:m.y,face:m.face});
-    else if(m.t==='out'&&m.level===level)out(m.cp);
     else if(m.t==='level')next(m.n);
     else if(m.t==='box'&&m.level===level)Object.assign(B,{x:m.x,y:m.y,by:m.by});
     else if(m.t==='left'){room='';playing=false;say('Your friend left the game.')}
     else if(m.t==='error'){room='';playing=false;say(m.msg)}}}
-// one player out means both restart from the same checkpoint
-function out(c){sfx('fall');const L=LEVELS[level];cp=c;
-  if(B.by>=0)Object.assign(B,{x:L.box,y:heightAt(L.box),by:-1});
-  Object.assign(P,{x:c.x-(me?.7:0),y:c.y,vy:0,on:null});Object.assign(F,{x:c.x,tx:c.x,y:c.y,ty:c.y})}
+// only the fallen player comes back: to the partner if they are behind, else to own last safe ground
+function respawn(){sfx('fall');const L=LEVELS[level];let spot=cp;
+  if(F.tx<P.x){const g=L.p.filter(q=>q[3]==='g'&&q[0]<=F.tx).pop();
+    if(g){const near=F.tx<=g[1]&&Math.abs(F.ty-g[2])<.3;spot={x:near?Math.max(g[0]+.3,F.tx-.6):g[0]+.8,y:g[2]}}}
+  if(B.by===me){Object.assign(B,{x:L.box,y:heightAt(L.box),by:-1});tell()}
+  Object.assign(P,{x:spot.x,y:spot.y,vy:0,vx:0,on:null})}
 $('create').onclick=()=>connect('');$('join').onclick=()=>$('code').value.trim()?connect($('code').value.trim()):say('Type the room code.');
 $('solo').onclick=()=>{room='';if(ws){ws.onclose=null;ws.close()}solo=true;me=0;go(pick)};
 const heightAt=x=>(LEVELS[level].p.find(q=>q[3]==='g'&&x>=q[0]&&x<=q[1])||[])[2];
@@ -197,7 +243,7 @@ function act(){
   sfx('box');tell()}
 async function immersive(){try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch{}}
 for(const id of['create','join','solo'])$(id).addEventListener('click',immersive);
-function jump(){if(playing&&P.on){sfx('jump');P.vy=9;P.on=null}}
+function jump(){if(playing&&P.on){sfx(me?'girl':'boy');P.vy=9;P.on=null}}
 for(const k of['l','r']){const b=$(k);b.onpointerdown=()=>keys[k]=1;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=0}
 function swap(){if(!playing||!solo||!P.on||P.on.amp)return;const x=P.x,y=P.y;
   Object.assign(P,{x:F.x,y:F.y,vy:0,vx:0,on:null});Object.assign(F,{x,y,tx:x,ty:y,face:P.face});me=1-me}
@@ -213,22 +259,52 @@ function step(dt,t){
   if(on!==wasOn){wasOn=on;if(on&&playing)sfx('button')}
   buttons.forEach(b=>{b.scale.y=on?.4:1;b.material.color.set(on?'#35c94a':'#ffc21a')});
   for(const q of plats)if(q.t==='x')q.m.visible=on;
-  coins.forEach(c=>{c.rotation.z=t*3;if(playing&&c.visible&&Math.abs(P.x-c.position.x)<.6&&Math.abs(P.y+.8-c.position.y)<1){c.visible=false;S.coins++;save();sfx('coin')}});
+  coins.forEach(c=>{c.rotation.z=t*3;c.material.visible=playing;if(playing&&c.visible&&Math.abs(P.x-c.position.x)<.6&&Math.abs(P.y+.8-c.position.y)<1){c.visible=false;S.coins++;S.add++;kids[me].joy=performance.now()+600;save();sfx('coin')}});
   if(!playing)return;
   if(P.on)P.x+=P.on.d;
   const dir=keys.r-keys.l;P.vx=(P.vx||0)+(dir*5-(P.vx||0))*Math.min(1,dt*14);const nx=P.x+P.vx*dt;if(dir)P.face=dir;
   const wall=B.by<0&&P.y<B.y+.7&&P.y>B.y-.6&&Math.abs(nx-B.x)<.6&&Math.abs(nx-B.x)<Math.abs(P.x-B.x);
   const far=!solo&&Math.abs(nx-F.tx)>15&&Math.abs(nx-F.tx)>Math.abs(P.x-F.tx);
-  if(!far&&!wall&&nx>-3.8&&!plats.some(q=>q.t==='g'&&P.y<q.top-.3&&nx>q.a-.3&&nx<q.b+.3))P.x=nx;else P.vx=0;
+  const mate=P.y<F.y+.9&&P.y>F.y-.9&&Math.abs(nx-F.x)<.5&&Math.abs(nx-F.x)<Math.abs(P.x-F.x);
+  if(!far&&!wall&&!mate&&nx>-3.8&&!plats.some(q=>q.t==='g'&&P.y<q.top-.3&&nx>q.a-.3&&nx<q.b+.3))P.x=nx;else P.vx=0;
   P.vy-=22*dt;let ny=P.y+P.vy*dt;P.on=null;
   for(const q of B.by<0?[...plats,{a:B.x-.38,b:B.x+.38,top:B.y+.76,off:0,d:0,t:'c'}]:plats){if(q.t==='x'&&!on)continue;
     if(P.vy<=0&&P.x>q.a+q.off-.25&&P.x<q.b+q.off+.25&&P.y>=q.top-.05&&ny<=q.top){ny=q.top;P.vy=0;P.on=q}}
   P.y=ny;
-  const br=L.p.find(q=>q[3]==='x');
-  if(P.on&&P.on.t==='g'&&(P.on.a<br[0]||F.x>br[1]))cp={x:P.on.a+.8,y:P.on.top};
+  if(P.on&&P.on.t==='g')cp={x:P.on.a+.8,y:P.on.top};
   let hit=false;stones.forEach((s,i)=>{s.position.y=9-(t*4+i*5)%11;s.rotation.x=t*3;if(Math.abs(P.x-s.position.x)<.6&&Math.abs(s.position.y-P.y-.9)<.8)hit=true});
-  if(P.y<-5||hit){const c={...cp};send({t:'out',level,cp:c});out(c);tell()}
+  if(P.y<-5||hit)respawn();
   if((solo||!me)&&Math.abs(P.x-L.door)<1.5&&P.on&&Math.abs(F.x-L.door)<1.5){playing=false;finish(level+1)}}
+// movement and expression for one kid
+function pose(k,i,ms,run,air,carry,s,c,y){
+  const dy=y-k.ly;k.ly=y;const falling=air&&dy<-.05,rising=air&&!falling,cheer=ms<k.cheer;
+  k.idle=!run&&!air&&!carry&&!cheer?k.idle+1:0;const wave=k.idle>200&&(ms+i*2500)%7000<1800,happy=cheer||wave||ms<k.joy;
+  const ease=(o,n,v)=>o[n]+=(v-o[n])*.35;
+  k.limbs.forEach((g,n)=>{const d=n%2?-1:1,out=-d;let a=0,j=0,z=0;
+    if(n<2){
+      if(rising){a=n%2?.3:-1;j=n%2?.9:1.6}
+      else if(falling){a=n%2?-.4:.2;j=.5+Math.sin(ms*.02+n*3)*.3}
+      else if(run){a=s*d*1.1;j=Math.max(0,-c*d)*1.6+.1}
+      else if(cheer)j=.25;
+      ease(g.foot.rotation,'x',run?s*d*.35:rising?.4:0)}
+    else{z=out*.08;j=-.2;a=Math.sin(ms*.002+i)*.05;
+      if(carry){a=-1.1;j=-.65}
+      else if(cheer){a=-2.8+Math.sin(ms*.016+n*2)*.3;z=out*.35;j=-.3}
+      else if(falling){a=-2.4+Math.sin(ms*.03+n*3)*.6;z=out*.7;j=-.3}
+      else if(rising){a=n%2?.5:-2.6;z=out*.25;j=-.5}
+      else if(run){a=-s*d*1.15;j=-1.2-Math.max(0,s*d)*.5}
+      else if(wave&&n===3){a=0;z=2.5+Math.sin(ms*.012)*.35;j=-.3}
+      ease(g.fingers.rotation,'x',run||carry?-1.5:cheer||falling||wave?0:-.4)}
+    ease(g.rotation,'x',a);ease(g.rotation,'z',z);ease(g.joint.rotation,'x',j)});
+  k.body.rotation.x=run?.2:air?.06:0;ease(k.body.rotation,'y',run?s*.22:0);
+  k.body.position.y=run?Math.abs(c)*.07:Math.sin(ms*.003+i)*.014;
+  if(cheer)k.position.y+=Math.abs(Math.sin(ms*.012))*.18;
+  const h=k.head.rotation;ease(h,'y',k.idle>70?Math.sin(ms*.0009+i*2)*.6:0);ease(h,'x',falling?.2:rising?-.15:run?-.1:0);h.z=happy?Math.sin(ms*.008)*.1:0;
+  const eye=falling?1.35:(ms+i*900)%3600<130?.1:happy?.35:rising?1.15:1;
+  k.eyes.forEach(e=>{e.scale.y=eye;e.scale.x=falling?1.15:1});
+  const open=falling?1.25:rising?.8:cheer?1:0,effort=carry&&!open;
+  k.mouth.visible=open>0;k.mouth.scale.set(.7+open*.3,open*.9,.35);k.flat.visible=effort;k.smile.visible=!open&&!effort;k.smile.scale.setScalar(happy?1.35:1);
+  k.brows.forEach((w,n)=>{const d=n?1:-1;w.position.y=.375+(falling?.055:rising||happy?.03:0);w.rotation.z=falling?-d*.35:run||carry?d*.25:0})}
 let zoom=0,last=0,sent=0;const p0=i=>Math.max(0,P.y)+1.2+(i%3)*.5;
 function frame(ms){
   const dt=Math.min((ms-last)/1000,.04),t=Date.now()/1000;last=ms;
@@ -239,15 +315,10 @@ function frame(ms){
     const s=run?Math.sin(k.phase)*.8*Math.min(1,Math.abs(k.vx)/4):0,c=Math.cos(k.phase),carry=B.by===i;
     if(k.was&&!air){k.squash=1;k.dust.forEach((d,n)=>{d.position.set(p.x+(n-2)*.14,p.y+.08,i?.4:-.2);d.scale.setScalar(1)})}k.was=air;
     k.squash*=.84;k.dust.forEach((d,n)=>{d.position.x+=(n-2)*.008;d.scale.multiplyScalar(.9)});
-    k.visible=true;k.position.set(p.x,p.y,i?.4:-.2);k.scale.set(.78+k.squash*.08,.78-k.squash*.11,.78+k.squash*.08);
-    k.rotation.y+=(p.face*Math.PI/2*(run||air?1:.6)-k.rotation.y)*.2;k.body.rotation.x=run?.17:air?.08:0;k.body.position.y=run?Math.abs(c)*.06:Math.sin(ms*.003+i)*.012;
-    k.eyes.forEach(e=>e.scale.y=(ms+i*900)%3600<130?.1:1);
-    k.limbs.forEach((g,n)=>{const d=n%2?-1:1;let a,j;
-      if(n<2){a=air?(n?.25:-.9):s*d;j=air?1.35:run?Math.max(0,-c*d)*1.3:0}
-      else{a=carry?-1.1:air?-2.3:-s*d*.9;j=carry?-.65:air?-.4:run?-.9:-.18}
-      g.rotation.x+=(a-g.rotation.x)*.4;g.joint.rotation.x+=(j-g.joint.rotation.x)*.4});
+    k.visible=true;k.position.set(p.x,p.y,i?.4:-.2);k.scale.set(.66+k.squash*.07,.66-k.squash*.09,.66+k.squash*.07);
+    k.rotation.y+=(p.face*Math.PI/2*(run||air?1:.6)-k.rotation.y)*.2;pose(k,i,ms,run,air,carry,s,c,p.y);
     if(carry)crate.position.set(p.x+p.face*.55,p.y+.55,k.position.z)});
-  flies.forEach((b,i)=>{b.position.set(P.x-6+i*2.6+Math.sin(t+i)*1.2,p0(i)+Math.sin(t*2.3+i*2)*.35,-1+Math.cos(t*.8+i));b.wings.forEach((w,n)=>w.rotation.z=(n?1:-1)*Math.sin(t*16+i))});
+  flies.forEach((b,i)=>{b.visible=playing;b.position.set(P.x-6+i*2.6+Math.sin(t+i)*1.2,p0(i)+Math.sin(t*2.3+i*2)*.35,-1+Math.cos(t*.8+i));b.wings.forEach((w,n)=>w.rotation.z=(n?1:-1)*Math.sin(t*16+i))});
   if(B.by<0)crate.position.set(B.x,B.y,0);
   const wave=river.geometry.attributes.position;for(let i=0;i<wave.count;i++)wave.setY(i,Math.sin(wave.getX(i)*.9+t*2)*.14+Math.cos(wave.getZ(i)*1.3+t*1.6)*.12);wave.needsUpdate=true;
   flow.offset.y=(t*.9)%1;
@@ -263,24 +334,45 @@ function frame(ms){
   gl.render(scene,cam);requestAnimationFrame(frame)}
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();gl.setSize(innerWidth,innerHeight)});
 // music and effects are generated in the browser, so there are no audio files
-let ac,beat=0,wasOn=false;
+let ac,beat=0,when=0,hiss,wasOn=false;
 function tone(f,d,type,vol,to,at=0){if(!ac||ac.state!=='running')return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
-const FX={jump:()=>tone(300,.18,'square',.08,620),coin:()=>{tone(988,.08,'sine',.2);tone(1319,.25,'sine',.2,0,.08)},
+// cartoon kid shout: a gliding buzz shaped by two vowel filters
+function voice(f,f1,f2){if(!ac||ac.state!=='running')return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+  o.type='sawtooth';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.5,t+.09);o.frequency.exponentialRampToValueAtTime(f*1.25,t+.22);
+  g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.6,t+.025);g.gain.exponentialRampToValueAtTime(.001,t+.22);
+  for(const v of[f1,f2]){const b=ac.createBiquadFilter();b.type='bandpass';b.frequency.value=v;b.Q.value=5;o.connect(b).connect(g)}
+  g.connect(ac.destination);o.start(t);o.stop(t+.24)}
+function noise(d,vol,cut,at){if(!hiss){hiss=ac.createBuffer(1,ac.sampleRate/4,ac.sampleRate);const a=hiss.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
+  const t=ac.currentTime+at,n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=hiss;f.type='highpass';f.frequency.value=cut;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(f).connect(g).connect(ac.destination);n.start(t);n.stop(t+d)}
+const FX={boy:()=>voice(250,750,1200),girl:()=>voice(430,1000,2100),coin:()=>{tone(988,.08,'sine',.2);tone(1319,.25,'sine',.2,0,.08)},
   box:()=>tone(140,.15,'triangle',.3,80),button:()=>tone(440,.25,'triangle',.2,660),fall:()=>tone(400,.5,'sawtooth',.1,70),
   win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.35,'triangle',.2,0,i*.14))};
 const sfx=n=>{if(S.sound!==false)FX[n]()};
-const TUNE=[523,0,659,784,880,784,659,0,587,0,659,784,659,587,523,0];
-setInterval(()=>{if(S.music===false)return;const n=TUNE[beat%16];if(n)tone(n,.4,'triangle',.06);if(beat%4===0)tone([131,175,147,196][(beat>>2)%4],1,'sine',.09);beat++},300);
+// adventure theme: 8 bars of melody, galloping bass, arpeggio and drums
+const hz=m=>440*2**((m-69)/12),ROOTS=[45,41,48,43,45,41,43,40];
+const TUNE=[69,0,72,76,0,74,72,69, 65,69,72,0,77,0,76,72, 76,0,0,72,74,76,79,0, 74,0,71,0,67,71,74,0,
+ 81,0,79,76,0,79,81,0, 77,0,76,72,0,69,72,77, 79,0,77,74,0,71,74,79, 80,0,76,0,71,76,80,83];
+setInterval(()=>{if(S.music===false||!ac||ac.state!=='running')return;
+  if(when<ac.currentTime)when=ac.currentTime+.05;
+  for(;when<ac.currentTime+.25;when+=.22,beat++){const i=beat%64,k=i%8,at=when-ac.currentTime,r=ROOTS[i>>3],n=TUNE[i];
+    if(n){tone(hz(n),.3,'square',.025,0,at);tone(hz(n),.42,'triangle',.06,0,at)}
+    tone(hz(r+(k%4===2?12:0)),.18,'triangle',.11,0,at);
+    if(k%2)tone(hz(r+24+[0,r===45?3:4,7,12][k>>1]),.16,'sine',.04,0,at);
+    if(k===0||k===4||k===5)tone(130,.16,'sine',.25,45,at);
+    if(k===2||k===6)noise(.14,.09,1500,at);
+    noise(.04,.025,7000,at)}},50);
 for(const e of['pointerdown','keydown'])addEventListener(e,()=>{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()},true);
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
 function labels(){$('mus').textContent='🎵 Music: '+(S.music===false?'Off':'On');$('fx').textContent='🔔 Sound: '+(S.sound===false?'Off':'On')}
 $('snd').onclick=()=>{$('sndbox').hidden=!$('sndbox').hidden;labels()};
 $('mus').onclick=()=>{S.music=S.music===false;save();labels()};
 $('fx').onclick=()=>{S.sound=S.sound===false;save();labels()};
-const S=(()=>{const d={coins:0,look:{},own:[]};try{return Object.assign(d,JSON.parse(localStorage.getItem('tt')))}catch{return d}})();
-function save(){try{localStorage.setItem('tt',JSON.stringify(S))}catch{}$('bank').textContent='🪙 '+S.coins;if(playing)$('hud').textContent=`Level ${level+1} · 🪙 ${S.coins}`}
+const S=(()=>{const d={coins:0,look:{},own:[],add:0};try{return Object.assign(d,JSON.parse(localStorage.getItem('tt')))}catch{return d}})();
+function save(){keep();sync()}
+function keep(){home();try{localStorage.setItem('tt',JSON.stringify(S))}catch{}$('bank').textContent=S.coins;if(playing)$('hud').textContent=`Level ${level+1} · 🪙 ${S.coins}`}
 function dress(i,look){scene.remove(kids[i]);kids[i].dust.forEach(d=>scene.remove(d));kids[i]=kid(i===1,look)}
 const C=(v,name,price)=>[v,name,price];
 const ITEMS={shirt:[C('','Classic',0),C('#2f7de1','Blue',20),C('#2f9e44','Green',20),C('#f08c00','Orange',20),C('#222222','Black',20),C('#8e44ad','Royal',40)],
@@ -289,10 +381,10 @@ const ITEMS={shirt:[C('','Classic',0),C('#2f7de1','Blue',20),C('#2f9e44','Green'
  cap:[C('','No cap',0),C('#2f7de1','Blue cap',20),C('#222222','Black cap',20),C('#e5394b','Red cap',20),C('hat:#d9b25a','Straw hat',40),C('crown:#ffd21a','Crown',100)],
  bag:[C('','Classic',0),C('#2f7de1','Blue',20),C('#2f9e44','Green',20),C('#222222','Black',20),C('#e5394b','Red',30),C('#ffd21a','Gold',60)]};
 let tab='shirt',pr;const pics={};
-function picture(look,back){const id=JSON.stringify(look)+back;if(pics[id])return pics[id];
+function picture(look,back,girl){const id=JSON.stringify(look)+back+girl;if(pics[id])return pics[id];
   if(!pr){const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setSize(200,260);const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(36,200/260,.1,20);
     sc.add(new THREE.HemisphereLight('#fff','#776655',1.15));c.position.set(0,1.25,3.6);c.lookAt(0,1.08,0);pr={r,sc,c}}
-  const k=kid(false,look);scene.remove(k);k.dust.forEach(d=>scene.remove(d));k.rotation.y=back?2.5:.3;pr.sc.add(k);pr.r.render(pr.sc,pr.c);const url=pr.r.domElement.toDataURL();pr.sc.remove(k);return pics[id]=url}
+  const k=kid(!!girl,look);scene.remove(k);k.dust.forEach(d=>scene.remove(d));k.rotation.y=back?2.5:.3;pr.sc.add(k);pr.r.render(pr.sc,pr.c);const url=pr.r.domElement.toDataURL();pr.sc.remove(k);return pics[id]=url}
 function shop(note){$('shop').innerHTML=`<nav><b style="color:#fff">🪙 ${S.coins}</b>${Object.keys(ITEMS).map(n=>`<button data-tab="${n}" class="${n===tab?'sel':''}">${n} (${ITEMS[n].length})</button>`).join('')}<button data-close="1">✕</button></nav>
  <nav>${ITEMS[tab].map(([v,name,price],i)=>{const worn=(S.look[tab]||'')===v,has=!price||S.own.includes(tab+v);
   return`<button class="card${worn?' sel':''}" data-i="${i}"><img alt="" src="${picture({...S.look,[tab]:v},tab==='bag')}">${name}<br>${worn?'✓ Wearing':has?'Wear':'🪙 '+price}</button>`}).join('')}</nav><b style="color:#ffd45a">${note||''}</b>`}
@@ -300,14 +392,39 @@ $('shopBtn').onclick=()=>{$('shop').hidden=false;shop()};
 $('shop').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.close)return $('shop').hidden=true;if(d.tab){tab=d.tab;return shop()}
   const[v,name,price]=ITEMS[tab][d.i],key=tab+v;
-  if(price&&!S.own.includes(key)){if(S.coins<price)return shop(`You need ${price-S.coins} more coins for ${name}.`);S.coins-=price;S.own.push(key)}
-  S.look[tab]=v;save();sfx('coin');dress(me,S.look);shop()};
+  if(price&&!S.own.includes(key)){if(S.coins<price)return shop(`You need ${price-S.coins} more coins for ${name}.`);S.coins-=price;S.add-=price;S.own.push(key)}
+  S.look[tab]=v;S.newLook=1;save();sfx('coin');dress(me,S.look);shop()};
 $('solo').addEventListener('click',()=>{dress(0,S.look);dress(1,{})});
 $('pub').onclick=()=>{connect('',false,true);immersive()};
 $('open').onclick=()=>{$('playScr').hidden=false;$('open').hidden=true;cards()};
 $('back').onclick=()=>{if(ws){send({t:'exit'});ws.onclose=null;ws.close()}room='';$('playScr').hidden=true;$('open').hidden=false;$('msg').textContent='Two friends, one forest.'};
-let user=null;fetch('/api/me').then(r=>r.json()).then(d=>{user=d.name;if(user){$('who').textContent='👤 '+user;$('auth').textContent='Sign out'}}).catch(()=>{});
-$('auth').onclick=async()=>{if(!user)return location.href='/login';await fetch('/api/logout',{method:'POST'});location.reload()};
+let user=null,uid=null,syncing=false;
+const wipe=()=>{try{localStorage.removeItem('tt');localStorage.removeItem('adv')}catch{}};
+$('delacc').onclick=()=>{$('delpw').value=$('delmsg').textContent='';$('del').showModal()};
+$('delno').onclick=()=>$('del').close();
+$('delyes').onclick=async()=>{const b=$('delyes');b.disabled=true;
+  try{const r=await fetch('/api/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('delpw').value})});
+    if(!r.ok)throw Error((await r.json().catch(()=>({}))).detail||'Could not delete. Try again.');
+    user=null;wipe();location.reload()}
+  catch(e){$('delmsg').textContent=e.message;b.disabled=false}};
+// account progress lives on the server; this device keeps a copy plus unsent changes
+async function sync(){if(!user||syncing)return;syncing=true;let again=false;
+  const first=!S.who,add=S.add,look=S.newLook||(first&&Object.keys(S.look).length)?S.look:null;S.newLook=0;
+  try{const r=await fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({first,coins:S.coins,add,level:saved(),own:S.own,look})});
+    if(!r.ok)throw 0;const d=await r.json();
+    S.who=uid;S.add-=add;S.coins=Math.max(0,d.coins+S.add);S.own=[...new Set([...d.own,...S.own])];
+    if(d.look&&!S.newLook&&JSON.stringify(d.look)!==JSON.stringify(S.look)){S.look=d.look;if(!playing)dress(0,S.look)}
+    if(d.level>saved()){try{localStorage.setItem('adv',d.level)}catch{}if(!playing)pick=null}
+    cards();keep();again=!!(S.add||S.newLook||saved()>d.level)
+  }catch{if(look)S.newLook=1}
+  syncing=false;if(again)sync()}
+fetch('/api/me?who='+encodeURIComponent(S.who||'')).then(r=>r.json()).then(d=>{if(d.gone){wipe();return location.reload()}user=d.name;uid=d.id;if(!user)return;$('auth').textContent='Sign out';$('delacc').hidden=false;home();
+  if(S.who&&S.who!==uid){Object.assign(S,{coins:0,own:[],look:{},add:0,newLook:0,who:''});try{localStorage.removeItem('adv')}catch{}pick=null;keep();cards();dress(0,S.look)}
+  sync()}).catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+setInterval(()=>{if(!playing&&!document.hidden)sync()},15000);
+$('auth').onclick=async()=>{if(!user)return location.href='/login';await sync();await fetch('/api/logout',{method:'POST'});
+  if(S.who&&!S.add)try{localStorage.removeItem('tt');localStorage.removeItem('adv')}catch{}location.reload()};
 // Chrome tab: first tap hides the address bar; Install appears when Chrome allows it
 addEventListener('pointerup',()=>{if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement)immersive()});
 let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('inst').hidden=false});
