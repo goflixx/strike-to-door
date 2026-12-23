@@ -1,47 +1,58 @@
-"""Two-player adventure: rooms that relay positions between the two phones."""
-import asyncio, secrets
-from pathlib import Path
+"""TwinTrek rooms: two fixed seats that survive dropped connections."""
+import asyncio, secrets, time
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
 import auth
 
 router, rooms = APIRouter(), {}
 
 
-@router.get("/adventure")
-def page():
-    return FileResponse(Path(__file__).with_name("adventure.html"))
+async def send(ws, m):
+    try:
+        if ws:
+            await ws.send_json(m)
+    except Exception:
+        pass
 
 
 @router.websocket("/adv")
 async def adv(ws: WebSocket):
     await ws.accept()
-    code = None
+    room = None
     try:
         first = await ws.receive_json()
         if auth.URI and not await asyncio.to_thread(auth.user_name, ws.cookies.get("sid")):
-            return await ws.send_json({"t": "error", "msg": "Sign in to play online."})
-        want = str(first.get("code") or "").upper()
-        if want and (want not in rooms or len(rooms[want]) > 1):
-            return await ws.send_json({"t": "error", "msg": "Room not found or full."})
-        code = want or secrets.token_hex(2).upper()
-        room = rooms.setdefault(code, [])
-        room.append(ws)
-        await ws.send_json({"t": "joined", "code": code, "me": len(room) - 1})
-        if len(room) == 2:
-            for p in room:
-                await p.send_json({"t": "start"})
+            return await send(ws, {"t": "error", "msg": "Sign in to play online."})
+        for c, r in list(rooms.items()):   # drop rooms empty for 10 minutes
+            if not any(r["seats"]) and time.time() - r["idle"] > 600:
+                rooms.pop(c)
+        code, me = str(first.get("code") or "").upper(), first.get("me")
+        if not code:
+            code, me = secrets.token_hex(2).upper(), 0
+            rooms[code] = {"seats": [None, None], "started": False, "idle": time.time()}
+        elif code in rooms and me not in (0, 1):
+            me = 1 if not rooms[code]["started"] and not rooms[code]["seats"][1] else None
+        if code not in rooms or me not in (0, 1) or rooms[code]["seats"][me]:
+            return await send(ws, {"t": "error", "msg": "Room not found or full."})
+        room = rooms[code]
+        room["seats"][me] = ws
+        await send(ws, {"t": "joined", "code": code, "me": me})
+        if all(room["seats"]):
+            kind = "back" if room["started"] else "start"
+            room["started"] = True
+            for p in room["seats"]:
+                await send(p, {"t": kind})
         while True:
             m = await ws.receive_json()
-            for p in rooms.get(code, []):
-                if p is not ws:
-                    await p.send_json(m)
-    except (WebSocketDisconnect, RuntimeError, ValueError):
+            other = room["seats"][1 - me]
+            if m.get("t") == "exit":
+                rooms.pop(code, None)
+                await send(other, {"t": "left"})
+                break
+            await send(other, m)
+    except (WebSocketDisconnect, RuntimeError, ValueError, AttributeError):
         pass
     finally:
-        for p in rooms.pop(code, []):   # one leaves: the room ends
-            if p is not ws:
-                try:
-                    await p.send_json({"t": "left"})
-                except Exception:
-                    pass
+        if room and ws in room["seats"]:
+            i = room["seats"].index(ws)
+            room["seats"][i], room["idle"] = None, time.time()
+            await send(room["seats"][1 - i], {"t": "away"})
