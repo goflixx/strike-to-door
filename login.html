@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#0b1430">
   <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#1d1250">
-<title>Sign in · Strike to Door</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚪</text></svg>">
+<title>Sign in · TwinTrek</title>
+  <link rel="icon" href="/logo-192.png">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Outfit:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
     *{box-sizing:border-box}
     :root{color-scheme:dark;font-family:Outfit,system-ui,sans-serif}
-    body{margin:0;min-height:100svh;padding:24px;display:grid;place-items:center;overflow:hidden;background:#0b1430;color:#fff;text-align:center}
+    body{margin:0;min-height:100svh;padding:24px;display:grid;place-items:safe center;overflow-x:hidden;background:#0b1430;color:#fff;text-align:center}
     #bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(ellipse at 50% -10%,#6a3fd1aa,transparent 60%),radial-gradient(ellipse at 50% 115%,#e8791f66,transparent 55%),linear-gradient(#070817,#150c30 60%,#1d0e24)}
     #bg:before{content:"";position:absolute;left:50%;top:-80vmax;width:160vmax;height:160vmax;margin-left:-80vmax;background:repeating-conic-gradient(#ffe3a016 0 5deg,transparent 5deg 18deg);-webkit-mask:radial-gradient(#000,transparent 65%);mask:radial-gradient(#000,transparent 65%);animation:rays 90s linear infinite}
     #bg i{position:absolute;bottom:-10px;border-radius:50%;background:#ffd98a;box-shadow:0 0 8px 2px #ffb84a;animation:rise linear infinite}
@@ -20,11 +20,7 @@
     .wrap{width:min(100%,420px);position:relative}
     .brand{display:flex;justify-content:center;align-items:center;gap:13px;margin:0 0 24px}
     .brand-name{margin:0;font-family:Cinzel,serif;font-size:clamp(26px,7vw,38px);font-weight:900;line-height:1.15;background:linear-gradient(#fffbe6,#ffd45a 55%,#c0861c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #5a3a08)}
-    .die{font-size:35px;display:inline-block;filter:drop-shadow(0 4px 3px #0008);animation:bob 2.5s ease-in-out infinite}
-    .gate{width:31px;height:49px;position:relative;flex:none;border:3px solid #d4a94f;border-bottom:0;border-radius:18px 18px 0 0;background:radial-gradient(circle at 50% 70%,#fff,#ffe08a 40%,#ff9416);box-shadow:0 0 18px #ffb62e}
-    .gate:before{content:"";position:absolute;inset:0 0 0 50%;border-radius:0 14px 0 0;background:repeating-linear-gradient(90deg,#6b2f10 0 4px,#80401a 4px 8px,#53230a 8px 10px);transform-origin:left;animation:open 5s ease-in-out infinite}
-    .gate:after{content:"";position:absolute;right:4px;top:24px;width:5px;height:5px;border-radius:50%;background:#ffe08a}
-    @keyframes bob{50%{transform:translateY(-6px) rotate(8deg)}}@keyframes open{0%,20%,100%{transform:rotateY(0)}55%,75%{transform:rotateY(-68deg)}}
+    
     .panel{padding:30px 28px 24px;border-radius:24px;background:#101c42f2;border:2px solid #e8b84b;box-shadow:0 20px 50px #000a,0 0 35px #e8b84b17;text-align:left}
     h2{margin:0;color:#fff8e7;font-family:Cinzel,serif;font-size:24px;text-align:center}
     .sub{margin:8px 0 25px;color:#d6def5;text-align:center;font-size:14px}
@@ -51,10 +47,9 @@
 <body>
   <div id="bg" aria-hidden="true"></div>
   <main class="wrap">
-    <header class="brand" aria-label="Strike to Door">
-      <span class="die" aria-hidden="true">⚄</span>
-      <h1 class="brand-name">Strike to Door</h1>
-      <span class="gate" aria-hidden="true"></span>
+    <header class="brand" aria-label="TwinTrek">
+      <img src="/logo-192.png" alt="" width="56" height="56" style="border-radius:14px">
+      <h1 class="brand-name">TwinTrek</h1>
     </header>
     <section class="panel" aria-labelledby="login-title">
       <h2 id="login-title">Welcome back</h2>
@@ -77,14 +72,24 @@
         </div>
         <div class="options">
           <label class="remember"><input type="checkbox" name="remember" checked> Remember me</label>
+          <a href="#" id="forgot">Forgot password?</a>
         </div>
         <button class="submit" type="submit">Enter the game</button>
         <p class="message" id="message" role="status" aria-live="polite"></p>
       </form>
+      <form id="reset-form" hidden>
+        <div class="field"><label for="r-mail">Your account email</label><input id="r-mail" type="email" autocomplete="email" required></div>
+        <div class="field"><button class="submit" type="button" id="send-code">Send code</button></div>
+        <div class="field"><label for="r-code">6-digit code</label><input id="r-code" inputmode="numeric" maxlength="6" required></div>
+        <div class="field"><label for="r-pass">New password</label><input id="r-pass" type="password" minlength="8" autocomplete="new-password" required></div>
+        <button class="submit">Change password</button>
+        <p class="message" id="r-msg" role="status"></p>
+        <p class="signup"><a href="/login">Back to sign in</a></p>
+      </form>
       <div class="divider">NEW TO THE ADVENTURE?</div>
       <p class="signup"><span id="ask">No account?</span> <a href="#" id="signup-link">Create account</a></p>
     </section>
-    <a class="back" href="#" id="guest">Play as guest against the computer</a>
+    <a class="back" href="#" id="guest">Play as guest (solo)</a>
   </main>
   <script>
     const bg=document.getElementById('bg');
@@ -104,7 +109,7 @@
     const enterGame=()=>{sessionStorage.removeItem('ls');location.href='/'};
     function welcome(){
       if(!window.speechSynthesis)return enterGame();
-      const u=new SpeechSynthesisUtterance('Welcome to Strike to Door');u.lang='en-IN';
+      const u=new SpeechSynthesisUtterance('Welcome to TwinTrek');u.lang='en-IN';
       u.onend=u.onerror=enterGame;speechSynthesis.cancel();speechSynthesis.speak(u);setTimeout(enterGame,3500)}
     $('login-form').onsubmit=async e=>{e.preventDefault();const b=document.querySelector('.submit');b.disabled=true;$('message').textContent='Please wait…';
       try{const r=await fetch(creating?'/api/signup':'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('email').value,email:$('mail').value,password:password.value,remember:document.querySelector('[name=remember]').checked})});
@@ -112,6 +117,12 @@
         sessionStorage.removeItem('guest');$('message').textContent='Welcome, '+d.name+'!';welcome()}
       catch(err){$('message').textContent=err.message;b.disabled=false}};
     $('guest').onclick=e=>{e.preventDefault();sessionStorage.setItem('guest','1');welcome()};
+    $('forgot').onclick=e=>{e.preventDefault();$('login-form').hidden=true;$('reset-form').hidden=false;$('login-title').textContent='Reset password'};
+    async function post(url,body){$('r-msg').textContent='Please wait…';
+      try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();
+        $('r-msg').textContent=r.ok?d.msg:d.detail}catch{$('r-msg').textContent='Network problem. Try again.'}}
+    $('send-code').onclick=()=>$('r-mail').reportValidity()&&post('/api/forgot',{email:$('r-mail').value});
+    $('reset-form').onsubmit=e=>{e.preventDefault();post('/api/reset',{email:$('r-mail').value,code:$('r-code').value,password:$('r-pass').value})};
     fetch('/api/me').then(r=>r.json()).then(d=>d.name&&location.replace('/'));
   </script>
 </body>
