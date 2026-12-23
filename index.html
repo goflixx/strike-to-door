@@ -68,6 +68,10 @@ body:not(.playing) .pad,body:not(.playing) #hud,body:not(.playing) #home{display
 #acct{flex-wrap:wrap}#menu #delacc{font-size:12px;padding:8px 10px;color:#ffb4a8;background:transparent}
 #del{width:min(340px,88vw);border:1px solid #ffffff30;border-radius:16px;background:#0d1e27;color:#f4f7f5;text-align:center;font-family:Outfit,sans-serif}#del::backdrop{background:#000b}#del h3{margin:0}#del p{font-size:13px;font-weight:400;margin:8px 0}
 #delpw{box-sizing:border-box;width:100%;text-transform:none}#delno,#delyes{background:#24485a;color:#fff;box-shadow:none}#delyes{background:#c0392b}
+#acct{cursor:pointer}#show{height:clamp(120px,36vh,240px);cursor:grab}
+#nextBtn{display:none}#menu.won #nextBtn{display:block}#menu.won :is(.home,#playScr){display:none!important}
+#prof{width:min(380px,90vw);max-height:88vh;overflow:auto;touch-action:pan-y;border:1px solid #ffffff30;border-radius:16px;background:#0d1e27;color:#f4f7f5;font:14px Outfit,sans-serif}#prof::backdrop{background:#000b}
+#prof input,#prof select{width:100%;box-sizing:border-box;margin:4px 0 8px;font-size:15px;text-transform:none;user-select:text}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@900&family=Outfit:wght@400;600;800&display=swap">
 <div id="hud">Level 1</div>
@@ -76,9 +80,9 @@ body:not(.playing) .pad,body:not(.playing) #hud,body:not(.playing) #home{display
 <header id="acct" class="home"><span class="ava"><img id="face" alt=""></span>
  <div class="info"><b id="who">Guest</b><div class="meter"><i id="prog"></i></div><small id="maps"></small><small id="note"></small></div>
  <div class="stat"><span id="bank"></span><span id="gear"></span></div><button id="auth">Sign in</button><button id="delacc" hidden>Delete account</button></header>
-<div id="mid"><div class="lead"><div class="logo">TwinTrek</div><div id="msg">Two friends, one forest. Reach the gate together.</div>
+<div id="mid"><div class="lead"><div class="logo">TwinTrek</div><div id="msg">Two friends, one forest. Reach the gate together.</div><button id="nextBtn">Start next level</button>
  <div id="hero" class="home"><button id="open">Play</button><button id="shopBtn">Dress shop</button><button id="inst" hidden>Install app</button></div></div>
- <div id="cast" class="home"><img id="boy" alt="Boy explorer"><img id="girl" alt="Girl explorer"></div></div>
+ <div id="cast" class="home"><canvas id="show" aria-label="Drag a character to rotate it"></canvas></div></div>
 <div id="shop" hidden></div>
 <div id="playScr" hidden><b id="done"></b><div id="levels"></div>
  <div class="row"><button id="solo">Solo (control both)</button><button id="pub">Public match</button><button id="create">Private room</button></div>
@@ -86,6 +90,11 @@ body:not(.playing) .pad,body:not(.playing) #hud,body:not(.playing) #home{display
 <div id="badges" class="home"></div>
 </div>
 <dialog id="del"><h3>Delete your account?</h3><p>This permanently removes your name, email, coins, maps and outfits. It cannot be undone.</p><input id="delpw" type="password" placeholder="Your password" autocomplete="current-password"><p id="delmsg" role="alert"></p><button id="delno">Keep account</button> <button id="delyes">Delete forever</button></dialog>
+<dialog id="prof"><button id="px">Close</button><h3>My profile</h3><p id="pid"></p>
+<label>Gender<select id="pg"><option value="boy">Boy</option><option value="girl">Girl</option></select></label>
+<div id="acc"><label>Username<input id="pn" maxlength="12"></label><label>Age<input id="pa" type="number" min="5" max="120"></label><button id="psave">Save</button>
+<h4>Find a friend</h4><input id="pq" placeholder="Name or user ID"><button id="pfind">Search</button><div id="found"></div><h4>My friends</h4><div id="flist"></div></div>
+<h4>Purchased items</h4><p id="pown"></p><p id="pmsg" role="alert"></p></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -189,22 +198,21 @@ function home(){const done=Math.min(saved(),LEVELS.length);
   $('who').textContent=user||'Guest explorer';$('gear').textContent='Outfits '+S.own.length;
   $('maps').textContent=`${done} of ${LEVELS.length} maps cleared`;$('prog').style.width=done/LEVELS.length*100+'%';
   $('note').textContent=user?'Signed in':'Sign in to save on every device';
-  $('face').src=$('boy').src=picture(S.look);$('girl').src=picture({},false,true);
+  $('face').src=picture(S.look,false,S.look.g==='girl');if(!playing)show();
   $('badges').innerHTML=LEVELS.map((L,i)=>`<div class="map${i>done?' shut':''}">${thumb(i)}<b>${L.name}</b><small>${state(i,done)}</small></div>`).join('')+`<div class="map soon">${thumb(3)}<b>Next map</b><small>Coming soon</small></div>`}
 function cards(){home();const open=Math.min(saved(),LEVELS.length-1);$('done').textContent=`Cleared ${Math.min(saved(),LEVELS.length)} of ${LEVELS.length} maps`;if(pick===null)pick=open;
   $('levels').innerHTML=LEVELS.map((L,i)=>`<button class="lv${i===pick?' sel':''}" data-i="${i}"${i>open?' disabled':''}>${thumb(i)}<b>${L.name}</b><small>${state(i,saved())}</small></button>`).join('')+`<button class="lv soon" disabled>${thumb(3)}<b>Next map</b><small>Coming soon</small></button>`}
 $('levels').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){pick=+b.dataset.i;cards()}};
-function say(text){document.body.classList.remove('playing');$('msg').textContent=text;$('menu').hidden=false}
-function go(n){build(n);$('sw').hidden=!solo;playing=true;document.body.classList.add('playing');$('menu').hidden=true}
+function say(text){$('menu').classList.remove('won');document.body.classList.remove('playing');$('msg').textContent=text;$('menu').hidden=false}
+function go(n){$('menu').classList.remove('won');build(n);$('sw').hidden=!solo;playing=true;document.body.classList.add('playing');$('menu').hidden=true}
 function finish(n){
   if(ws&&!solo)ws.send(JSON.stringify({t:'level',n}));
   next(n)}
 function next(n){sfx('win');kids.forEach(k=>k.cheer=performance.now()+2400);
   playing=false;const to=n%LEVELS.length;try{localStorage.setItem('adv',Math.min(Math.max(saved(),n),LEVELS.length))}catch{}pick=to;cards();sync();
-  say(n<LEVELS.length?'🎉 Level complete! Next level starting…':'🏆 All levels done! Starting again together…');
-  setTimeout(()=>go(to),2500)}
+  say(n<LEVELS.length?'🎉 Level complete!':'🏆 All levels done!');$('menu').classList.add('won');$('nextBtn').onclick=()=>{send({t:'go',n:to});go(to)}}
 const saved=()=>{try{return +localStorage.getItem('adv')||0}catch{return 0}};
-let room='';
+let room='',gone=false,view,px;const turn=[.3,-.3];
 const send=m=>{if(ws&&!solo&&ws.readyState===1)ws.send(JSON.stringify(m))};
 function quit(){send({t:'exit'});room='';if(ws)ws.onclose=null;location.href='/'}
 function connect(code,again,open){
@@ -216,14 +224,15 @@ function connect(code,again,open){
   ws.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.t==='joined'){me=m.me;room=m.code;if(!again){dress(me,S.look);dress(1-me,{});say(me?'Joined. Starting…':open?'Looking for another player…':`Your room code: ${m.code} — send it to your friend`)}}
     else if(m.t==='look')dress(1-me,m.look);
-    else if(m.t==='start'){send({t:'look',look:S.look});go(0);if(!me&&pick){send({t:'sync',level:pick});go(pick)}}
-    else if(m.t==='away')$('hud').textContent='Friend disconnected. Waiting…';
-    else if(m.t==='back'){send({t:'look',look:S.look});$('hud').textContent=`Level ${level+1}`;if(!me)send({t:'sync',level})}
+    else if(m.t==='start'){gone=false;send({t:'look',look:S.look});go(0);if(!me&&pick){send({t:'sync',level:pick});go(pick)}}
+    else if(m.t==='away'){gone=true;$('hud').textContent='Friend disconnected. Waiting…'}
+    else if(m.t==='back'){gone=false;send({t:'look',look:S.look});$('hud').textContent=`Level ${level+1}`;if(!me)send({t:'sync',level})}
     else if(m.t==='sync'&&m.level!==level)go(m.level);
     else if(m.t==='pos'&&m.level===level)Object.assign(F,{tx:m.x,ty:m.y,face:m.face});
+    else if(m.t==='go')go(m.n);
     else if(m.t==='level')next(m.n);
     else if(m.t==='box'&&m.level===level)Object.assign(B,{x:m.x,y:m.y,by:m.by});
-    else if(m.t==='left'){room='';playing=false;say('Your friend left the game.')}
+    else if(m.t==='left'){gone=true;room='';playing=false;say('Your friend left the game.')}
     else if(m.t==='error'){room='';playing=false;say(m.msg)}}}
 // only the fallen player comes back: to the partner if they are behind, else to own last safe ground
 function respawn(){sfx('fall');const L=LEVELS[level];let spot=cp;
@@ -232,7 +241,7 @@ function respawn(){sfx('fall');const L=LEVELS[level];let spot=cp;
   if(B.by===me){Object.assign(B,{x:L.box,y:heightAt(L.box),by:-1});tell()}
   Object.assign(P,{x:spot.x,y:spot.y,vy:0,vx:0,on:null})}
 $('create').onclick=()=>connect('');$('join').onclick=()=>$('code').value.trim()?connect($('code').value.trim()):say('Type the room code.');
-$('solo').onclick=()=>{room='';if(ws){ws.onclose=null;ws.close()}solo=true;me=0;go(pick)};
+$('solo').onclick=()=>{room='';if(ws){ws.onclose=null;ws.close()}solo=true;gone=false;me=0;go(pick)};
 const heightAt=x=>(LEVELS[level].p.find(q=>q[3]==='g'&&x>=q[0]&&x<=q[1])||[])[2];
 const tell=()=>{if(ws&&!solo&&ws.readyState===1)ws.send(JSON.stringify({t:'box',level,x:B.x,y:B.y,by:B.by}))};
 function act(){
@@ -243,7 +252,7 @@ function act(){
   sfx('box');tell()}
 async function immersive(){try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch{}}
 for(const id of['create','join','solo'])$(id).addEventListener('click',immersive);
-function jump(){if(playing&&P.on){sfx(me?'girl':'boy');P.vy=9;P.on=null}}
+function jump(){if(playing&&P.on){sfx(kids[me].girl?'girl':'boy');P.vy=9;P.on=null}}
 for(const k of['l','r']){const b=$(k);b.onpointerdown=()=>keys[k]=1;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=0}
 function swap(){if(!playing||!solo||!P.on||P.on.amp)return;const x=P.x,y=P.y;
   Object.assign(P,{x:F.x,y:F.y,vy:0,vx:0,on:null});Object.assign(F,{x,y,tx:x,ty:y,face:P.face});me=1-me}
@@ -265,7 +274,7 @@ function step(dt,t){
   const dir=keys.r-keys.l;P.vx=(P.vx||0)+(dir*5-(P.vx||0))*Math.min(1,dt*14);const nx=P.x+P.vx*dt;if(dir)P.face=dir;
   const wall=B.by<0&&P.y<B.y+.7&&P.y>B.y-.6&&Math.abs(nx-B.x)<.6&&Math.abs(nx-B.x)<Math.abs(P.x-B.x);
   const far=!solo&&Math.abs(nx-F.tx)>15&&Math.abs(nx-F.tx)>Math.abs(P.x-F.tx);
-  const mate=P.y<F.y+.9&&P.y>F.y-.9&&Math.abs(nx-F.x)<.5&&Math.abs(nx-F.x)<Math.abs(P.x-F.x);
+  const mate=!gone&&P.y<F.y+.9&&P.y>F.y-.9&&Math.abs(nx-F.x)<.5&&Math.abs(nx-F.x)<Math.abs(P.x-F.x);
   if(!far&&!wall&&!mate&&nx>-3.8&&!plats.some(q=>q.t==='g'&&P.y<q.top-.3&&nx>q.a-.3&&nx<q.b+.3))P.x=nx;else P.vx=0;
   P.vy-=22*dt;let ny=P.y+P.vy*dt;P.on=null;
   for(const q of B.by<0?[...plats,{a:B.x-.38,b:B.x+.38,top:B.y+.76,off:0,d:0,t:'c'}]:plats){if(q.t==='x'&&!on)continue;
@@ -313,9 +322,10 @@ function frame(ms){
   kids.forEach((k,i)=>{const p=i===me?P:F,air=playing&&(i===me?!P.on:Math.abs(F.ty-F.y)>.05),dx=p.x-k.lx;k.lx=p.x;
     k.vx+=((dt>0&&Math.abs(dx)<1?dx/dt:0)-k.vx)*.25;const run=!air&&Math.abs(k.vx)>.4;k.phase+=Math.min(Math.abs(dx),.2)*3.4;
     const s=run?Math.sin(k.phase)*.8*Math.min(1,Math.abs(k.vx)/4):0,c=Math.cos(k.phase),carry=B.by===i;
+    const st=Math.floor(k.phase/Math.PI);if(i===me&&playing&&run&&st!==k.st&&S.sound!==false&&ac&&ac.state==='running'){tone(140,.07,'sine',.28,60);noise(.05,.1,1500,0)}k.st=st;
     if(k.was&&!air){k.squash=1;k.dust.forEach((d,n)=>{d.position.set(p.x+(n-2)*.14,p.y+.08,i?.4:-.2);d.scale.setScalar(1)})}k.was=air;
     k.squash*=.84;k.dust.forEach((d,n)=>{d.position.x+=(n-2)*.008;d.scale.multiplyScalar(.9)});
-    k.visible=true;k.position.set(p.x,p.y,i?.4:-.2);k.scale.set(.66+k.squash*.07,.66-k.squash*.09,.66+k.squash*.07);
+    k.visible=i===me||!gone;k.position.set(p.x,p.y,i?.4:-.2);k.scale.set(.66+k.squash*.07,.66-k.squash*.09,.66+k.squash*.07);
     k.rotation.y+=(p.face*Math.PI/2*(run||air?1:.6)-k.rotation.y)*.2;pose(k,i,ms,run,air,carry,s,c,p.y);
     if(carry)crate.position.set(p.x+p.face*.55,p.y+.55,k.position.z)});
   flies.forEach((b,i)=>{b.visible=playing;b.position.set(P.x-6+i*2.6+Math.sin(t+i)*1.2,p0(i)+Math.sin(t*2.3+i*2)*.35,-1+Math.cos(t*.8+i));b.wings.forEach((w,n)=>w.rotation.z=(n?1:-1)*Math.sin(t*16+i))});
@@ -347,7 +357,7 @@ function voice(f,f1,f2){if(!ac||ac.state!=='running')return;const t=ac.currentTi
 function noise(d,vol,cut,at){if(!hiss){hiss=ac.createBuffer(1,ac.sampleRate/4,ac.sampleRate);const a=hiss.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
   const t=ac.currentTime+at,n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=hiss;f.type='highpass';f.frequency.value=cut;
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(f).connect(g).connect(ac.destination);n.start(t);n.stop(t+d)}
-const FX={boy:()=>voice(250,750,1200),girl:()=>voice(430,1000,2100),coin:()=>{tone(988,.08,'sine',.2);tone(1319,.25,'sine',.2,0,.08)},
+const FX={boy:()=>{voice(250,750,1200);tone(240,.18,'square',.09,520)},girl:()=>{voice(430,1000,2100);tone(380,.18,'square',.09,820)},coin:()=>{tone(988,.08,'sine',.2);tone(1319,.25,'sine',.2,0,.08)},
   box:()=>tone(140,.15,'triangle',.3,80),button:()=>tone(440,.25,'triangle',.2,660),fall:()=>tone(400,.5,'sawtooth',.1,70),
   win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.35,'triangle',.2,0,i*.14))};
 const sfx=n=>{if(S.sound!==false)FX[n]()};
@@ -373,7 +383,7 @@ $('fx').onclick=()=>{S.sound=S.sound===false;save();labels()};
 const S=(()=>{const d={coins:0,look:{},own:[],add:0};try{return Object.assign(d,JSON.parse(localStorage.getItem('tt')))}catch{return d}})();
 function save(){keep();sync()}
 function keep(){home();try{localStorage.setItem('tt',JSON.stringify(S))}catch{}$('bank').textContent=S.coins;if(playing)$('hud').textContent=`Level ${level+1} · 🪙 ${S.coins}`}
-function dress(i,look){scene.remove(kids[i]);kids[i].dust.forEach(d=>scene.remove(d));kids[i]=kid(i===1,look)}
+function dress(i,look){scene.remove(kids[i]);kids[i].dust.forEach(d=>scene.remove(d));const g=look&&look.g?look.g==='girl':i===1;kids[i]=kid(g,look);kids[i].girl=g}
 const C=(v,name,price)=>[v,name,price];
 const ITEMS={shirt:[C('','Classic',0),C('#2f7de1','Blue',20),C('#2f9e44','Green',20),C('#f08c00','Orange',20),C('#222222','Black',20),C('#8e44ad','Royal',40)],
  pants:[C('','Classic',0),C('#2f7de1','Denim',20),C('#2f9e44','Green',20),C('#f08c00','Orange',20),C('#222222','Black',20),C('#f4f4f4','White',40)],
@@ -394,7 +404,7 @@ $('shop').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.
   const[v,name,price]=ITEMS[tab][d.i],key=tab+v;
   if(price&&!S.own.includes(key)){if(S.coins<price)return shop(`You need ${price-S.coins} more coins for ${name}.`);S.coins-=price;S.add-=price;S.own.push(key)}
   S.look[tab]=v;S.newLook=1;save();sfx('coin');dress(me,S.look);shop()};
-$('solo').addEventListener('click',()=>{dress(0,S.look);dress(1,{})});
+$('solo').addEventListener('click',()=>{dress(0,S.look);dress(1,{g:S.look.g==='girl'?'boy':'girl'})});
 $('pub').onclick=()=>{connect('',false,true);immersive()};
 $('open').onclick=()=>{$('playScr').hidden=false;$('open').hidden=true;cards()};
 $('back').onclick=()=>{if(ws){send({t:'exit'});ws.onclose=null;ws.close()}room='';$('playScr').hidden=true;$('open').hidden=false;$('msg').textContent='Two friends, one forest.'};
@@ -429,6 +439,26 @@ $('auth').onclick=async()=>{if(!user)return location.href='/login';await sync();
 addEventListener('pointerup',()=>{if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement)immersive()});
 let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('inst').hidden=false});
 $('inst').onclick=()=>{ask.prompt();$('inst').hidden=true};
+function show(){if(!view){const r=new THREE.WebGLRenderer({canvas:$('show'),antialias:true,alpha:true});r.setSize(340,260,false);const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(36,340/260,.1,20);
+    sc.add(new THREE.HemisphereLight('#fff','#776655',1.15));c.position.set(0,1.25,3.8);c.lookAt(0,1.08,0);view={r,sc,c,k:[],id:''}}
+  const id=JSON.stringify(S.look),girl=S.look.g==='girl';
+  if(id!==view.id){view.id=id;view.k.forEach(k=>view.sc.remove(k));view.k=[0,1].map(i=>{const k=kid(i?!girl:girl,i?{}:S.look);scene.remove(k);k.dust.forEach(d=>scene.remove(d));k.position.x=i?.6:-.6;view.sc.add(k);return k})}
+  view.k.forEach((k,i)=>k.rotation.y=turn[i]);view.r.render(view.sc,view.c)}
+$('show').onpointerdown=e=>{px=e.clientX;e.target.setPointerCapture(e.pointerId)};
+$('show').onpointermove=e=>{if(!e.buttons)return;const r=e.target.getBoundingClientRect();turn[e.clientX<r.left+r.width/2?0:1]+=(e.clientX-px)*.02;px=e.clientX;show()};
+const api=async(path,body)=>{const r=await fetch('/api/'+path,body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:'Something went wrong.');return d};
+const oops=e=>$('pmsg').textContent=e.message;
+const rows=(el,list,add)=>el.replaceChildren(...list.map(f=>{const p=document.createElement('p');p.textContent=`${f.name} · ${f.id} `;
+  if(add){const b=document.createElement('button');b.textContent='Add';b.onclick=()=>api('friend',{id:f.id}).then(card).then(()=>b.textContent='Added').catch(oops);p.append(b)}return p}));
+async function card(){const d=await api('card');$('pa').value=d.age||'';rows($('flist'),d.friends)}
+$('acct').onclick=e=>{if(e.target.closest('button'))return;$('pmsg').textContent='';$('found').replaceChildren();
+  $('pid').textContent=user?'User ID: '+uid:'Sign in to get a user ID, change your name and add friends.';$('acc').hidden=!user;$('pn').value=user||'';$('pg').value=S.look.g||'boy';
+  $('pown').textContent=Object.entries(ITEMS).flatMap(([t,l])=>l.filter(x=>x[2]&&S.own.includes(t+x[0])).map(x=>`${x[1]} (${t})`)).join(', ')||'Nothing yet.';
+  $('prof').showModal();if(user)card().catch(oops)};
+$('px').onclick=()=>$('prof').close();
+$('pg').onchange=()=>{S.look={...S.look,g:$('pg').value};S.newLook=1;dress(0,S.look);save()};
+$('psave').onclick=()=>api('card',{name:$('pn').value,age:$('pa').value}).then(()=>location.reload()).catch(oops);
+$('pfind').onclick=()=>api('search?q='+encodeURIComponent($('pq').value.trim())).then(d=>{rows($('found'),d,1);$('pmsg').textContent=d.length?'':'No player found.'}).catch(oops);
 save();dress(0,S.look);cards();build(0);requestAnimationFrame(frame);
 </script>
 <div id="update" hidden style="position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:8;display:flex;gap:10px;align-items:center;white-space:nowrap;padding:8px 14px;border-radius:30px;background:#12372a;color:#fff;border:3px solid #ffd45a">
