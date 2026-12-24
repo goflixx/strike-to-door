@@ -285,7 +285,7 @@ function build(n){
 // ---------- checkpoints and the shared fall ----------
 function restart(show=true){
   const L=LEVELS[level],c=L.checks[cpi],at=i=>c.x+(i?-.65:.65);
-  Object.assign(P,{x:at(me),y:c.y,vy:0,vx:0,buf:0,coy:0,on:null,face:1});Object.assign(F,{x:at(1-me),y:c.y,tx:at(1-me),ty:c.y,face:1});Object.assign(lastF,{x:F.x,y:F.y});
+  Object.assign(P,{x:at(me),y:c.y,vy:0,vx:0,buf:0,coy:0,on:null,face:1,ride:null});Object.assign(F,{ride:null,x:at(1-me),y:c.y,tx:at(1-me),ty:c.y,face:1});Object.assign(lastF,{x:F.x,y:F.y});
   crates.forEach(b=>{if(b.by>=0||b.home.x>c.x-1)Object.assign(b,{x:b.home.x,y:b.home.y,by:-1})});
   gates.forEach(g=>{if(g.x>c.x){g.open=false;g.k=0}});plats.forEach(q=>{q.fell=0;q.timer=0});
   reach=[c.x,c.x];freeze=.7;sinceDeath=0;light();hud();if(show)flash()}
@@ -357,7 +357,7 @@ function connect(code,again,open){
     else if(m.t==='sync'){if(m.level!==level)go(m.level);else if(m.d!==undefined){const fell=m.d>deaths;deaths=m.d;cpi=Math.max(cpi,m.cp);if(fell)restart();m.box.forEach(([x,y,by],i)=>crates[i]&&Object.assign(crates[i],{x,y,by}));light();hud()}}
     else if(m.t==='die'&&m.level===level&&playing){if(m.d>deaths){deaths=m.d;cpi=Math.max(cpi,m.cp);sfx('fall');restart()}if(cpi>m.cp)send({t:'cp',level,i:cpi})}
     else if(m.t==='cp'&&m.level===level&&m.i>cpi){reached(m.i);if(sinceDeath<2)restart(false)}
-    else if(m.t==='pos'&&m.level===level&&m.d===deaths)Object.assign(F,{tx:m.x,ty:m.y,face:m.face});
+    else if(m.t==='pos'&&m.level===level&&m.d===deaths)Object.assign(F,{tx:m.x,ty:m.y,face:m.face,ride:m.ride});
     else if(m.t==='go')go(m.n);
     else if(m.t==='level')next(m.n);
     else if(m.t==='box'&&m.level===level&&crates[m.i])Object.assign(crates[m.i],{x:m.x,y:m.y,by:m.by});
@@ -450,6 +450,10 @@ function step(dt,t){
   if(P.on){P.coy=.14;P.ground=P.on}else P.coy=(P.coy||0)-dt;
   if(P.buf>0){P.buf-=dt;if(P.coy>0){sfx(kids[me].girl?'girl':'boy');kids[me].squash=-.8;P.vy=8.4;P.on=null;P.coy=P.buf=0}}
   if(solo){rest(dt);trySwap(dt)}
+  // online: a child who lands on a friend's head rides along until they press a move or jump button
+  if(!solo&&!gone&&!dir&&P.vy<=0&&(P.ride!=null||(P.on&&P.on.t==='m'))){if(P.ride==null)P.ride=P.x-F.x;
+    Object.assign(P,{x:F.x+P.ride,y:F.y+1.3,vx:0,vy:0,coy:.14,on:{t:'k',d:0,dy:0}})}else P.ride=null;
+  if(!solo&&!gone&&F.ride!=null)Object.assign(F,{x:P.x+F.ride,y:P.y+1.3});
   if(P.y<-4.6||hurts(P)||(solo&&(F.y<-4.6||hurts(F))))return die();
   if(solo||!me){
     // a flag is saved only when both children have got that far
@@ -457,7 +461,7 @@ function step(dt,t){
     const next=L.checks[cpi+1];
     if(next&&Math.min(...reach)>=next.x-.8&&P.on&&P.y>next.y-.7&&F.y>next.y-.7){reached(cpi+1);send({t:'cp',level,i:cpi})}
     const top=L.p[L.p.length-1].top;
-    if(Math.abs(P.x-L.door)<1.5&&P.on&&Math.abs(P.y-top)<.3&&Math.abs(F.x-L.door)<1.5&&Math.abs(F.y-top)<.3){playing=false;finish(level+1)}}}
+    if(Math.abs(P.x-L.door)<1.5&&P.on&&Math.abs(F.x-L.door)<1.5&&Math.abs(Math.min(P.y,F.y)-top)<.3&&(Math.abs(P.y-F.y)<.3||P.ride!=null||F.ride!=null)){playing=false;finish(level+1)}}}
 // movement and expression for one kid
 const pose=(k,i,ms,run,air,carry,s,c,y)=>TwinTrekCharacter.pose(k,i,ms,run,air,carry,s,c,y,playing);
 let zoom=0,last=0,sent=0,lead=0,camY=0;
@@ -493,7 +497,7 @@ function frame(ms){
   wind.value=ms/1000;
   clouds.forEach((c,i)=>c.position.set(camX-34+(i*11+t*.6)%70,10+i%3*1.6,-34));
   leaves.forEach((l,i)=>{l.position.set(wrap(i*1.9+t*.6,34)+Math.sin(t*1.5+i)*.4,8-(t*.7+i*.53)%9,Math.sin(t+i)*2);l.rotation.set(Math.sin(t*2+i)*.9,t*.5+i,Math.sin(t*1.3+i)*.9)});
-  if(playing&&!solo&&ms-sent>45&&ws.readyState===1&&ws.bufferedAmount<1024){sent=ms;ws.send(JSON.stringify({t:'pos',level,d:deaths,x:P.x,y:P.y,face:P.face}))}
+  if(playing&&!solo&&ms-sent>45&&ws.readyState===1&&ws.bufferedAmount<1024){sent=ms;ws.send(JSON.stringify({t:'pos',level,d:deaths,x:P.x,y:P.y,face:P.face,ride:P.ride}))}
   drops.forEach((d,i)=>d.position.y=8-(t*7+i*1.3)%13);
   // the camera always holds both children: it goes to the middle and pulls back as they part
   const wide=cam.aspect>1,base=wide?9.5:19,both=playing&&!gone,dx=Math.abs(P.x-F.x),dy=Math.abs(P.y-F.y);
