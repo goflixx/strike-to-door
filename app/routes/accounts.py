@@ -188,7 +188,18 @@ def current(request):
     u = name and db().users.find_one({"name": name})
     if not u:
         raise HTTPException(401, "Sign in first.")
+    db().users.update_one({"_id": u["_id"]}, {"$set": {"seen": datetime.now(timezone.utc)}})
     return u
+
+
+def utc(t):   # MongoDB hands back UTC times without a zone
+    return t.replace(tzinfo=timezone.utc) if t and not t.tzinfo else t
+
+
+def presence(f):
+    t = utc(f.get("seen"))
+    online = bool(t) and datetime.now(timezone.utc) - t < timedelta(seconds=45)
+    return {"online": online, "seen": t.isoformat() if t else None}
 
 
 def public(users):   # other players only ever see a name (the id is for buttons, never shown)
@@ -216,7 +227,8 @@ def card(request: Request):
     for f in db().users.find({"_id": {"$in": u.get("friends", [])}}):
         mutual = u["_id"] in f.get("friends", [])
         unread = db().messages.count_documents({"to": u["_id"], "from": f["_id"], "read": False})
-        friends.append({"id": str(f["_id"]), "name": f["name"], "mutual": mutual, "unread": unread})
+        friends.append({"id": str(f["_id"]), "name": f["name"], "mutual": mutual, "unread": unread,
+                        **(presence(f) if mutual else {})})
     return {"age": u.get("age"), "friends": friends, "requests": public(requests_for(u))}
 
 
@@ -233,9 +245,12 @@ def messages(request: Request, friend: str = ""):
     f = friend_of(u, friend)
     found = db().messages.find({"$or": [{"from": u["_id"], "to": f["_id"]},
                                         {"from": f["_id"], "to": u["_id"]}]}).sort("at", -1).limit(50)
-    rows = [{"mine": m["from"] == u["_id"], "text": m["text"]} for m in found]
+    seen = utc(f.get("seen"))
+    rows = [{"mine": m["from"] == u["_id"], "text": m["text"], "at": utc(m["at"]).isoformat(),
+             "state": "seen" if m["read"] else "delivered" if seen and seen >= utc(m["at"]) else "sent"}
+            for m in found]
     db().messages.update_many({"to": u["_id"], "from": f["_id"], "read": False}, {"$set": {"read": True}})
-    return {"name": f["name"], "messages": rows[::-1]}
+    return {"name": f["name"], "messages": rows[::-1], **presence(f)}
 
 
 @router.post("/message")
@@ -246,7 +261,7 @@ def send_message(body: dict, request: Request):
     if not 1 <= len(text) <= 200:
         raise HTTPException(400, "Write 1 to 200 characters.")
     now = datetime.now(timezone.utc)
-    if db().messages.count_documents({"from": u["_id"], "at": {"$gt": now - timedelta(minutes=1)}}) >= 10:
+    if db().messages.count_documents({"from": u["_id"], "at": {"$gt": now - timedelta(minutes=1)}}) >= 30:
         raise HTTPException(429, "Too many messages. Wait a minute.")
     db().messages.insert_one({"from": u["_id"], "to": f["_id"], "text": text, "at": now, "read": False})
     return {}
