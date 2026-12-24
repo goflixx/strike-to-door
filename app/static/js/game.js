@@ -431,7 +431,7 @@ function step(dt,t){
   if(!playing)return;
   sinceDeath+=dt;
   if(freeze>0){freeze-=dt;P.buf=0;return}
-  if(P.on){if(P.on.t==='m'){P.x+=F.x-lastF.x;P.y+=F.y-lastF.y}else{P.x+=P.on.d;P.y+=P.on.dy}}
+  if(P.on){if(P.on.t==='m'){P.y+=F.y-lastF.y}else{P.x+=P.on.d;P.y+=P.on.dy}}
   Object.assign(lastF,{x:F.x,y:F.y});
   const dir=keys.r-keys.l;P.vx=(P.vx||0)+(dir*(P.on?5:3.6)-(P.vx||0))*(1-Math.exp(-dt*(!P.on?10:dir*(P.vx||0)>=0&&dir?11:17)));const nx=P.x+P.vx*dt;if(dir)P.face=dir;
   const nearer=x=>Math.abs(nx-x)<Math.abs(P.x-x);
@@ -450,10 +450,6 @@ function step(dt,t){
   if(P.on){P.coy=.14;P.ground=P.on}else P.coy=(P.coy||0)-dt;
   if(P.buf>0){P.buf-=dt;if(P.coy>0){sfx(kids[me].girl?'girl':'boy');kids[me].squash=-.8;P.vy=8.4;P.on=null;P.coy=P.buf=0}}
   if(solo){rest(dt);trySwap(dt)}
-  // online: a child who lands on a friend's head rides along until they press a move or jump button
-  if(!solo&&!gone&&!dir&&P.vy<=0&&(P.ride!=null||(P.on&&P.on.t==='m'))){if(P.ride==null)P.ride=P.x-F.x;
-    Object.assign(P,{x:F.x+P.ride,y:F.y+1.3,vx:0,vy:0,coy:.14,on:{t:'k',d:0,dy:0}})}else P.ride=null;
-  if(!solo&&!gone&&F.ride!=null)Object.assign(F,{x:P.x+F.ride,y:P.y+1.3});
   if(P.y<-4.6||hurts(P)||(solo&&(F.y<-4.6||hurts(F))))return die();
   if(solo||!me){
     // a flag is saved only when both children have got that far
@@ -461,7 +457,7 @@ function step(dt,t){
     const next=L.checks[cpi+1];
     if(next&&Math.min(...reach)>=next.x-.8&&P.on&&P.y>next.y-.7&&F.y>next.y-.7){reached(cpi+1);send({t:'cp',level,i:cpi})}
     const top=L.p[L.p.length-1].top;
-    if(Math.abs(P.x-L.door)<1.5&&P.on&&Math.abs(F.x-L.door)<1.5&&Math.abs(Math.min(P.y,F.y)-top)<.3&&(Math.abs(P.y-F.y)<.3||P.ride!=null||F.ride!=null)){playing=false;finish(level+1)}}}
+    if(Math.abs(P.x-L.door)<1.5&&P.on&&Math.abs(F.x-L.door)<1.5&&Math.abs(Math.min(P.y,F.y)-top)<.3&&(Math.abs(P.y-F.y)<.3||Math.abs(Math.abs(P.y-F.y)-1.3)<.1)){playing=false;finish(level+1)}}}
 // movement and expression for one kid
 const pose=(k,i,ms,run,air,carry,s,c,y)=>TwinTrekCharacter.pose(k,i,ms,run,air,carry,s,c,y,playing);
 let zoom=0,last=0,sent=0,lead=0,camY=0;
