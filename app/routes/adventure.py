@@ -1,7 +1,7 @@
 """TwinTrek rooms: two fixed seats that survive dropped connections."""
 import asyncio, secrets, time
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
-import auth
+from . import accounts as auth
 
 router, rooms = APIRouter(), {}
 
