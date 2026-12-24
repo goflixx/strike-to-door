@@ -373,7 +373,7 @@ function act(){
     Object.assign(c,y===undefined?c.home:{x,y:q?y+.2:y},{by:-1});if(Math.abs(P.x-c.x)<.65&&Math.abs(P.y-c.y)<.5)P.x=c.x-P.face*.66}
   else{i=crates.findIndex(c=>c.by<0&&Math.abs(c.x-P.x)<1.3&&Math.abs(c.y-P.y)<1.2);if(i<0)return;crates[i].by=me}
   const c=crates[i];sfx('box');send({t:'box',level,i,x:c.x,y:c.y,by:c.by})}
-async function immersive(){try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch{}}
+async function immersive(){try{await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}catch{}}
 for(const id of['create','join','solo'])$(id).addEventListener('click',immersive);
 function jump(){if(playing)P.buf=.14}
 for(const k of['l','r']){const b=$(k);b.onpointerdown=()=>keys[k]=1;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=0}
@@ -642,9 +642,10 @@ setInterval(()=>{if(!playing&&!document.hidden)sync()},15000);
 async function signInOut(){if(!user)return location.href='/login';await sync();await fetch('/api/logout',{method:'POST'});
   if(S.who&&!S.add)try{localStorage.removeItem('tt');localStorage.removeItem('adv')}catch{}location.reload()}
 // Chrome tab: first tap hides the address bar; Install appears when Chrome allows it
-addEventListener('pointerup',()=>{if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement&&!installed())immersive()});
-// opened from the home-screen icon: already full screen, and asking again makes Chrome show the site link
-function installed(){return navigator.standalone===true||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches}
+addEventListener('pointerup',()=>{if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement&&!matchMedia('(display-mode: fullscreen)').matches)immersive()});
+// the installed app may turn to landscape by itself, without a tap
+const landscape=()=>screen.orientation?.lock?.('landscape').catch(()=>{});
+landscape();document.addEventListener('visibilitychange',()=>{if(!document.hidden)landscape()});
 navigator.serviceWorker?.register('/sw.js').catch(()=>{});
 let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
 function install(){if(ask)ask.prompt();ask=null}
