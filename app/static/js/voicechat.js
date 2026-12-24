@@ -2,21 +2,31 @@
 (() => {
 document.head.insertAdjacentHTML('beforeend', `<style>
 #vc{position:fixed;right:68px;top:10px;z-index:8;display:flex;gap:8px}
-#vc button{padding:10px 14px;min-height:46px}#vc .on{background:#3d9408;color:#fff}#vc .new{background:#e0343f;color:#fff}
-#vcBox{position:fixed;right:12px;top:66px;z-index:8;width:min(280px,70vw);padding:10px;border-radius:18px;border:3px solid #8a5a1c;background:#fff3d0;color:#5a2a08;font-size:14px}
-#vcLog{height:min(120px,28vh);overflow:auto;user-select:text;overflow-wrap:anywhere}#vcBox div.row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-#vcBox button{padding:6px 10px}#vcText{flex:1;width:0;padding:6px 10px;text-transform:none;user-select:text}
-#vcPop{position:fixed;left:50%;top:64px;translate:-50%;z-index:8;max-width:70vw;padding:8px 16px;border-radius:20px;background:#fff;color:#222;pointer-events:none}
+#vc button,#vcBox button{box-shadow:none;cursor:pointer;font:600 14px Outfit,system-ui,sans-serif}
+#vc button{position:relative;display:flex;align-items:center;gap:7px;height:46px;padding:0 15px;border-radius:14px;background:#0d1e27d9;color:#fff;border:1px solid #ffffff40}
+#vc svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#vc .on{background:#2f9e44;border-color:#8ef0a0}
+#vc .new::after{content:"";position:absolute;right:-3px;top:-3px;width:13px;height:13px;border-radius:50%;background:#ff4757;border:2px solid #fff}
+#vcBox{position:fixed;right:12px;top:64px;z-index:8;width:min(290px,72vw);padding:10px;border-radius:18px;background:#0d1e27f2;border:1px solid #ffffff30;color:#fff;font:500 14px Outfit,system-ui,sans-serif;box-shadow:0 10px 30px #0007}
+#vcLog{display:flex;flex-direction:column;gap:5px;height:min(130px,30vh);overflow:auto;user-select:text;overflow-wrap:anywhere}
+#vcLog p{margin:0;max-width:85%;padding:6px 11px;border-radius:14px 14px 14px 4px;background:#ffffff1f;align-self:flex-start}
+#vcLog p.me{align-self:flex-end;border-radius:14px 14px 4px 14px;background:#f2a93b;color:#241300}
+#vcBox .row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+#vcQuick button{padding:5px 11px;border-radius:20px;background:#ffffff14;color:#fff;border:1px solid #ffffff38}
+#vcText{flex:1;width:0;padding:8px 13px;border-radius:20px;box-shadow:none;background:#fff;color:#111;text-transform:none;user-select:text;font-size:14px}
+#vcSend{padding:8px 15px;border-radius:20px;background:#f2a93b;color:#241300}
+#vcPop{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));translate:-50%;z-index:9;width:max-content;max-width:min(360px,80vw);padding:11px 18px;border-radius:16px;background:#fff;color:#14232c;font:600 15px Outfit,system-ui,sans-serif;box-shadow:0 8px 24px #0006;border-left:5px solid #f2a93b;cursor:pointer;overflow-wrap:anywhere;animation:vcIn .25s}
+@keyframes vcIn{from{opacity:0;transform:translateY(-14px)}}
 </style>`);
-document.body.insertAdjacentHTML('beforeend', `<div id="vc" hidden><button id="vcMic">🎤 Talk</button><button id="vcMsg">💬 Message</button></div>
+document.body.insertAdjacentHTML('beforeend', `<div id="vc" hidden><button id="vcMic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>Talk</span></button><button id="vcMsg"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg><span>Message</span></button></div>
 <div id="vcBox" hidden><div id="vcLog" role="log"></div><div class="row" id="vcQuick"><button>Wait!</button><button>Jump now</button><button>Come here</button><button>Nice!</button></div>
 <div class="row"><input id="vcText" maxlength="120" placeholder="Type a message" aria-label="Message"><button id="vcSend">Send</button></div></div>
 <div id="vcPop" role="status" hidden></div><audio id="vcAudio" autoplay></audio>`);
 const el = id => document.getElementById(id);
 let sock, pc, mic, making = false, ignore = false, timer, busy = false, queue = Promise.resolve();
 const out = m => { if (sock && sock.readyState === 1) sock.send(JSON.stringify(m)); };
-const pop = text => { const p = el('vcPop'); p.textContent = text; p.hidden = false; clearTimeout(timer); timer = setTimeout(() => p.hidden = true, 3500); };
-const label = () => { el('vcMic').textContent = mic ? '🎤 Mic on' : '🎤 Talk'; el('vcMic').classList.toggle('on', !!mic); };
+const pop = text => { const p = el('vcPop'); p.textContent = text; p.hidden = false; clearTimeout(timer); timer = setTimeout(() => p.hidden = true, 3000); };
+const label = () => { el('vcMic').lastElementChild.textContent = mic ? 'Mic on' : 'Talk'; el('vcMic').classList.toggle('on', !!mic); };
 
 function drop() { if (pc) pc.close(); pc = null; making = ignore = false; el('vcAudio').srcObject = null; }
 function hangUp() { drop(); if (mic) mic.getTracks().forEach(t => t.stop()); mic = null; label(); el('vcLog').replaceChildren(); el('vcBox').hidden = true; }
@@ -47,7 +57,7 @@ async function signal(m) {
 }
 
 function add(who, text) {
-  const line = document.createElement('p'); line.textContent = who + ': ' + text; line.style.margin = '2px 0';
+  const line = document.createElement('p'); line.textContent = text; line.title = who; if (who === 'You') line.className = 'me';
   el('vcLog').append(line); el('vcLog').scrollTop = 1e6;
 }
 function say(text) { text = text.trim(); if (!text) return; if (gone) return pop('Your friend is not connected'); out({ t: 'say', text }); add('You', text); }
@@ -77,19 +87,26 @@ el('vcMic').onclick = async () => {
     label();
   } catch { pop('Allow microphone access to talk'); } finally { busy = false; }
 };
-el('vcMsg').onclick = () => { el('vcBox').hidden = !el('vcBox').hidden; el('vcMsg').classList.remove('new'); };
+const open = show => {
+  el('vcBox').hidden = !show;
+  if (show) { el('vcPop').hidden = true; el('vcMsg').classList.remove('new'); el('vcLog').scrollTop = 1e6; }
+};
+el('vcMsg').onclick = () => open(el('vcBox').hidden);
+el('vcPop').onclick = () => open(true);
+// a tap anywhere outside closes the message window
+addEventListener('pointerdown', e => { if (!e.target.closest('#vc, #vcBox, #vcPop')) { open(false); el('vcText').blur(); } }, true);
 el('vcSend').onclick = () => { say(el('vcText').value); el('vcText').value = ''; };
 el('vcQuick').onclick = e => { if (e.target.tagName === 'BUTTON') { say(e.target.textContent); e.target.blur(); } };
 // keep typing from moving the character
 el('vcText').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') el('vcSend').click(); };
 el('vcText').onfocus = () => { keys.l = keys.r = 0; };
 // space is the jump key, so buttons must not keep keyboard focus after a mouse click
-el('vc').onpointerup = e => e.target.blur();
+el('vc').onpointerup = e => e.target.closest('button')?.blur();
 
 setInterval(() => {
   const online = !!room && !solo;
   if (!online && (mic || pc || el('vcLog').childElementCount)) hangUp();
   el('vc').hidden = !online || !playing;
-  if (el('vc').hidden) el('vcBox').hidden = true;
+  if (el('vc').hidden) el('vcBox').hidden = el('vcPop').hidden = true;
 }, 300);
 })();
