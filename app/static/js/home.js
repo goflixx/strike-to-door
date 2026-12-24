@@ -549,4 +549,6 @@ const fill = () => {
   $('aCoin').textContent = S.coins;
 };
 fill(); setInterval(fill, 500);
+// the home art is ready: take the loading screen away once it has been drawn
+requestAnimationFrame(() => requestAnimationFrame(() => $('boot')?.remove()));
 })();
