@@ -447,7 +447,7 @@ function step(dt,t){
     if(P.vy<=0&&P.x>q.a+q.off-.25&&P.x<q.b+q.off+.25&&P.y>=q.top-give&&ny<=q.top){ny=q.top;P.vy=0;P.on=q}}
   P.y=ny;
   if(P.on){P.coy=.1;P.ground=P.on}else P.coy=(P.coy||0)-dt;
-  if(P.buf>0){P.buf-=dt;if(P.coy>0){sfx(kids[me].girl?'girl':'boy');if(S.sound!==false)footfall(P.ground&&P.ground.t,1.1);kids[me].squash=-.8;P.vy=8.4;P.on=null;P.coy=P.buf=0}}
+  if(P.buf>0){P.buf-=dt;if(P.coy>0){sfx(kids[me].girl?'girl':'boy');kids[me].squash=-.8;P.vy=8.4;P.on=null;P.coy=P.buf=0}}
   if(solo){rest(dt);trySwap(dt)}
   if(P.y<-4.6||hurts(P)||(solo&&(F.y<-4.6||hurts(F))))return die();
   if(solo||!me){
@@ -507,6 +507,8 @@ function frame(ms){
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();gl.setSize(innerWidth,innerHeight)});
 // music and effects are generated in the browser, so there are no audio files
 let ac,beat=0,when=0,hiss,wasOn=false;
+// try to start music as soon as the game opens; browsers that block this start it on the first tap
+try{ac=window.ac0||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
 function tone(f,d,type,vol,to,at=0){if(!ac||ac.state!=='running')return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
@@ -531,7 +533,9 @@ function yeah(p,k){if(!ac||ac.state!=='running')return;const t=ac.currentTime,o=
 function noise(d,vol,cut,at){if(!hiss){hiss=ac.createBuffer(1,ac.sampleRate/4,ac.sampleRate);const a=hiss.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
   const t=ac.currentTime+at,n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=hiss;f.type='highpass';f.frequency.value=cut;
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(f).connect(g).connect(ac.destination);n.start(t);n.stop(t+d)}
-const FX={boy:()=>yeah(190,1),girl:()=>yeah(330,1.15),coin:()=>{tone(988,.08,'sine',.2);tone(1319,.25,'sine',.2,0,.08)},
+// bubbly cartoon hop: a quick upward "boip" with a soft pop on top
+function hop(f){tone(f,.16,'sine',.45,f*2.6);tone(f*2,.12,'triangle',.12,f*4.2,.015);tone(f*5,.05,'sine',.08,f*3,.09)}
+const FX={boy:()=>hop(260),girl:()=>hop(330),coin:()=>{tone(988,.08,'sine',.2);tone(1319,.25,'sine',.2,0,.08)},
   box:()=>tone(140,.15,'triangle',.3,80),button:()=>tone(440,.25,'triangle',.2,660),fall:()=>{tone(400,.35,'sine',.1,90);grit(.6,.6,'lowpass',2800,.7,.25,250);for(let i=0;i<8;i++)tone(500+Math.random()*700,.07,'sine',.07,1400,.4+Math.random()*.4)},
   win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.35,'triangle',.2,0,i*.14))};
 const sfx=n=>{if(S.sound!==false)FX[n]()};
@@ -665,15 +669,16 @@ async function card(){const d=await api('card');$('pa').value=d.age||'';$('sage'
   $('reqs').replaceChildren(...d.requests.map(f=>row(f.name,'wants to be your friend',[['Accept',()=>post('friend',f.id),'go'],['Ignore',()=>post('unfriend',f.id)]])));
   $('flist').replaceChildren(...d.friends.map(f=>{const acts=[['Remove',b=>{if(b.textContent==='Remove')b.textContent='Confirm remove';else post('unfriend',f.id)},'quiet']];
     if(f.mutual)acts.unshift(['Message',()=>openChat(f.id),'go']);
-    const p=row(f.name,f.mutual?status(f):'waiting for them to add you',acts);if(f.online)p.classList.add('on');if(f.unread)p.querySelector('.who').append(el('b',f.unread+' new','new'));return p}));
+    const p=row(f.name,f.mutual?status(f):'waiting for them to add you',acts);if(f.mutual)p.classList.add(f.online?'on':'off');if(f.unread)p.querySelector('.who').append(el('b',f.unread+' new','new'));return p}));
   if(!d.friends.length)$('flist').replaceChildren(el('p','No friends yet. Search by name or user ID.','empty'));
   inbox()}
 let chat=null,chatSeen='';
 const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-function status(f){if(f.online)return 'Online';if(!f.seen)return 'Offline';const d=new Date(f.seen);
-  return 'Last seen '+(d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString([],{day:'numeric',month:'short'})+', ')+clock(d)}
+function status(f){if(f.online)return 'Online';if(!f.seen)return 'Offline';
+  const m=Math.max(1,Math.floor((Date.now()-new Date(f.seen))/60000));
+  return m<60?m+' min ago':m<1440?Math.floor(m/60)+' hr ago':Math.floor(m/1440)+' days ago'}
 async function loadChat(){const id=chat;if(!id)return;const d=await api('messages?friend='+id);if(chat!==id)return;
-  $('cname').replaceChildren(el('span',d.name),el('small',status(d),d.online?'on':''));
+  $('cname').replaceChildren(el('span',d.name),el('small',status(d),d.online?'on':'off'));
   const key=JSON.stringify(d.messages);if(key===chatSeen)return;chatSeen=key;
   $('clog').replaceChildren(...d.messages.map(m=>{const p=el('p','',m.mine?'mine':''),meta=el('small',clock(m.at));
     if(m.mine){const t=el('i',m.state==='sent'?'✓':'✓✓',m.state);t.title=m.state;meta.append(t)}p.append(el('span',m.text),meta);return p}));
