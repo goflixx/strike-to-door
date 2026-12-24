@@ -278,7 +278,7 @@ function firPic(v){
 }
 const fir=(x,y,v)=>`<image href="${firPic(v)}" x="${x-40}" y="${y-92}" width="80" height="108"/>`;
 const AVATAR=`<i class="av"><img id="aFace" alt=""></i><svg class="crn" viewBox="0 0 36 30"><path d="M3 27L1 5l10 9 7-12 7 12 10-9-2 22z" fill="#ffd33c" stroke="#8a5a10" stroke-width="2.500" stroke-linejoin="round"/></svg>`;
-const FACE={aStore:`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 8V7a5 5 0 0110 0v1h3l1 14H3L4 8zm2.5 0h5V7a2.500 2.500 0 00-5 0z"/></svg>Shop`,aProf:`<i class="plate wd"></i>${AVATAR}<b id="aNew" hidden></b><i class="bar"></i><i class="st">${STAR}</i>`,
+const FACE={aMsg:`💬 Message<b id="aMsgNew" hidden></b>`,aStore:`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 8V7a5 5 0 0110 0v1h3l1 14H3L4 8zm2.5 0h5V7a2.500 2.500 0 00-5 0z"/></svg>Shop`,aProf:`<i class="plate wd"></i>${AVATAR}<b id="aNew" hidden></b><i class="bar"></i><i class="st">${STAR}</i>`,
 aShop:'<i class="coin">★</i><i class="slot"></i>',aPlus:'+',
 aShare:ico('M18 2a3 3 0 11-2.400 4.800l-7 3.700v3l7 3.700a3 3 0 11-.9 1.800l-7-3.700a3 3 0 110-6.600l7-3.700A3 3 0 0118 2z'),aGear:GEAR,
 aPlay:leaves('l')+ico('M5 3l16 9-16 9z')+'Play'+leaves('r'),aSet:GEAR+'Settings',
@@ -351,7 +351,7 @@ for (let i = 0; i < 16; i++) fx += `<i class="spark" style="left:${(i * 37) % 96
 
 menu.insertAdjacentHTML('beforeend', `<div id="art"><div id="scene">${fx}<i id="sh1" class="shade" style="${pos(60, 645, 140, 36)}"></i><i id="sh2" class="shade" style="${pos(280, 655, 140, 36)}"></i><canvas id="aKids" aria-label="Drag a character to turn it, tap to jump" style="${pos(20, 270, 440, 420)}"></canvas>
 ${TITLE}<span id="aVer" class="ver wd" style="${pos(34,828,250,82)};font-size:1.45cqw">🏆 Version 1.0.7</span>
-${btn('aProf', 'My profile', 32, 28, 380, 140)}${btn('aShop', 'Dress shop', 1192, 40, 180, 62)}${btn('aPlus', 'Free coins', 1374, 40, 62, 62)}
+${btn('aProf', 'My profile', 32, 28, 380, 140)}${btn('aMsg', 'Messages', 420, 56, 150, 68)}${btn('aShop', 'Dress shop', 1192, 40, 180, 62)}${btn('aPlus', 'Free coins', 1374, 40, 62, 62)}
 ${btn('aShare', 'Share', 1462, 32, 78, 78)}${btn('aGear', 'Settings', 1560, 32, 80, 78)}${btn('aPlay', 'Play', 524, 432, 624, 170, 6)}
 ${btn('aStore', 'Shop', 524, 621, 196, 94)}${btn('aSet', 'Settings', 738, 621, 196, 94)}${btn('aAbout', 'About', 952, 621, 196, 94)}${btn('aRate', 'Rate it', 1383, 822, 254, 94)}
 ${txt('aName', 172, 55, 216, 44, 1.95, 'color:#3d1c06;text-shadow:none')}${txt('aLv', 228, 109, 118, 30, 1.3)}${txt('aCoin', 1262, 48, 108, 48, 2.1)}
@@ -440,6 +440,7 @@ $('mid').querySelector('.lead').insertAdjacentHTML('beforeend', '<button id="aHo
 const tell = text => { $('info').querySelector('p').textContent = text; $('info').showModal(); };
 const RATE_URL = ''; // put your store or feedback link here
 $('aProf').onclick = openProfile;
+$('aMsg').onclick = openMessages;
 $('aShop').onclick = $('aStore').onclick = openShop;
 // tapping the dark area around Settings or About closes it
 for (const d of [$('set'), $('info')]) d.addEventListener('click', e => {
