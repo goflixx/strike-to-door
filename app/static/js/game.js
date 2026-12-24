@@ -642,7 +642,10 @@ setInterval(()=>{if(!playing&&!document.hidden)sync()},15000);
 async function signInOut(){if(!user)return location.href='/login';await sync();await fetch('/api/logout',{method:'POST'});
   if(S.who&&!S.add)try{localStorage.removeItem('tt');localStorage.removeItem('adv')}catch{}location.reload()}
 // Chrome tab: first tap hides the address bar; Install appears when Chrome allows it
-addEventListener('pointerup',()=>{if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement)immersive()});
+addEventListener('pointerup',()=>{if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement&&!installed())immersive()});
+// opened from the home-screen icon: already full screen, and asking again makes Chrome show the site link
+function installed(){return navigator.standalone===true||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches}
+navigator.serviceWorker?.register('/sw.js').catch(()=>{});
 let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
 function install(){if(ask)ask.prompt();ask=null}
 const api=async(path,body)=>{const r=await fetch('/api/'+path,body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:'Something went wrong.');return d};
