@@ -36,6 +36,7 @@ for url, filename, media in (
     ("/sw.js", "sw.js", "text/javascript"),
     ("/logo-192.png", "images/logo-192.png", "image/png"),
     ("/logo-512.png", "images/logo-512.png", "image/png"),
+    ("/.well-known/assetlinks.json", ".well-known/assetlinks.json", "application/json"),
 ):
     app.add_api_route(
         url,
