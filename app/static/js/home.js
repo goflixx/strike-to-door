@@ -277,9 +277,8 @@ function firPic(v){
   return firPics[v]=c.toDataURL();
 }
 const fir=(x,y,v)=>`<image href="${firPic(v)}" x="${x-40}" y="${y-92}" width="80" height="108"/>`;
-const BOY=`<svg class="av" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#4aa3d8" stroke="#e9a033" stroke-width="6"/><path d="M22 92q28-30 56 0z" fill="#2f4a2a"/><circle cx="50" cy="53" r="25" fill="#f2bd91"/><path d="M23 52Q18 20 52 20q30 0 26 34-6-20-16-18-12 12-39 16z" fill="#5a3119"/><g fill="#3a1e0e"><circle cx="41" cy="55" r="3.500"/><circle cx="61" cy="55" r="3.500"/></g><path d="M42 66q9 8 18 0" stroke="#7a3020" stroke-width="3" fill="none"/><path d="M60 18l5-16 8 10 10-9 2 21z" fill="#ffd33c" stroke="#8a5a10" stroke-width="2"/></svg>`;
-const GIRL=`<svg class="av" id="aGirl" hidden viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#4aa3d8" stroke="#e9a033" stroke-width="6"/><path d="M22 92q28-30 56 0z" fill="#ee2f63"/><path d="M20 80Q10 18 50 18t30 62q-12-4-14-14H34q-2 10-14 14z" fill="#43200f"/><circle cx="50" cy="53" r="23" fill="#f2bd91"/><path d="M26 52Q24 26 50 26t24 26Q62 48 56 36 46 50 26 52z" fill="#43200f"/><g fill="#3a1e0e"><circle cx="41" cy="55" r="3.500"/><circle cx="60" cy="55" r="3.500"/></g><path d="M42 66q8 7 16 0" stroke="#c4455f" stroke-width="3.500" fill="none"/><circle cx="70" cy="30" r="6" fill="#ff4f9a"/></svg>`;
-const FACE={aProf:`<i class="plate wd"></i>${BOY.replace('<svg ','<svg id="aBoy" ')}${GIRL}<b id="aNew" hidden></b><i class="bar"></i><i class="st">${STAR}</i>`,
+const AVATAR=`<i class="av"><img id="aFace" alt=""></i><svg class="crn" viewBox="0 0 36 30"><path d="M3 27L1 5l10 9 7-12 7 12 10-9-2 22z" fill="#ffd33c" stroke="#8a5a10" stroke-width="2.500" stroke-linejoin="round"/></svg>`;
+const FACE={aProf:`<i class="plate wd"></i>${AVATAR}<b id="aNew" hidden></b><i class="bar"></i><i class="st">${STAR}</i>`,
 aShop:'<i class="coin">★</i><i class="slot"></i>',aPlus:'+',
 aShare:ico('M18 2a3 3 0 11-2.400 4.800l-7 3.700v3l7 3.700a3 3 0 11-.9 1.800l-7-3.700a3 3 0 110-6.600l7-3.700A3 3 0 0118 2z'),aGear:GEAR,
 aPlay:leaves('l')+ico('M5 3l16 9-16 9z')+'Play'+leaves('r'),aSet:GEAR+'Settings',
@@ -311,7 +310,9 @@ ${B}#aShare,${B}#aGear{border-radius:50%}
 ${B}#aPlus{border-radius:50%;background:linear-gradient(#9be33c,#3f9410);color:#fff;font-size:3.200cqw}
 ${B}#aProf{background:none;border:0;box-shadow:none}
 #aProf i{position:absolute}#aNew{position:absolute;right:0;top:0;padding:.2cqw .8cqw;border-radius:2cqw;background:#e0343f;color:#fff;border:.2cqw solid #fff;font:800 1.4cqw 'Baloo 2',sans-serif}#aProf .plate{left:16%;right:5%;top:9%;bottom:11%;border-radius:1.300cqw}
-${B} .av{position:absolute;left:0;top:4%;width:35%;height:92%}
+#aProf .av{left:0;top:2%;height:96%;aspect-ratio:1;box-sizing:border-box;border-radius:50%;overflow:hidden;border:.45cqw solid #e9a033;background:radial-gradient(circle at 50% 35%,#bfe6fa,#4aa3d8 60%,#27648f);box-shadow:0 0 0 .18cqw #6b3410,0 .5cqw .8cqw #0008}
+#aProf .av img{display:block;width:100%;height:100%}
+${B} svg.crn{position:absolute;left:25%;top:-6%;width:2.800cqw;height:2.300cqw;rotate:14deg}
 #aProf .bar{left:44%;width:43%;top:58%;height:21%;border-radius:1cqw;background:#5a2a0c}
 #aProf .st{left:37%;top:53%;color:#ffd33c;filter:drop-shadow(0 .1cqw 0 #7a4408)}
 #aShop i{position:absolute;font-style:normal}#aShop .coin{left:-.3cqw;width:3.600cqw;height:3.600cqw;line-height:3.600cqw;border-radius:50%;background:#ffc526;border:.25cqw solid #9a6208;color:#a86c00;font-size:2cqw}
@@ -547,7 +548,7 @@ $('aShare').onclick = async () => {
 };
 const fill = () => {
   const girl = S.look.g === 'girl';
-  $('aBoy').toggleAttribute('hidden', girl); $('aGirl').toggleAttribute('hidden', !girl); badge(fresh);
+  const pic = portrait(S.look, girl); if ($('aFace').src !== pic) $('aFace').src = pic; badge(fresh);
   $('aName').textContent = user || 'Guest';
   $('aLv').textContent = 'Level ' + Math.min(saved() + 1, LEVELS.length);
   $('aCoin').textContent = S.coins;
