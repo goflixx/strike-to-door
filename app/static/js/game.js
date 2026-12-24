@@ -542,13 +542,14 @@ const TUNE=[69,0,72,76,0,74,72,69, 65,69,72,0,77,0,76,72, 76,0,0,72,74,76,79,0, 
 setInterval(()=>{if(S.music===false||!ac||ac.state!=='running')return;
   if(when<ac.currentTime)when=ac.currentTime+.05;
   for(;when<ac.currentTime+.25;when+=.22,beat++){const i=beat%64,k=i%8,at=when-ac.currentTime,r=ROOTS[i>>3],n=TUNE[i];
-    if(n){tone(hz(n),.3,'square',.025,0,at);tone(hz(n),.42,'triangle',.06,0,at)}
-    tone(hz(r+(k%4===2?12:0)),.18,'triangle',.11,0,at);
-    if(k%2)tone(hz(r+24+[0,r===45?3:4,7,12][k>>1]),.16,'sine',.04,0,at);
-    if(k===0||k===4||k===5)tone(130,.16,'sine',.25,45,at);
-    if(k===2||k===6)noise(.14,.09,1500,at);
-    noise(.04,.025,7000,at)}},50);
-for(const e of['pointerdown','keydown'])addEventListener(e,()=>{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()},true);
+    if(n){tone(hz(n),.3,'square',0.045,0,at);tone(hz(n),.42,'triangle',0.108,0,at)}
+    tone(hz(r+(k%4===2?12:0)),.18,'triangle',0.198,0,at);
+    if(k%2)tone(hz(r+24+[0,r===45?3:4,7,12][k>>1]),.16,'sine',0.072,0,at);
+    if(k===0||k===4||k===5)tone(130,.16,'sine',0.450,45,at);
+    if(k===2||k===6)noise(.14,0.162,1500,at);
+    noise(.04,0.045,7000,at)}},50);
+// phones only unlock audio when a tap ends (pointerup/touchend/click), not when it starts
+for(const e of['pointerdown','pointerup','touchend','click','keydown'])addEventListener(e,()=>{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()},true);
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
 function labels(){$('mus').textContent='🎵 Music: '+(S.music===false?'Off':'On');$('fx').textContent='🔔 Sound: '+(S.sound===false?'Off':'On')}
 $('snd').onclick=()=>{$('sndbox').hidden=!$('sndbox').hidden;labels()};
@@ -664,16 +665,26 @@ async function card(){const d=await api('card');$('pa').value=d.age||'';$('sage'
   $('reqs').replaceChildren(...d.requests.map(f=>row(f.name,'wants to be your friend',[['Accept',()=>post('friend',f.id),'go'],['Ignore',()=>post('unfriend',f.id)]])));
   $('flist').replaceChildren(...d.friends.map(f=>{const acts=[['Remove',b=>{if(b.textContent==='Remove')b.textContent='Confirm remove';else post('unfriend',f.id)},'quiet']];
     if(f.mutual)acts.unshift(['Message',()=>openChat(f.id),'go']);
-    const p=row(f.name,f.mutual?'':'waiting for them to add you',acts);if(f.unread)p.querySelector('.who').append(el('b',f.unread+' new','new'));return p}));
+    const p=row(f.name,f.mutual?status(f):'waiting for them to add you',acts);if(f.online)p.classList.add('on');if(f.unread)p.querySelector('.who').append(el('b',f.unread+' new','new'));return p}));
   if(!d.friends.length)$('flist').replaceChildren(el('p','No friends yet. Search by name or user ID.','empty'));
   inbox()}
 let chat=null,chatSeen='';
-async function loadChat(){const id=chat;if(!id)return;const d=await api('messages?friend='+id);if(chat!==id)return;$('cname').textContent=d.name;
+const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+function status(f){if(f.online)return 'Online';if(!f.seen)return 'Offline';const d=new Date(f.seen);
+  return 'Last seen '+(d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString([],{day:'numeric',month:'short'})+', ')+clock(d)}
+async function loadChat(){const id=chat;if(!id)return;const d=await api('messages?friend='+id);if(chat!==id)return;
+  $('cname').replaceChildren(el('span',d.name),el('small',status(d),d.online?'on':''));
   const key=JSON.stringify(d.messages);if(key===chatSeen)return;chatSeen=key;
-  $('clog').replaceChildren(...d.messages.map(m=>{const p=el('p','',m.mine?'mine':'');p.append(el('small',m.mine?'You':d.name),el('span',m.text));return p}));
-  if(!d.messages.length)$('clog').replaceChildren(el('p','No messages yet. Say hello.','empty'));$('clog').scrollTop=$('clog').scrollHeight;inbox()}
+  $('clog').replaceChildren(...d.messages.map(m=>{const p=el('p','',m.mine?'mine':''),meta=el('small',clock(m.at));
+    if(m.mine){const t=el('i',m.state==='sent'?'✓':'✓✓',m.state);t.title=m.state;meta.append(t)}p.append(el('span',m.text),meta);return p}));
+  if(!d.messages.length)$('clog').replaceChildren(el('p','No messages yet. Say hello 👋','empty'));$('clog').scrollTop=$('clog').scrollHeight;inbox()}
 function showChat(id){chat=id;chatSeen='';$('chat').hidden=!id;$('social').hidden=!!id;$('pmsg').textContent='';$('clog').replaceChildren();$('cname').textContent=$('ctext').value=''}
 const openChat=id=>{showChat(id);loadChat().then(()=>$('chat').scrollIntoView({block:'nearest'})).catch(oops)};
+for(const e of '😀 😂 🥰 😎 😢 😡 👍 👏 🙏 ❤️ 🔥 🎉'.split(' ')){const b=el('button',e);b.type='button';b.onclick=()=>{const i=$('ctext');if((i.value+e).length<=200)i.value+=e;i.focus()};$('emo').append(b)}
+$('emob').onclick=()=>$('emo').hidden=!$('emo').hidden;
+// faster refresh while a chat is open, and an online heartbeat during play
+setInterval(()=>{if(!playing&&!document.hidden&&$('prof').open&&chat)loadChat().catch(oops)},3000);
+setInterval(()=>{if(playing&&!document.hidden)inbox()},20000);
 $('cback').onclick=()=>{showChat(null);card().catch(oops)};
 $('csend').onclick=()=>{const text=$('ctext').value.trim(),b=$('csend');if(!text||b.disabled)return;b.disabled=true;
   api('message',{id:chat,text}).then(()=>{$('ctext').value='';$('pmsg').textContent='';return loadChat()}).catch(oops).finally(()=>b.disabled=false)};
