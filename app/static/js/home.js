@@ -288,7 +288,7 @@ const grd=(id,...c)=>`<linearGradient id="${id}" x1="0" y1="115" x2="0" y2="225"
 const depth3d=word(22,'fill="#000" stroke="#000" stroke-width="20" opacity=".3"')+word(15,'fill="#2a1204" stroke="#2a1204" stroke-width="20"')+
   Array.from({length:14},(_,i)=>word(14-i,`fill="hsl(27,72%,${17+i*1.6}%)" stroke="hsl(27,72%,${17+i*1.6}%)" stroke-width="7"`)).join('')+
   word(-1.500,'fill="#fff" stroke="#4a2208" stroke-width="9"')+word(1,'fill="url(#gTwin)"');
-const TITLE=`<svg id="aTitle" overflow="visible" style="${pos(466,40,740,345)}" viewBox="0 0 740 345" font-family="'Baloo 2',sans-serif" font-weight="800" text-anchor="middle">
+const TITLE=`<svg id="aTitle" overflow="visible" style="${pos(466,145,740,345)}" viewBox="0 0 740 345" font-family="'Baloo 2',sans-serif" font-weight="800" text-anchor="middle">
 ${[[165,75],[215,55],[525,55],[580,80]].map(([x,y],i)=>fir(x,y,i)).join('')}
 <g transform="translate(100 138) rotate(24)">${sprig()}</g><g transform="translate(100 234) rotate(-22)">${sprig()}</g>
 <g transform="translate(640 138) scale(-1 1) rotate(24)">${sprig()}</g><g transform="translate(640 234) scale(-1 1) rotate(-22)">${sprig()}</g>
@@ -352,14 +352,14 @@ for (let i = 0; i < 16; i++) fx += `<i class="spark" style="left:${(i * 37) % 96
 menu.insertAdjacentHTML('beforeend', `<div id="art"><div id="scene">${fx}<i id="sh1" class="shade" style="${pos(60, 645, 140, 36)}"></i><i id="sh2" class="shade" style="${pos(280, 655, 140, 36)}"></i><canvas id="aKids" aria-label="Drag a character to turn it, tap to jump" style="${pos(20, 270, 440, 420)}"></canvas>
 ${TITLE}<span id="aVer" class="ver wd" style="${pos(34,828,250,82)};font-size:1.45cqw">🏆 Version 1.0.7</span>
 ${btn('aProf', 'My profile', 32, 28, 380, 140)}${btn('aMsg', 'Messages', 412, 52, 92, 92)}${btn('aShop', 'Dress shop', 1192, 40, 180, 62)}${btn('aPlus', 'Free coins', 1374, 40, 62, 62)}
-${btn('aShare', 'Share', 1462, 32, 78, 78)}${btn('aGear', 'Settings', 1560, 32, 80, 78)}${btn('aPlay', 'Play', 524, 432, 624, 170, 6)}
-${btn('aStore', 'Shop', 524, 621, 196, 94)}${btn('aSet', 'Settings', 738, 621, 196, 94)}${btn('aAbout', 'About', 952, 621, 196, 94)}${btn('aRate', 'Rate it', 1383, 822, 254, 94)}
+${btn('aShare', 'Share', 1462, 32, 78, 78)}${btn('aGear', 'Settings', 1560, 32, 80, 78)}${btn('aPlay', 'Play', 524, 537, 624, 170, 6)}
+${btn('aStore', 'Shop', 524, 726, 196, 94)}${btn('aSet', 'Settings', 738, 726, 196, 94)}${btn('aAbout', 'About', 952, 726, 196, 94)}${btn('aRate', 'Rate it', 1383, 822, 254, 94)}
 ${txt('aName', 172, 55, 216, 44, 1.95, 'color:#3d1c06;text-shadow:none')}${txt('aLv', 228, 109, 118, 30, 1.3)}${txt('aCoin', 1262, 48, 108, 48, 2.1)}
 </div></div>`);
 const sky=document.createElement('canvas'),flow=document.createElement('canvas');sky.id='sky';flow.id='flow';$('art').prepend(sky,flow);
 let view2={};
 // upright phone: [parts, centre x, centre y, width in the wide layout] then screen x, y, width
-const GROUPS=[['aProf aName aLv aMsg',268,98,472,.29,.065,.54],['aShop aPlus aCoin',1314,71,244,.77,.04,.4],['aShare aGear',1551,71,178,.83,.115,.26],['aTitle',836,212,740,.5,.235,.96],['aKids sh1 sh2',240,480,440,.4,.53,.64],['aPlay',836,517,624,.5,.705,.72],['aStore aSet aAbout',836,668,624,.5,.795,.82],['aVer',159,869,250,.26,.92,.4],['aRate',1510,869,254,.74,.92,.4]];
+const GROUPS=[['aProf aName aLv aMsg',268,98,472,.29,.065,.54],['aShop aPlus aCoin',1314,71,244,.77,.04,.4],['aShare aGear',1551,71,178,.83,.115,.26],['aTitle',836,317,740,.5,.235,.96],['aKids sh1 sh2',240,480,440,.4,.53,.64],['aPlay',836,622,624,.5,.705,.72],['aStore aSet aAbout',836,773,624,.5,.795,.82],['aVer',159,869,250,.26,.92,.4],['aRate',1510,869,254,.74,.92,.4]];
 function repaint(){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight,tall=h>w,f=Math.min(1,h/w/2.1),wide=Math.min(w/W,h/H),k=tall?w/900:wide;
   const ox=tall?0:(w-W*k)/2,oy=tall?h*.5+w*.262*f+h*.03-668*k:(h-H*k)/2,q=tall?-731:0;
   sky.width=flow.width=w*d;sky.height=flow.height=h*d;paintHome(sky,k*d,ox*d,oy*d,q);view2={k:k*d,ox:ox*d,oy:oy*d,q};
