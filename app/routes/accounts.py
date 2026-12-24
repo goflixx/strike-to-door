@@ -9,6 +9,7 @@ from bson import ObjectId
 from fastapi import APIRouter, HTTPException, Request, Response
 from pymongo import MongoClient
 from pymongo.errors import DuplicateKeyError, PyMongoError
+from .wordfilter import clean
 
 URI = os.getenv("MONGODB_URI")
 router = APIRouter(prefix="/api")
@@ -236,7 +237,20 @@ def card(request: Request):
 def inbox(request: Request):
     u = current(request)
     unread = db().messages.count_documents({"to": u["_id"], "read": False})
-    return {"new": unread + len(requests_for(u))}
+    return {"new": unread, "requests": len(requests_for(u))}
+
+
+@router.get("/chats")
+def chats(request: Request):
+    u, out = current(request), []
+    for f in db().users.find({"_id": {"$in": u.get("friends", [])}, "friends": u["_id"]}):
+        m = db().messages.find_one({"$or": [{"from": u["_id"], "to": f["_id"]},
+                                            {"from": f["_id"], "to": u["_id"]}]}, sort=[("at", -1)])
+        out.append({"id": str(f["_id"]), "name": f["name"], **presence(f),
+                    "text": clean(m["text"]) if m else "", "mine": bool(m) and m["from"] == u["_id"],
+                    "at": utc(m["at"]).isoformat() if m else "",
+                    "unread": db().messages.count_documents({"to": u["_id"], "from": f["_id"], "read": False})})
+    return sorted(out, key=lambda c: c["at"], reverse=True)
 
 
 @router.get("/messages")
@@ -246,7 +260,7 @@ def messages(request: Request, friend: str = ""):
     found = db().messages.find({"$or": [{"from": u["_id"], "to": f["_id"]},
                                         {"from": f["_id"], "to": u["_id"]}]}).sort("at", -1).limit(50)
     seen = utc(f.get("seen"))
-    rows = [{"mine": m["from"] == u["_id"], "text": m["text"], "at": utc(m["at"]).isoformat(),
+    rows = [{"mine": m["from"] == u["_id"], "text": clean(m["text"]), "at": utc(m["at"]).isoformat(),
              "state": "seen" if m["read"] else "delivered" if seen and seen >= utc(m["at"]) else "sent"}
             for m in found]
     db().messages.update_many({"to": u["_id"], "from": f["_id"], "read": False}, {"$set": {"read": True}})
@@ -263,7 +277,7 @@ def send_message(body: dict, request: Request):
     now = datetime.now(timezone.utc)
     if db().messages.count_documents({"from": u["_id"], "at": {"$gt": now - timedelta(minutes=1)}}) >= 30:
         raise HTTPException(429, "Too many messages. Wait a minute.")
-    db().messages.insert_one({"from": u["_id"], "to": f["_id"], "text": text, "at": now, "read": False})
+    db().messages.insert_one({"from": u["_id"], "to": f["_id"], "text": clean(text), "at": now, "read": False})
     return {}
 
 
