@@ -677,7 +677,7 @@ function badge(n){fresh=n;for(const [id,v,t] of [['aNew',n.requests,' new'],['aM
 const inbox=()=>user&&api('inbox').then(badge).catch(()=>{});
 async function card(){const d=await api('card');$('pa').value=d.age||'';$('sage').textContent=d.age||'–';
   $('reqbox').hidden=!d.requests.length;
-  $('reqs').replaceChildren(...d.requests.map(f=>row(f.name,'wants to be your friend',[['Accept',()=>post('friend',f.id),'go'],['Ignore',()=>post('unfriend',f.id)]])));
+  $('reqs').replaceChildren(...d.requests.map(f=>row(f.name,'wants to be your friend',[['Accept',()=>post('friend',f.id),'go'],['Decline',()=>post('unfriend',f.id)]])));
   $('flist').replaceChildren(...d.friends.map(f=>{const acts=[['Remove',b=>{if(b.textContent==='Remove')b.textContent='Confirm remove';else post('unfriend',f.id)},'quiet']];
     const p=row(f.name,f.mutual?status(f):'waiting for them to add you',acts);if(f.mutual)p.classList.add(f.online?'on':'off');return p}));
   if(!d.friends.length)$('flist').replaceChildren(el('p','No friends yet. Search by name or user ID.','empty'));
