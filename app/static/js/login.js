@@ -27,8 +27,8 @@ const bg=document.getElementById('bg');
     // forgot password: email, then code, then new password
     let step='mail',sent=0,tick;
     async function post(url,body){$('r-msg').textContent='Please wait…';
-      try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();
-        $('r-msg').textContent=r.ok?d.msg:d.detail;return r.ok}catch{$('r-msg').textContent='Network problem. Try again.';return false}}
+      try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));
+        $('r-msg').textContent=(r.ok?d.msg:d.detail)||`Server error ${r.status}. Try again.`;return r.ok}catch{$('r-msg').textContent='Network problem. Try again.';return false}}
     const show=name=>{step=name;for(const n of['mail','code','pass'])$('step-'+n).hidden=n!==name};
     const code=()=>$('r-code').value.replace(/\D/g,'');
     // counts down the 5 minutes; resend opens again after 30 seconds
