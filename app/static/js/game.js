@@ -373,7 +373,9 @@ function act(){
     Object.assign(c,y===undefined?c.home:{x,y:q?y+.2:y},{by:-1});if(Math.abs(P.x-c.x)<.65&&Math.abs(P.y-c.y)<.5)P.x=c.x-P.face*.66}
   else{i=crates.findIndex(c=>c.by<0&&Math.abs(c.x-P.x)<1.3&&Math.abs(c.y-P.y)<1.2);if(i<0)return;crates[i].by=me}
   const c=crates[i];sfx('box');send({t:'box',level,i,x:c.x,y:c.y,by:c.by})}
-async function immersive(){try{await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}catch{}}
+// the installed app is already full screen; asking again makes Chrome show the site address
+const inApp=()=>matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches;
+async function immersive(){try{if(!inApp()&&!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}catch{}}
 for(const id of['create','join','solo'])$(id).addEventListener('click',immersive);
 function jump(){if(playing)P.buf=.18}
 addEventListener('blur',()=>{keys.l=keys.r=0});
