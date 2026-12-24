@@ -1,8 +1,10 @@
-/* Play button */
-body #art #aPlay{background:linear-gradient(110deg,#0000 40%,#fff9 50%,#0000 60%) 0 0/250% 100%,linear-gradient(#ffe36b,#ff9f1c 55%,#f4621f);border:.45cqw solid #fff3c4;border-radius:5cqw;color:#fff;text-shadow:0 .35cqw 0 #9c3506;box-shadow:0 .9cqw 0 #9c3506,0 1.6cqw 2.4cqw #0007,inset 0 .5cqw 0 #fff8;animation:shine 3s linear infinite,glow 1.6s ease-in-out infinite alternate}
-body #art #aPlay:active{translate:0 .6cqw;box-shadow:0 .3cqw 0 #9c3506,inset 0 .5cqw 0 #fff8}
-@keyframes shine{from{background-position:150% 0,0 0}to{background-position:-100% 0,0 0}}
-@keyframes glow{to{filter:brightness(1.12) drop-shadow(0 0 1.4cqw #ffd54a)}}
+/* Play button: a glossy bubble that bobs, no glow */
+body #art #aPlay{background:linear-gradient(#ffb13d,#ff7a1a) !important;border:.55cqw solid #fff !important;border-radius:99px !important;color:#fff !important;text-shadow:0 .3cqw 0 #b84a08 !important;box-shadow:0 .9cqw 0 #b84a08,inset 0 -.9cqw 0 #0000001f !important;animation:bob 2s ease-in-out infinite;transition:translate .15s !important}
+body #art #aPlay::before{content:'';position:absolute;left:7%;right:35%;top:9%;height:24%;border-radius:99px;background:#fff8;pointer-events:none}
+body #art #aPlay::after{content:'';position:absolute;right:8%;top:13%;width:1.6cqw;height:1.6cqw;border-radius:50%;background:#fffc;pointer-events:none}
+body #art #aPlay:active{translate:0 .7cqw !important;box-shadow:0 .2cqw 0 #b84a08,inset 0 -.5cqw 0 #0000001f !important}
+@keyframes bob{50%{scale:1.045 .965}}
+@media(prefers-reduced-motion:reduce){body #art #aPlay{animation:none}}
 /* Settings */
 #set{width:min(360px,90vw);padding:18px;border:1px solid #ffffff24;border-radius:24px;background:linear-gradient(#183544,#0d1e27);box-shadow:0 24px 60px #000a;font-size:24px}
 #set button{display:flex;align-items:center;gap:12px;margin:8px 0;padding:12px 16px;text-align:left;border:1px solid #ffffff1f;border-radius:14px;background:#ffffff12;color:#fff;box-shadow:none;font-size:16px}
@@ -11,8 +13,8 @@ body #art #aPlay:active{translate:0 .6cqw;box-shadow:0 .3cqw 0 #9c3506,inset 0 .
 #set #sDel{color:#ff9b9b}#set #sPads[hidden],#set button[hidden]{display:none}
 #set form button{justify-content:center;background:#ffc861;color:#3d1c06}
 /* Friends and chat */
-.who::before{content:'';display:none}#flist p.on .who small,#cname small.on{color:#4ade80}
-#flist p.on .who::before{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:#22c55e}
+.who::before{content:'';display:none}#flist p.on .who small,#cname small.on{color:#4ade80}#flist p.off .who small,#cname small.off{color:#ff6b6b}
+#flist p:is(.on,.off) .who::before{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:#22c55e}#flist p.off .who::before{background:#ef4444}
 #flist p,#found p,#reqs p{border:1px solid #ffffff1f;border-radius:16px}
 #cname small{display:block;font-size:11px;font-weight:400;color:#9fb6c0}
 #clog{height:300px;gap:8px;border:1px solid #ffffff1f;border-radius:18px;background:radial-gradient(#ffffff0d 1px,#0000 1.5px) 0 0/18px 18px,#0a151c}
