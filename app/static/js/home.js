@@ -99,10 +99,10 @@ for(const x of [1454,1564]){puff(x,378,30,34,'#ffa63c99');line(x,385,x,404,'#3a2
 // ivy climbing the towers
 for(const [x,y,n] of [[1394,424,130],[1626,424,100],[1444,426,45]])for(let i=0;i<n;i++){const t=R()**1.5;g.fillStyle=['#2f5a22','#4f7d2c','#7a9a38'][i%3];g.beginPath();g.ellipse(x+R(-13,13)*(1-t*.5),y-t*n*.9,4.500,2.8,R(0,3.14),0,7);g.fill()}}
 // river: springs from the rocks on the hill, winds past the gate as a moat, then falls
-{const way=[[1322,322],[1342,348],[1312,376],[1346,402],[1370,432],[1420,452],[1490,450],[1540,451],[1564,464]];
+{const way=[[1322,322],[1342,348],[1312,376],[1346,402],[1370,432],[1420,452],[1490,450],[1537,451],[1559,458],[1566,478]];
 const pts=[];for(let i=0;i<way.length-1;i++){const [a,b,c,d]=[way[Math.max(0,i-1)],way[i],way[i+1],way[Math.min(way.length-1,i+2)]];
 for(let t=0;t<1;t+=1/14)pts.push([0,1].map(k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t)))}
-const wide=i=>5+25*Math.pow(i/pts.length,1.3),flowing=(extra,col,dy=0)=>{g.lineCap='round';g.strokeStyle=col;for(let i=1;i<pts.length;i++){g.lineWidth=wide(i)+extra;g.beginPath();g.moveTo(pts[i-1][0],pts[i-1][1]+dy);g.lineTo(pts[i][0],pts[i][1]+dy);g.stroke()}g.lineCap='butt'};
+const wide=i=>5+25*Math.pow(i/pts.length,1.3),flowing=(extra,col,dy=0)=>{g.lineCap='round';g.strokeStyle=col;for(let i=1;i<pts.length-(extra>0?17:0);i++){g.lineWidth=wide(i)+extra;g.beginPath();g.moveTo(pts[i-1][0],pts[i-1][1]+dy);g.lineTo(pts[i][0],pts[i][1]+dy);g.stroke()}g.lineCap='butt'};
 flowing(11,'#4a3c2e',2);flowing(5,'#b7a68a');flowing(0,'#2f7ea6');flowing(-6,'#63b4d0');
 for(let i=0;i<150;i++){const j=R(2,pts.length-3)|0,[x,y]=pts[j],o=R(-.35,.35)*wide(j),[a,b]=pts[j+2];line(x,y+o,a,b+o,'#e8fbffaa',R(.7,1.8))}
 for(let i=4;i<pts.length-12;i+=5){const [x,y]=pts[i];for(const d of [-1,1])puff(x+d*(wide(i)/2+5),y+R(-2,4),R(4,8),R(3,5),i%2?'#8b8478ff':'#a89c88ff')}
@@ -124,9 +124,13 @@ bush(1606,452,20);bush(1262,470,14)}
 // waterfall: from a rocky lip into a pool that is part of the river
 {const flat=(x,y,a,b,c)=>puff(x,y,a,b,c);
 for(let i=0;i<90;i++)flat(R(1440,1672),R(704,742),R(30,70),R(8,15),i%3?'#3f7288cc':'#5d93a6aa');
-const fall=[[1548,461],[1582,461],[1592,520],[1602,716],[1524,716],[1536,520]];shape(fall,grad(461,716,'#8fd0e4','#cfeaf4','#e4f5fc'));
-clip(fall,()=>{for(let i=0;i<190;i++){const x=R(1522,1604),y=R(440,700),l=R(22,100),f=v=>x+(x-1563)*(v-462)/420;line(f(y),y,f(y+l),y+l,['#ffffffcc','#5aa6c466','#ffffff70'][i%3],R(1,4.500))}});
-for(const [x,y,a,b] of [[1537,466,15,11],[1592,468,17,12]]){const q=Array.from({length:10},(_,i)=>[x+a*Math.cos(i*.628)*R(.8,1.15),y+b*Math.sin(i*.628)*R(.8,1.15)]);shape(q,grad(y-b,y+b,'#a89a86','#3a332c'),1);puff(x,y-b*.7,a*.8,5,'#6f8a34ee')}
+const fall=[[1551,474],[1555,469],[1566,466],[1577,469],[1581,474],[1585,520],[1602,716],[1524,716],[1545,520]];shape(fall,grad(466,716,'#63b4d0','#8fd0e4','#cfeaf4','#e4f5fc'));
+clip(fall,()=>{for(let i=0;i<190;i++){const x=R(1522,1604),y=R(468,700),l=R(22,100),f=v=>x+(x-1566)*(v-474)/420;line(f(y),Math.max(470,y),f(y+l),y+l,['#ffffffcc','#5aa6c466','#ffffff70'][i%3],R(1,4.500))}});
+for(const [x,y,a,b] of [[1539,479,13,11],[1594,478,15,12]]){const q=Array.from({length:10},(_,i)=>[x+a*Math.cos(i*.628)*R(.8,1.15),y+b*Math.sin(i*.628)*R(.8,1.15)]);shape(q,grad(y-b,y+b,'#a89a86','#3a332c'),1);puff(x,y-b*.7,a*.8,5,'#6f8a34ee')}
+// the river's blue carries over the edge and fades into white water
+clip(fall,()=>{g.fillStyle=grad(472,560,'#63b4d0f0','#63b4d099','#63b4d000');g.fillRect(1520,462,90,100);
+for(let i=0;i<26;i++){const x=R(1553,1579),y=R(470,520);line(x,y,x+(x-1566)*.06,y+R(12,36),'#e8fbffaa',R(.8,2))}});
+for(const [dy,c,w] of [[0,'#e8fbffcc',1.6],[6,'#ffffffaa',2.2],[13,'#ffffff66',3]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(1553,472+dy);g.quadraticCurveTo(1566,465+dy,1579,472+dy);g.stroke()}
 // reflection broken by ripples
 for(let i=0;i<150;i++){const p=R(),y=720+p*95,x=1563+R(-1,1)*(30+55*p),w=R(8,30);line(x-w/2,y,x+w/2,y,`rgba(226,246,255,${.6*(1-p)})`,R(1,3))}
 // churned water: wide flat foam on the surface, a little spray above it
@@ -396,7 +400,7 @@ function stream(ms){requestAnimationFrame(stream);if(!flow.getClientRects().leng
   c2.setTransform(1,0,0,1,0,0);c2.clearRect(0,0,flow.width,flow.height);c2.setTransform(k,0,0,k,ox+q*k,oy);c2.lineCap='round';
   const seg=(x,y,a,b,w,al)=>{c2.strokeStyle=`rgba(232,246,255,${al})`;c2.lineWidth=w;c2.beginPath();c2.moveTo(x,y);c2.lineTo(a,b);c2.stroke()};
   const dot=(x,y,r,col)=>{c2.fillStyle=col;c2.beginPath();c2.arc(x,y,r,0,7);c2.fill()};
-  for(const [a,b,c] of drops){const p=(b+t*(.6+c*.3))%1,y=462+250*p*p,l=(14+62*p)*(.5+c),x=1563+(a-.5)*60*(1+(y-462)/250);seg(x-(a-.5)*l*.12,Math.max(462,y-l),x,y,1+c*3.5,.22+.5*c)}
+  for(const [a,b,c] of drops){const p=(b+t*(.6+c*.3))%1,y=476+236*p*p,l=(14+62*p)*(.5+c),x=1566+(a-.5)*26*(1+(y-476)/160);seg(x-(a-.5)*l*.08,Math.max(476,y-l),x,y,.8+c*(1+2.5*p),(.22+.5*c)*Math.min(1,.12+p*1.6))}
   for(let i=0;i<4;i++){const p=(t*.35+i/4)%1;c2.strokeStyle=`rgba(225,242,255,${.5*(1-p)})`;c2.lineWidth=2.5;c2.beginPath();c2.ellipse(1563,718,45+150*p,7+22*p,0,0,7);c2.stroke()}
   for(const [a,b,c] of drops.slice(0,100)){const p=(c+t*.9)%1;dot(1563+(a-.5)*(90+90*p),714-Math.sin(p*3.14)*38*b,3+10*p*b,`rgba(244,250,255,${.55*(1-p)})`)}
   const wet=(x,y)=>x+q>(q?Math.min(650,575+(y-730)*.31):y<850?640+(y-740)*1.1:760+(y-850)*1.5)+20&&x>(y<770?1360-(y-700)*4:1080-(y-770)*1.17);
@@ -422,7 +426,7 @@ function stream(ms){requestAnimationFrame(stream);if(!flow.getClientRects().leng
       c2.restore()};
     if(y>fy-60*z)swim(.22,true);
     swim(1,false)}
-  const way=[[1322,322],[1342,348],[1312,376],[1346,402],[1370,432],[1420,452],[1490,450],[1540,451],[1564,464]];
+  const way=[[1322,322],[1342,348],[1312,376],[1346,402],[1370,432],[1420,452],[1490,450],[1537,451],[1559,458],[1566,478]];
   for(let i=0;i<26;i++){const u=(t*.6+i*.31)%(way.length-1),j=u|0,f=u-j,[ax,ay]=way[j],[bx,by]=way[j+1],o=((i*7)%5-2)*(1+j*.5),x=ax+(bx-ax)*f,y=ay+(by-ay)*f+o;
     if(!(x>1468&&x<1550&&j>4))seg(x,y,x+(bx-ax)*.1,y+(by-ay)*.1,1.6,.75)}
   for(const x of [1454,1564])dot(x,375,9+2*Math.sin(t*13+x)+Math.sin(t*29),'rgba(255,170,60,.35)');
