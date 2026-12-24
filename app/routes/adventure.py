@@ -27,19 +27,28 @@ async def adv(ws: WebSocket):
                 rooms.pop(c)
         code, me = str(first.get("code") or "").upper(), first.get("me")
         public = bool(first.get("public"))
+        sid, back = ws.cookies.get("sid"), me in (0, 1)   # "back" = reconnecting
         if public and not code:   # join someone who is already waiting
             code = next((c for c, r in rooms.items() if r["public"] and not r["started"]
                          and r["seats"][0] and not r["seats"][1]), "")
             me = 1 if code else None
         if not code:
             code, me = secrets.token_hex(2).upper(), 0
-            rooms[code] = {"seats": [None, None], "started": False, "public": public, "idle": time.time()}
+            rooms[code] = {"seats": [None, None], "started": False, "public": public,
+                           "who": [None, None], "idle": time.time()}
         elif code in rooms and me not in (0, 1):
             me = 1 if not rooms[code]["started"] and not rooms[code]["public"] and not rooms[code]["seats"][1] else None
-        if code not in rooms or me not in (0, 1) or rooms[code]["seats"][me]:
+        old = rooms[code]["seats"][me] if code in rooms and me in (0, 1) else None
+        # a returning player takes their seat back from their own dead connection
+        if code not in rooms or me not in (0, 1) or (old and not (back and rooms[code]["who"][me] == sid)):
             return await send(ws, {"t": "error", "msg": "Room not found or full."})
         room = rooms[code]
-        room["seats"][me] = ws
+        room["seats"][me], room["who"][me] = ws, sid
+        if old:
+            try:
+                await asyncio.wait_for(old.close(), 2)
+            except Exception:
+                pass
         await send(ws, {"t": "joined", "code": code, "me": me})
         if all(room["seats"]):
             kind = "back" if room["started"] else "start"
@@ -48,6 +57,8 @@ async def adv(ws: WebSocket):
                 await send(p, {"t": kind})
         while True:
             m = await ws.receive_json()
+            if room["seats"][me] is not ws:   # replaced by a newer connection
+                break
             other = room["seats"][1 - me]
             if m.get("t") == "exit":
                 rooms.pop(code, None)
