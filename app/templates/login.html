@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1430">
+  <link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1d1250">
+<title>Sign in · TwinTrek</title>
+  <link rel="icon" href="/logo-192.png">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Outfit:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/login.css">
+</head>
+<body>
+  <div id="bg" aria-hidden="true"></div>
+  <main class="wrap">
+    <header class="brand" aria-label="TwinTrek">
+      <img src="/logo-192.png" alt="" width="56" height="56" style="border-radius:14px">
+      <h1 class="brand-name">TwinTrek</h1>
+    </header>
+    <section class="panel" aria-labelledby="login-title">
+      <h2 id="login-title">Welcome back</h2>
+      <p class="sub">Sign in to continue your adventure.</p>
+      <form id="login-form">
+        <div class="field">
+          <label for="email">Email or player name</label>
+          <input id="email" name="email" type="text" autocomplete="username" placeholder="Enter your email or name" required>
+        </div>
+        <div class="field" id="mail-field" hidden>
+          <label for="mail">Email</label>
+          <input id="mail" type="email" autocomplete="email" placeholder="you@example.com">
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="password-wrap">
+            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+            <button class="toggle" type="button" id="toggle-password" aria-label="Show password">Show</button>
+          </div>
+        </div>
+        <div class="options">
+          <label class="remember"><input type="checkbox" name="remember" checked> Remember me</label>
+          <a href="#" id="forgot">Forgot password?</a>
+        </div>
+        <button class="submit" type="submit">Enter the game</button>
+        <p class="message" id="message" role="status" aria-live="polite"></p>
+      </form>
+      <form id="reset-form" hidden>
+        <div class="field"><label for="r-mail">Your account email</label><input id="r-mail" type="email" autocomplete="email" required></div>
+        <div class="field"><button class="submit" type="button" id="send-code">Send code</button></div>
+        <div class="field"><label for="r-code">6-digit code</label><input id="r-code" inputmode="numeric" maxlength="6" required></div>
+        <div class="field"><label for="r-pass">New password</label><input id="r-pass" type="password" minlength="8" autocomplete="new-password" required></div>
+        <button class="submit">Change password</button>
+        <p class="message" id="r-msg" role="status"></p>
+        <p class="signup"><a href="/login">Back to sign in</a></p>
+      </form>
+      <div class="divider">NEW TO THE ADVENTURE?</div>
+      <p class="signup"><span id="ask">No account?</span> <a href="#" id="signup-link">Create account</a></p>
+    </section>
+    <a class="back" href="#" id="guest">Play as guest (solo)</a>
+  </main>
+  <script src="/static/js/login.js"></script>
+</body>
+</html>

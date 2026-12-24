@@ -20,7 +20,10 @@ def db():
         d = MongoClient(URI, serverSelectionTimeoutMS=5000).get_default_database("strike")
         d.users.create_index("name_key", unique=True)
         d.users.create_index("email", unique=True)
+        d.users.create_index("tag", unique=True, sparse=True)
         d.sessions.create_index("expires", expireAfterSeconds=0)
+        d.messages.create_index([("to", 1), ("read", 1)])
+        d.messages.create_index("at", expireAfterSeconds=30 * 86400)   # kept for 30 days
         _db = d
     return _db
 
@@ -51,6 +54,21 @@ def sign_in(request, response, name, remember):
     response.set_cookie("sid", sid, max_age=days * 86400 if remember else None,
                         httponly=True, samesite="lax", secure=https)
     return {"name": name}
+
+
+TAG_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"   # no look-alikes such as O/0 or I/1
+
+
+def tag_of(u):
+    """Short user ID shown to players. Made the first time it is needed."""
+    while not u.get("tag"):
+        try:
+            db().users.update_one({"_id": u["_id"], "tag": {"$exists": False}},
+                                  {"$set": {"tag": "".join(secrets.choice(TAG_CHARS) for _ in range(6))}})
+        except DuplicateKeyError:
+            continue
+        u = db().users.find_one({"_id": u["_id"]})
+    return u["tag"]
 
 
 def limit(key):
@@ -100,7 +118,7 @@ def me(request: Request, who: str = ""):
     name = user_name(request.cookies.get("sid"))
     u = name and db().users.find_one({"name": name})
     gone = bool(URI and ObjectId.is_valid(who) and not db().users.find_one({"_id": ObjectId(who)}))
-    return {"accounts": bool(URI), "name": name, "id": str(u["_id"]) if u else None, "gone": gone, "look": u.get("look") if u else None}
+    return {"accounts": bool(URI), "name": name, "id": str(u["_id"]) if u else None, "tag": tag_of(u) if u else None, "gone": gone, "look": u.get("look") if u else None}
 
 
 @router.post("/profile")
@@ -154,6 +172,7 @@ def delete_account(body: dict, request: Request, response: Response):
         raise HTTPException(403, "Wrong password.")
     db().sessions.delete_many({"name": name})
     db().users.update_many({}, {"$pull": {"friends": u["_id"]}})
+    db().messages.delete_many({"$or": [{"from": u["_id"]}, {"to": u["_id"]}]})
     db().users.delete_one({"_id": u["_id"]})   # email, password, progress and outfits
     for key in (name.lower(), u["email"], "delete:" + name, "forgot:" + u["email"], "reset:" + u["email"]):
         tries.pop(key, None)
@@ -169,14 +188,77 @@ def current(request):
     return u
 
 
-def public(users):   # only name and ID are ever shown to other players
+def public(users):   # other players only ever see a name (the id is for buttons, never shown)
     return [{"id": str(f["_id"]), "name": f["name"]} for f in users]
+
+
+def friend_of(u, other_id):
+    """The other player, only when both have added each other."""
+    if not ObjectId.is_valid(other_id):
+        raise HTTPException(404, "Player not found.")
+    f = db().users.find_one({"_id": ObjectId(other_id)})
+    if not f or f["_id"] not in u.get("friends", []) or u["_id"] not in f.get("friends", []):
+        raise HTTPException(403, "You can message only after you both add each other.")
+    return f
+
+
+def requests_for(u):   # players who added me, whom I have not added
+    return list(db().users.find({"friends": u["_id"], "_id": {"$nin": u.get("friends", [])}}))
 
 
 @router.get("/card")
 def card(request: Request):
     u = current(request)
-    return {"age": u.get("age"), "friends": public(db().users.find({"_id": {"$in": u.get("friends", [])}}))}
+    friends = []
+    for f in db().users.find({"_id": {"$in": u.get("friends", [])}}):
+        mutual = u["_id"] in f.get("friends", [])
+        unread = db().messages.count_documents({"to": u["_id"], "from": f["_id"], "read": False})
+        friends.append({"id": str(f["_id"]), "name": f["name"], "mutual": mutual, "unread": unread})
+    return {"age": u.get("age"), "friends": friends, "requests": public(requests_for(u))}
+
+
+@router.get("/inbox")
+def inbox(request: Request):
+    u = current(request)
+    unread = db().messages.count_documents({"to": u["_id"], "read": False})
+    return {"new": unread + len(requests_for(u))}
+
+
+@router.get("/messages")
+def messages(request: Request, friend: str = ""):
+    u = current(request)
+    f = friend_of(u, friend)
+    found = db().messages.find({"$or": [{"from": u["_id"], "to": f["_id"]},
+                                        {"from": f["_id"], "to": u["_id"]}]}).sort("at", -1).limit(50)
+    rows = [{"mine": m["from"] == u["_id"], "text": m["text"]} for m in found]
+    db().messages.update_many({"to": u["_id"], "from": f["_id"], "read": False}, {"$set": {"read": True}})
+    return {"name": f["name"], "messages": rows[::-1]}
+
+
+@router.post("/message")
+def send_message(body: dict, request: Request):
+    u = current(request)
+    f = friend_of(u, str(body.get("id") or ""))
+    text = str(body.get("text") or "").strip()
+    if not 1 <= len(text) <= 200:
+        raise HTTPException(400, "Write 1 to 200 characters.")
+    now = datetime.now(timezone.utc)
+    if db().messages.count_documents({"from": u["_id"], "at": {"$gt": now - timedelta(minutes=1)}}) >= 10:
+        raise HTTPException(429, "Too many messages. Wait a minute.")
+    db().messages.insert_one({"from": u["_id"], "to": f["_id"], "text": text, "at": now, "read": False})
+    return {}
+
+
+@router.post("/unfriend")
+def remove_friend(body: dict, request: Request):
+    u, other = current(request), str(body.get("id") or "")
+    if not ObjectId.is_valid(other):
+        raise HTTPException(404, "Player not found.")
+    o = ObjectId(other)
+    db().users.update_one({"_id": u["_id"]}, {"$pull": {"friends": o}})
+    db().users.update_one({"_id": o}, {"$pull": {"friends": u["_id"]}})
+    db().messages.delete_many({"$or": [{"from": u["_id"], "to": o}, {"from": o, "to": u["_id"]}]})
+    return {}
 
 
 @router.post("/card")
@@ -201,7 +283,7 @@ def search(request: Request, q: str = ""):
     u, q = current(request), q.strip()[:24]
     if len(q) < 3:
         raise HTTPException(400, "Type at least 3 characters.")
-    match = {"_id": ObjectId(q)} if ObjectId.is_valid(q) else {"name_key": {"$regex": "^" + re.escape(q.lower())}}
+    match = {"$or": [{"tag": q.upper()}, {"name_key": {"$regex": "^" + re.escape(q.lower())}}]}
     return public(f for f in db().users.find(match).limit(6) if f["_id"] != u["_id"])
 
 
