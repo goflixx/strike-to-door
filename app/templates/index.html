@@ -22,9 +22,13 @@
 <dialog id="prof"><button id="px" aria-label="Close">✕</button>
 <aside><div class="ring"><div><img id="pface" alt="Your character"></div></div><h3 id="pname"></h3><p id="pid"></p>
 <div class="tiles"><p><b id="sage">–</b>Age</p><p><b id="smaps">0</b>Maps cleared</p><p><b id="scoin">0</b>Coins</p><p><b id="sfit">0</b>Outfits</p></div></aside>
-<section><h4>My profile</h4><div class="two"><label>Gender<select id="pg"><option value="boy">Boy</option><option value="girl">Girl</option></select></label></div>
+<section><h4>My profile</h4><span class="lbl">Gender</span><div id="pg" role="group" aria-label="Gender"><button type="button" data-g="boy">Boy</button><button type="button" data-g="girl">Girl</button></div>
 <div id="acc"><div class="two"><label>Username<input id="pn" maxlength="12"></label><label>Age<input id="pa" type="number" min="5" max="120"></label></div><button id="psave">Save changes</button>
-<h4>Find a friend</h4><div class="find"><input id="pq" placeholder="Name or user ID"><button id="pfind">Search</button></div><div id="found"></div><h4>My friends</h4><div id="flist"></div></div>
+<div id="social"><h4>Find a friend</h4><div class="find"><input id="pq" placeholder="Name or user ID"><button id="pfind">Search</button></div><div id="found"></div>
+<div id="reqbox" hidden><h4>Friend requests</h4><div id="reqs"></div></div>
+<h4>My friends</h4><div id="flist"></div></div>
+<div id="chat" hidden><div class="head"><button id="cback" type="button">Back</button><h4 id="cname"></h4></div><div id="clog" aria-live="polite"></div>
+<div class="find"><input id="ctext" maxlength="200" placeholder="Write a message"><button id="csend">Send</button></div></div></div>
 <h4>Purchased items</h4><p id="pown"></p><p id="pmsg" role="alert"></p></section></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="/static/js/characters/female.js"></script>
