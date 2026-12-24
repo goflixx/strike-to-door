@@ -278,7 +278,7 @@ function firPic(v){
 }
 const fir=(x,y,v)=>`<image href="${firPic(v)}" x="${x-40}" y="${y-92}" width="80" height="108"/>`;
 const AVATAR=`<i class="av"><img id="aFace" alt=""></i><svg class="crn" viewBox="0 0 36 30"><path d="M3 27L1 5l10 9 7-12 7 12 10-9-2 22z" fill="#ffd33c" stroke="#8a5a10" stroke-width="2.500" stroke-linejoin="round"/></svg>`;
-const FACE={aProf:`<i class="plate wd"></i>${AVATAR}<b id="aNew" hidden></b><i class="bar"></i><i class="st">${STAR}</i>`,
+const FACE={aStore:`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 8V7a5 5 0 0110 0v1h3l1 14H3L4 8zm2.5 0h5V7a2.500 2.500 0 00-5 0z"/></svg>Shop`,aProf:`<i class="plate wd"></i>${AVATAR}<b id="aNew" hidden></b><i class="bar"></i><i class="st">${STAR}</i>`,
 aShop:'<i class="coin">★</i><i class="slot"></i>',aPlus:'+',
 aShare:ico('M18 2a3 3 0 11-2.400 4.800l-7 3.700v3l7 3.700a3 3 0 11-.9 1.800l-7-3.700a3 3 0 110-6.600l7-3.700A3 3 0 0118 2z'),aGear:GEAR,
 aPlay:leaves('l')+ico('M5 3l16 9-16 9z')+'Play'+leaves('r'),aSet:GEAR+'Settings',
@@ -353,13 +353,13 @@ menu.insertAdjacentHTML('beforeend', `<div id="art"><div id="scene">${fx}<i id="
 ${TITLE}<span id="aVer" class="ver wd" style="${pos(34,828,250,82)};font-size:1.45cqw">🏆 Version 1.0.7</span>
 ${btn('aProf', 'My profile', 32, 28, 380, 140)}${btn('aShop', 'Dress shop', 1192, 40, 180, 62)}${btn('aPlus', 'Free coins', 1374, 40, 62, 62)}
 ${btn('aShare', 'Share', 1462, 32, 78, 78)}${btn('aGear', 'Settings', 1560, 32, 80, 78)}${btn('aPlay', 'Play', 524, 432, 624, 170, 6)}
-${btn('aSet', 'Settings', 575, 621, 246, 94)}${btn('aAbout', 'About', 852, 621, 248, 94)}${btn('aRate', 'Rate it', 1383, 822, 254, 94)}
+${btn('aStore', 'Shop', 524, 621, 196, 94)}${btn('aSet', 'Settings', 738, 621, 196, 94)}${btn('aAbout', 'About', 952, 621, 196, 94)}${btn('aRate', 'Rate it', 1383, 822, 254, 94)}
 ${txt('aName', 172, 55, 216, 44, 1.95, 'color:#3d1c06;text-shadow:none')}${txt('aLv', 228, 109, 118, 30, 1.3)}${txt('aCoin', 1262, 48, 108, 48, 2.1)}
 </div></div>`);
 const sky=document.createElement('canvas'),flow=document.createElement('canvas');sky.id='sky';flow.id='flow';$('art').prepend(sky,flow);
 let view2={};
 // upright phone: [parts, centre x, centre y, width in the wide layout] then screen x, y, width
-const GROUPS=[['aProf aName aLv',222,98,380,.29,.065,.52],['aShop aPlus aCoin',1314,71,244,.77,.04,.4],['aShare aGear',1551,71,178,.83,.115,.26],['aTitle',836,212,740,.5,.235,.96],['aKids sh1 sh2',240,480,440,.4,.53,.64],['aPlay',836,517,624,.5,.705,.72],['aSet aAbout',837,668,525,.5,.795,.76],['aVer',159,869,250,.26,.92,.4],['aRate',1510,869,254,.74,.92,.4]];
+const GROUPS=[['aProf aName aLv',222,98,380,.29,.065,.52],['aShop aPlus aCoin',1314,71,244,.77,.04,.4],['aShare aGear',1551,71,178,.83,.115,.26],['aTitle',836,212,740,.5,.235,.96],['aKids sh1 sh2',240,480,440,.4,.53,.64],['aPlay',836,517,624,.5,.705,.72],['aStore aSet aAbout',836,668,624,.5,.795,.82],['aVer',159,869,250,.26,.92,.4],['aRate',1510,869,254,.74,.92,.4]];
 function repaint(){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight,tall=h>w,f=Math.min(1,h/w/2.1),wide=Math.min(w/W,h/H),k=tall?w/900:wide;
   const ox=tall?0:(w-W*k)/2,oy=tall?h*.5+w*.262*f+h*.03-668*k:(h-H*k)/2,q=tall?-731:0;
   sky.width=flow.width=w*d;sky.height=flow.height=h*d;paintHome(sky,k*d,ox*d,oy*d,q);view2={k:k*d,ox:ox*d,oy:oy*d,q};
@@ -440,7 +440,12 @@ $('mid').querySelector('.lead').insertAdjacentHTML('beforeend', '<button id="aHo
 const tell = text => { $('info').querySelector('p').textContent = text; $('info').showModal(); };
 const RATE_URL = ''; // put your store or feedback link here
 $('aProf').onclick = openProfile;
-$('aShop').onclick = openShop;
+$('aShop').onclick = $('aStore').onclick = openShop;
+// tapping the dark area around Settings or About closes it
+for (const d of [$('set'), $('info')]) d.addEventListener('click', e => {
+  const r = d.getBoundingClientRect();
+  if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close();
+});
 $('aPlus').onclick = async () => { const m = await claim(); if (m) tell(m); };
 $('aPlay').onclick = openPlay;
 const sync2 = () => {
