@@ -1,5 +1,8 @@
 """Accounts in MongoDB. Set MONGODB_URI; without it only guest play is offered."""
-import hashlib, hmac, os, re, secrets, smtplib, ssl, time
+import hashlib, hmac, json, os, re, secrets, smtplib, ssl, time
+import urllib.error, urllib.request
+from contextlib import contextmanager
+from email.utils import parseaddr
 from email.message import EmailMessage
 from datetime import datetime, timedelta, timezone
 from bson import ObjectId
@@ -324,29 +327,60 @@ def mail_server():
 
 def code_message(email, code):
     m = EmailMessage()
-    m["From"], m["To"], m["Subject"] = os.getenv("SMTP_FROM", SMTP_USER), email, "TwinTrek password code"
+    m["From"], m["To"], m["Subject"] = os.getenv("SMTP_FROM") or SMTP_USER, email, "TwinTrek password code"
     m.set_content(f"Your TwinTrek code is {code}\n\nEnter it in the game within 5 minutes.\n"
                   "If you did not ask for it, ignore this email.")
     return m
 
 
+# Brevo sends over HTTPS, for hosts where the mail ports are cut off
+BREVO_KEY = (os.getenv("BREVO_API_KEY") or "").strip()
+
+
+def brevo(path, payload=None):
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/" + path, data=json.dumps(payload).encode() if payload else None,
+        headers={"api-key": BREVO_KEY, "content-type": "application/json", "accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        r.read()
+
+
+def sender():
+    return parseaddr(os.getenv("SMTP_FROM") or SMTP_USER)
+
+
+@contextmanager
+def mailer():
+    """Checks the mail service first, then hands back a function that sends one code."""
+    if BREVO_KEY:
+        brevo("account")
+        name, address = sender()
+        yield lambda email, code: brevo("smtp/email", {
+            "sender": {"name": name or "TwinTrek", "email": address}, "to": [{"email": email}],
+            "subject": "TwinTrek password code", "textContent": code_message(email, code).get_content()})
+    else:
+        with mail_server() as s:
+            yield lambda email, code: s.send_message(code_message(email, code))
+
+
 @router.post("/forgot")
 def forgot(body: dict):
     email = str(body.get("email") or "").strip().lower()
-    if not (SMTP_USER and SMTP_PASS):
+    if not ((BREVO_KEY and sender()[1]) or (SMTP_USER and SMTP_PASS)):
         raise HTTPException(503, "Password email is not set up yet.")
     limit("forgot:" + email)
     code = f"{secrets.randbelow(10**6):06d}"
     try:
         # connect before looking the player up, so a mail fault looks the same for every address
-        with mail_server() as s:
+        with mailer() as send:
             if db().users.update_one({"email": email}, {"$set": {"reset": {
                     "hash": sid_hash(code), "until": time.time() + CODE_SECONDS, "left": 5}}}).matched_count:
-                s.send_message(code_message(email, code))
+                send(email, code)
     except Exception as e:
-        print("Password email failed:", repr(e), flush=True)
+        detail = e.read().decode(errors="replace")[:300] if isinstance(e, urllib.error.HTTPError) else ""
+        print("Password email failed:", repr(e), detail, flush=True)
         # the error type only (no addresses or passwords); 503 so the host does not swap in its own error page
-        raise HTTPException(503, f"Could not send the email ({type(e).__name__}).")
+        raise HTTPException(503, f"Could not send the email ({type(e).__name__} {getattr(e, 'code', '')}).")
     return {"msg": "If that email is registered, a code is on its way. Check spam too."}
 
 
