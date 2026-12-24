@@ -357,13 +357,14 @@ ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; sun.c
 Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 3, bottom: -1 }); sun.shadow.camera.updateProjectionMatrix();
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(5, 3), new THREE.ShadowMaterial({ opacity: .35 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor);
 const angle = [.3, -.3];
+const kid=(girl,o={})=>TwinTrekCharacter.createKid(girl,o,sc);
 let team = [], id = '', drag = null;
 const dressUp = () => {
   if (id === JSON.stringify(S.look)) return;
   id = JSON.stringify(S.look); const girl = S.look.g === 'girl';
-  team.forEach(k => sc.remove(k));
+  team.forEach(k => { sc.remove(k); k.dust.forEach(d => sc.remove(d)); });
   team = [0, 1].map(i => {
-    const k = kid(i ? !girl : girl, i ? {} : S.look); scene.remove(k); k.dust.forEach(d => scene.remove(d));
+    const k = kid(i ? !girl : girl, i ? {} : S.look); sc.remove(k); k.dust.forEach(d => sc.remove(d));
     for (const p of ['idle', 'ly', 'phase', 'vx', 'cheer', 'joy']) k[p] = k[p] || 0;
     k.position.set(i ? .66 : -.66, 0, 0); sc.add(k); return k;
   });
@@ -385,7 +386,7 @@ const live = ms => {
   dressUp();
   const r = Math.min(Math.min(devicePixelRatio || 1, 2) * (parseFloat(cv.style.scale) || 1), 4);
   if (cv.width !== Math.floor(w * r)) { ren.setPixelRatio(r); ren.setSize(w, h, false); }
-  team.forEach((k, i) => { k.position.y = 0; pose(k, i, ms, false, false, false, 0, 0, 0); k.rotation.y = angle[i]; });
+  team.forEach((k, i) => { k.position.y = 0; TwinTrekCharacter.pose(k, i, ms, false, false, false, 0, 0, 0, false); k.rotation.y = angle[i]; });
   ren.render(sc, cam);
 };
 requestAnimationFrame(live);
