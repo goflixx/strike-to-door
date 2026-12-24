@@ -20,6 +20,7 @@ input{width:110px;text-transform:uppercase}[hidden]{display:none!important}
 #hud{border:3px dashed #a5602a;font-size:14px}#menu{overflow:auto;gap:8px}#menu h2{margin:0}
 #rotate{display:none;position:fixed;inset:0;z-index:9;align-items:center;justify-content:center;text-align:center;font-size:26px;color:#fff;background:#0b2a10}
 @media(orientation:portrait){body.playing #rotate,body:has(#playScr:not([hidden]),#shop:not([hidden]),#menu.won) #rotate{display:flex}}
+@media(orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
 body:not(.playing) .pad,body:not(.playing) #hud,body:not(.playing) #home{display:none}
 #hud{font-size:18px;left:14px}
 #menu{justify-content:safe center;gap:10px;padding:14px 0;background:linear-gradient(#06301a55,#04170ce6)}
