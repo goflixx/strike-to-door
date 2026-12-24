@@ -112,12 +112,28 @@ line(1322,306,1322,324,'#d8f4ffee',6);for(let i=0;i<14;i++)puff(R(1308,1338),R(3
 // small stone bridge from the gate across the moat
 shape([[1478,428],[1540,428],[1550,466],[1468,466]],'#8d7a62',.8);for(let y=434;y<466;y+=8){const t=(y-428)/38;line(1478-10*t,y,1540+10*t,y,'#3a2c1c88',2)}
 for(const d of [-1,1]){const x=d<0?1478:1540;line(x,414,x+d*10,452,'#5a4632',4);for(const t of [0,.5,1]){const px=x+d*10*t,py=428+38*t;line(px,py,px,py-16,'#4a3824',5);puff(px,py-17,4,4,'#d9c39aff')}}
-bush(1388,462,17);bush(1606,452,20);bush(1262,470,14)}
-// waterfall: a sheet of water over a rocky lip
-{const fall=[[1548,461],[1582,461],[1592,520],[1600,712],[1526,712],[1536,520]];shape(fall,grad(461,712,'#8fd0e4','#cfeaf4','#f4fbff'));
-clip(fall,()=>{for(let i=0;i<190;i++){const x=R(1522,1604),y=R(440,690),l=R(22,100),f=v=>x+(x-1563)*(v-462)/420;line(f(y),y,f(y+l),y+l,['#ffffffcc','#5aa6c466','#ffffff70'][i%3],R(1,4.500))}});
-for(const [x,y,a,b] of [[1537,466,15,11],[1592,468,17,12],[1520,700,24,18],[1608,698,28,21]]){const q=Array.from({length:10},(_,i)=>[x+a*Math.cos(i*.628)*R(.8,1.15),y+b*Math.sin(i*.628)*R(.8,1.15)]);shape(q,grad(y-b,y+b,'#a89a86','#3a332c'),1);puff(x,y-b*.7,a*.8,5,'#6f8a34ee')}
-for(let i=0;i<70;i++)puff(R(1500,1630),R(682,718),R(10,34),R(7,18),'#f4f8fa66')}
+// walkway from the gate to the rope bridge, carried on stone arches, with a wall along the drop
+shape([[1356,482],[1546,480],[1546,500],[1356,502]],'#6e5f4e',1);
+for(let x=1372;x<1530;x+=42){g.fillStyle='#1d1611';g.beginPath();g.arc(x+15,502,13,Math.PI,0);g.fill();shape([[x-6,498],[x+4,498],[x+1,516],[x-3,516]],'#7d6d5a',.8)}
+shape([[1362,463],[1544,463],[1547,481],[1356,483]],grad(463,483,'#d2c0a0','#a8957a'),.6);
+for(let x=1372,i=0;x<1542;x+=19,i++){line(x,464,x-4,482,'#5a4a3888',1.5);line(x-(i%2?19:0),473,x+19-(i%2?19:0),473,'#5a4a3855',1.2)}
+for(let x=1388;x<1540;x+=17){g.fillStyle='#9a8870';g.fillRect(x,472,6,12)}
+line(1384,471,1545,470,'#4a3a2a',7);line(1384,469,1545,468,'#d9c7a4',4);
+for(const x of [1386,1438,1490,1544]){shape([[x-5,464],[x+5,464],[x+5,486],[x-5,486]],'#b4a085',.8);puff(x,462,6,6,'#e8d8b4ff')}
+bush(1606,452,20);bush(1262,470,14)}
+// waterfall: from a rocky lip into a pool that is part of the river
+{const flat=(x,y,a,b,c)=>puff(x,y,a,b,c);
+for(let i=0;i<90;i++)flat(R(1440,1672),R(704,742),R(30,70),R(8,15),i%3?'#3f7288cc':'#5d93a6aa');
+const fall=[[1548,461],[1582,461],[1592,520],[1602,716],[1524,716],[1536,520]];shape(fall,grad(461,716,'#8fd0e4','#cfeaf4','#e4f5fc'));
+clip(fall,()=>{for(let i=0;i<190;i++){const x=R(1522,1604),y=R(440,700),l=R(22,100),f=v=>x+(x-1563)*(v-462)/420;line(f(y),y,f(y+l),y+l,['#ffffffcc','#5aa6c466','#ffffff70'][i%3],R(1,4.500))}});
+for(const [x,y,a,b] of [[1537,466,15,11],[1592,468,17,12]]){const q=Array.from({length:10},(_,i)=>[x+a*Math.cos(i*.628)*R(.8,1.15),y+b*Math.sin(i*.628)*R(.8,1.15)]);shape(q,grad(y-b,y+b,'#a89a86','#3a332c'),1);puff(x,y-b*.7,a*.8,5,'#6f8a34ee')}
+// reflection broken by ripples
+for(let i=0;i<150;i++){const p=R(),y=720+p*95,x=1563+R(-1,1)*(30+55*p),w=R(8,30);line(x-w/2,y,x+w/2,y,`rgba(226,246,255,${.6*(1-p)})`,R(1,3))}
+// churned water: wide flat foam on the surface, a little spray above it
+for(let i=0;i<60;i++)flat(1563+R(-70,70),R(708,724),R(14,34),R(4,9),'#f2fbff99');
+for(let i=0;i<24;i++)puff(1563+R(-44,44),R(690,710),R(10,22),R(10,20),'#eef8fc55');
+for(let i=0;i<110;i++){const x=1563+R(-95,95),y=R(704,734);g.fillStyle='#ffffffcc';g.beginPath();g.ellipse(x,y,R(1,3.500),R(.8,2),0,0,7);g.fill()}
+for(const [x,y,a,b] of [[1482,718,20,11],[1646,712,24,14]]){const q=Array.from({length:9},(_,i)=>[x+a*Math.cos(Math.PI+i/8*Math.PI)*R(.85,1.1),y+b*Math.sin(Math.PI+i/8*Math.PI)*R(.85,1.1)]);shape(q,grad(y-b,y,'#a89a86','#3a332c'),1);flat(x,y+2,a*1.6,5,'#eaf6facc')}}
 // rope bridge: far ropes, plank deck, then near ropes and posts
 {const N=19,deck=(t,f=0)=>[1182+178*t+13*f,558-78*t+104*t*(1-t)-12*f],hand=(t,f)=>{const [x,y]=deck(t,f);return[x,y-36+44*t*(1-t)]};
 const rope=(pts,w)=>{g.lineCap='round';g.lineJoin='round';for(const [c,v,d,o] of [['#2a1a0c',w,[],0],['#a57c4a',w*.65,[],-.4],['#e2bd84',w*.4,[2,3.5],-.8]]){g.strokeStyle=c;g.lineWidth=v;g.setLineDash(d);g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y+o):g.moveTo(x,y+o));g.stroke()}g.setLineDash([])};
