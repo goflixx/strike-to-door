@@ -1,5 +1,6 @@
 """TwinTrek FastAPI application."""
 
+import time
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -16,6 +17,13 @@ app = FastAPI()
 app.include_router(accounts.router)
 app.include_router(adventure.router)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+VERSION = str(int(time.time()))   # changes on every restart or redeploy
+
+
+@app.get("/version")
+def version():
+    return {"v": VERSION}
 
 
 def page(name, media=None):
