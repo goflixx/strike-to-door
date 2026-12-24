@@ -15,4 +15,12 @@ window.TwinTrekLevels.push(course('Waterfall Forest','day',k=>{
   k.gap(2);k.stone(2.2,3);k.gap(2);k.stone(2.2,2);k.gap(2);
   k.ground(22,1.2);k.check(20.5);k.tip(19,'Carry the crate onto the plate to keep the gate open.');k.box(17);k.spikes(14.5,1.4);k.plate('c',10);k.gate(5,'c');k.check(2.5);k.fall();
   k.gap(.3);k.planks(6);k.ground(7);k.check(5.5);k.planks(6);
-  k.ground(14)}));
+  // new part 1: cracked single logs
+  k.ground(8);k.check(6.5);k.tip(5,'Cracked logs break. Jump one by one and keep moving.');k.planks(7);
+  // new part 2: stairs
+  k.ground(6);k.check(4.5);k.tip(3,'Climb the stairs together.');k.ground(2,1.9);k.ground(2,2.6);k.ground(2,3.3);
+  // new part 3: two-button lift
+  k.ground(10);k.check(8.5);k.tip(7,'One holds the button for the lift. At the top, hold the other button for your friend.');k.plate('d',5);k.lift('d',3.4);
+  k.ground(12,6.7);k.plate('d',8);k.check(2);k.fall();
+  // new part 4: last logs, high above the water
+  k.planks(5);k.ground(14)}));
