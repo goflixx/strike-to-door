@@ -7,6 +7,9 @@
 <link rel="icon" href="/logo-192.png">
 <link rel="stylesheet" href="/static/css/game.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@900&family=Outfit:wght@400;600;800&display=swap">
+<div id="boot" role="status" style="position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(#0c2555,#356aa8 60%,#1d4256);color:#fff;font-family:Outfit,sans-serif">
+<b style="font-size:48px">Twin<span style="color:#ffb422">Trek</span></b><span>Loading…</span></div>
+<script>addEventListener('load',()=>document.getElementById('boot')?.remove())</script>
 <div id="hud">Level 1</div><div id="toast" role="status"></div><div id="flash"></div>
 <button class="pad" id="l" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 4L7 12l8 8"/></svg></button><button class="pad" id="r" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button><button class="pad" id="j" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 21V4M5 11l7-7 7 7"/></svg></button><button class="pad" id="a" aria-label="Pick up"><svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 013 0V11V4a1.5 1.5 0 013 0v7V5.5a1.5 1.5 0 013 0V13V9.5a1.5 1.5 0 013 0V15a7 7 0 01-7 7h-1a7 7 0 01-5.5-2.7L3 14.500a1.6 1.6 0 012.5-2L8 15"/></svg></button><button class="pad" id="sw" aria-label="Switch player" hidden>⇄</button><button id="snd" aria-label="Sound settings">🔊</button><div id="sndbox" hidden><button id="mus"></button><button id="fx"></button></div><button id="home" onclick="quit()">✕</button><div id="rotate">📱 ↻<br>Turn your phone sideways</div>
 <div id="menu">
