@@ -44,12 +44,22 @@
         <button class="submit" type="submit">Enter the game</button>
         <p class="message" id="message" role="status" aria-live="polite"></p>
       </form>
-      <form id="reset-form" hidden>
-        <div class="field"><label for="r-mail">Your account email</label><input id="r-mail" type="email" autocomplete="email" required></div>
-        <div class="field"><button class="submit" type="button" id="send-code">Send code</button></div>
-        <div class="field"><label for="r-code">6-digit code</label><input id="r-code" inputmode="numeric" maxlength="6" required></div>
-        <div class="field"><label for="r-pass">New password</label><input id="r-pass" type="password" minlength="8" autocomplete="new-password" required></div>
-        <button class="submit">Change password</button>
+      <form id="reset-form" hidden novalidate>
+        <style>#reset-form [hidden]{display:none!important}</style>
+        <div id="step-mail">
+          <div class="field"><label for="r-mail">Your account email</label><input id="r-mail" type="email" autocomplete="email" required></div>
+          <button class="submit">Send code</button>
+        </div>
+        <div id="step-code" hidden>
+          <div class="field"><label for="r-code">6-digit code from your email</label><input id="r-code" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" required></div>
+          <button class="submit">Check code</button>
+          <p class="signup" id="r-time"></p>
+          <button class="submit" type="button" id="resend">Resend code</button>
+        </div>
+        <div id="step-pass" hidden>
+          <div class="field"><label for="r-pass">New password (8 or more characters)</label><input id="r-pass" type="password" minlength="8" autocomplete="new-password" required></div>
+          <button class="submit">Create new password</button>
+        </div>
         <p class="message" id="r-msg" role="status"></p>
         <p class="signup"><a href="/login">Back to sign in</a></p>
       </form>
