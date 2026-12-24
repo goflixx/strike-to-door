@@ -121,7 +121,7 @@ function leafPic(tone,v){
   const key=tone+'-'+v;if(leafPics[key])return leafPics[key];
   const S=6,c=Object.assign(document.createElement('canvas'),{width:104*S,height:76*S}),g=c.getContext('2d');
   let n=tone*131+v*977+7;const R=(a=0,b=1)=>a+(b-a)*((n=n*16807%2147483647)/2147483647);
-  const [lit,mid,dark,vein]=[['#8cb83c','#55892a','#2c551b','#cddc8a'],['#6da032','#3b6d22','#1d3d14','#b4cc74'],['#b0b83e','#748a2a','#3f561c','#e6dd96']][tone];
+  const [lit,mid,dark,vein]=[['#a9dd3f','#4f9a26','#1f5c1a','#e2f59a'],['#7cc436','#2f7d24','#124514','#c4e983'],['#e0d544','#86a62a','#3d661c','#fff3a0']][tone];
   g.scale(S,S);g.translate(0,38);g.lineCap=g.lineJoin='round';
   const bend=(v?-1:1)*R(2.5,4.5),my=t=>bend*Math.sin(t*3.14),X=t=>12+88*t;
   const wide=(t,d)=>25*(d<0?1:R0)*Math.pow(Math.sin(Math.PI*Math.pow(t,.68)),.92)*(1-.22*t*t*t);
@@ -144,22 +144,24 @@ function leafPic(tone,v){
   for(const d of[-1,1])for(let k=0;k<7;k++){const t=.08+k*.115+(d>0?.04:0)+R(-.012,.012),e=Math.min(.97,t+.2),
       p=[[X(t),my(t)],[X(t+.13),my(t)+d*wide(t+.11,d)*.52],[X(e),my(e)+d*wide(e,d)*.93]],off=q=>p.map(([x,y])=>[x+q,y]);
     g.globalAlpha=.3;stroke(off(3.2),3.4,dark);g.globalAlpha=.2;stroke(off(-2.6),2.6,lit);
-    g.globalAlpha=.5;stroke(off(.55),.9,dark);g.globalAlpha=.85;stroke(p,.85,vein);
+    g.globalAlpha=.5;stroke(off(.55),.9,dark);g.globalAlpha=.65;stroke(p,.7,vein);
     for(let j=1;j<5;j++){const u=j/5.5,q=[0,1].map(i=>(1-u)*(1-u)*p[0][i]+2*(1-u)*u*p[1][i]+u*u*p[2][i]);
-      g.globalAlpha=.4;stroke([q,[q[0]+R(1,4),q[1]+d*R(1,3)],[q[0]+R(3,8),q[1]+d*R(3,7)]],.4,vein)}}
+      g.globalAlpha=.22;stroke([q,[q[0]+R(1,4),q[1]+d*R(1,3)],[q[0]+R(3,8),q[1]+d*R(3,7)]],.4,vein)}}
   // fine net of tiny veins and grain
-  g.lineWidth=.16;g.strokeStyle=vein;g.globalAlpha=.3;
-  for(let i=0;i<900;i++){const x=R(13,99),y=R(-27,27);g.beginPath();g.moveTo(x,y);g.lineTo(x+R(-2,2),y+R(-2,2));g.lineTo(x+R(-3,3),y+R(-3,3));g.stroke()}
-  for(let i=0;i<2600;i++){g.globalAlpha=R(.05,.22);g.fillStyle=i%2?'#f2ffc0':'#0d2206';g.fillRect(R(12,100),R(-28,28),R(.2,.7),R(.2,.7))}
+  g.lineWidth=.16;g.strokeStyle=vein;g.globalAlpha=.14;
+  for(let i=0;i<700;i++){const x=R(13,99),y=R(-27,27);g.beginPath();g.moveTo(x,y);g.lineTo(x+R(-2,2),y+R(-2,2));g.lineTo(x+R(-3,3),y+R(-3,3));g.stroke()}
+  for(let i=0;i<1400;i++){g.globalAlpha=R(.04,.12);g.fillStyle=i%2?'#f2ffc0':'#0d2206';g.fillRect(R(12,100),R(-28,28),R(.2,.7),R(.2,.7))}
   g.globalAlpha=1;
   // midrib
   const rib=[[X(0),my(0)],[X(.5),my(.5)*2-my(0)],[X(.96),my(.96)]];
   stroke(rib.map(([x,y])=>[x,y+.8]),2.4,dark);stroke(rib,2,vein);
   // waxy shine, browned edge and a few spots
   blot(R(40,62),-R(8,13),17,'#ffffff40');blot(R(70,82),-R(3,8),9,'#ffffff30');
-  whole();g.strokeStyle='#5c5a14';g.globalAlpha=.55;g.lineWidth=1.3;g.stroke();g.globalAlpha=1;
-  for(let i=0;i<4;i++){const t=R(.2,.9),d=i%2?1:-1,x=X(t),y=my(t)+d*wide(t,d)*R(.5,.95);blot(x,y,R(1.2,2.8),'#7a4a12cc')}
-  blot(100,my(1),7,'#8a621acc');
+  whole();g.strokeStyle='#2f5a12';g.globalAlpha=.6;g.lineWidth=1;g.stroke();g.globalAlpha=.8;g.strokeStyle='#efffb0';g.lineWidth=1.1;path(up);g.stroke();g.globalAlpha=1;
+  // glossy streak along the lit half
+  g.filter='blur(5px)';g.strokeStyle='#ffffff66';g.lineWidth=4;g.beginPath();g.moveTo(34,-11);g.quadraticCurveTo(56,-19,80,-9);g.stroke();g.filter='none';
+  for(let i=0;i<1;i++){const t=R(.2,.9),d=i%2?1:-1,x=X(t),y=my(t)+d*wide(t,d)*R(.5,.95);blot(x,y,R(1.2,2.8),'#7a4a12cc')}
+  blot(100,my(1),5,'#c9a02a99');
   g.restore();
   return leafPics[key]={url:c.toDataURL(),shadow:'M'+[...up,...low.slice().reverse()].map(([x,y])=>x.toFixed(1)+' '+y.toFixed(1)).join('L')+'Z'};
 }
@@ -167,12 +169,39 @@ function leaf(x,y,a,len,tone){const p=leafPic(tone,Math.abs(Math.round(a+len))%2
   return `<g transform="translate(${x} ${y}) rotate(${a}) scale(${len/100})"><path d="${p.shadow}" fill="#000" opacity=".28" transform="translate(3 6)"/><image href="${p.url}" x="0" y="-38" width="104" height="76"/></g>`}
 // twig pointing left from (0,0) with five leaves
 const sprig=()=>`<path d="M-4 2Q-28 -2 -52 -8M-20 -3Q-30 -20 -38 -30M-26 -3Q-36 14 -44 26" stroke="#5b4a1e" stroke-width="4" fill="none" stroke-linecap="round"/>`+
-  leaf(-36,-28,-128,56,1)+leaf(-42,24,128,58,2)+leaf(-20,-4,-158,66,2)+leaf(-30,4,154,68,1)+leaf(-50,-8,-174,74,0);
+  leaf(-12,-8,-106,52,0)+leaf(-14,10,106,50,1)+leaf(-36,-28,-128,62,1)+leaf(-42,24,128,64,2)+leaf(-20,-4,-158,72,2)+leaf(-30,4,154,74,1)+leaf(-50,-8,-174,80,0);
 const leaves=c=>`<svg class="lf ${c}" viewBox="-130 -90 144 180" overflow="visible">${sprig()}</svg>`;
-// a pine with ragged needle boughs
-const fir=(x,y)=>{let out=`<rect x="${x-4}" y="${y-8}" width="8" height="16" fill="#4a2a10"/>`;for(let i=5;i>=0;i--){const top=y-56+i*9,w=11+i*5.200,b=top+17;
-  const edge=Array.from({length:11},(_,j)=>`${x-w+j*w/5} ${b+(j%2?-5:2)-Math.abs(j-5)*-.6}`).join('L');
-  out+=`<path d="M${x} ${top-4}L${edge}Z" fill="${i%2?'#2f6a35':'#285c30'}"/><path d="M${x} ${top-4}L${x-w} ${b}L${x-w*.45} ${b-5}L${x} ${b-7}Z" fill="#6fa64a" opacity=".45"/>`}return out};
+// a fir painted needle by needle: drooping boughs, lit from the right, with a pointed leader
+const firPics=[];
+function firPic(v){
+  if(firPics[v])return firPics[v];
+  const S=7,c=Object.assign(document.createElement('canvas'),{width:80*S,height:108*S}),g=c.getContext('2d');
+  let n=v*7919+31;const R=(a=0,b=1)=>a+(b-a)*((n=n*16807%2147483647)/2147483647);
+  g.scale(S,S);g.translate(40,0);g.lineCap='round';
+  const line=(x,y,a,b,col,w)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.stroke()};
+  // trunk
+  const bark=g.createLinearGradient(-4,0,4,0);bark.addColorStop(0,'#2a170a');bark.addColorStop(.65,'#7a4c26');bark.addColorStop(1,'#3d240f');
+  g.fillStyle=bark;g.beginPath();g.moveTo(-1,20);g.lineTo(1,20);g.lineTo(4,106);g.lineTo(-4,106);g.fill();
+  // one bough: a twig that sags and lifts at the end, thick with needles
+  const bough=(y,d,len,light)=>{const end=[d*len,y+len*R(.28,.42)],bow=[d*len*.55,y+len*R(.42,.55)],
+      at=t=>[0,1].map(k=>(1-t)*(1-t)*[0,y][k]+2*(1-t)*t*bow[k]+t*t*end[k]);
+    g.strokeStyle='#2b1c0d';g.lineWidth=.8;g.beginPath();g.moveTo(0,y);g.quadraticCurveTo(...bow,...end);g.stroke();
+    for(let i=0,m=len*4;i<m;i++){const t=i/m,[x,py]=at(t),size=(1.4+4.2*(1-t*.75))*R(.75,1.2),lit=light+(d>0?7:-3)+t*9;
+      for(const side of[-.35,.55,1.15]){const an=side+R(-.3,.3);
+        line(x,py,x+d*Math.cos(an)*size*.8,py+Math.sin(an)*size,`hsl(${R(118,150)},${R(36,55)}%,${lit+R(-7,9)+(side<0?9:0)}%)`,R(.35,.7))}}};
+  // tiers from the bottom up, so each one hangs over the one below
+  for(let i=0;i<11;i++){const t=i/10,y=82-t*68,len=34-t*27,light=13+t*11;
+    for(const d of[-1,1]){bough(y+R(-2,2),d,len*R(.85,1.08),light);bough(y+R(1,5),d,len*R(.45,.7),light-5);bough(y-R(2,4),d,len*R(.3,.55),light+4)}
+    for(let j=0;j<40;j++){const x=R(-len,len)*.35,py=y+R(-1,7);line(x,py,x+R(-2,2),py+R(2,5),`hsl(140,45%,${light+R(-6,8)}%)`,.6)}}
+  // leader shoot
+  for(let y=3;y<18;y+=.7){const w=1+(y-3)*.34;for(const d of[-1,1])line(0,y,d*w*R(.7,1.2),y+R(1.5,3.5),`hsl(130,44%,${R(26,44)}%)`,.55)}
+  // warm evening light on the tips
+  g.globalCompositeOperation='source-atop';
+  const sun=g.createLinearGradient(-34,0,34,0);sun.addColorStop(0,'#04182855');sun.addColorStop(.5,'#00000000');sun.addColorStop(1,'#ffd9804d');
+  g.fillStyle=sun;g.fillRect(-40,0,80,108);
+  return firPics[v]=c.toDataURL();
+}
+const fir=(x,y,v)=>`<image href="${firPic(v)}" x="${x-40}" y="${y-92}" width="80" height="108"/>`;
 const BOY=`<svg class="av" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#4aa3d8" stroke="#e9a033" stroke-width="6"/><path d="M22 92q28-30 56 0z" fill="#2f4a2a"/><circle cx="50" cy="53" r="25" fill="#f2bd91"/><path d="M23 52Q18 20 52 20q30 0 26 34-6-20-16-18-12 12-39 16z" fill="#5a3119"/><g fill="#3a1e0e"><circle cx="41" cy="55" r="3.500"/><circle cx="61" cy="55" r="3.500"/></g><path d="M42 66q9 8 18 0" stroke="#7a3020" stroke-width="3" fill="none"/><path d="M60 18l5-16 8 10 10-9 2 21z" fill="#ffd33c" stroke="#8a5a10" stroke-width="2"/></svg>`;
 const GIRL=`<svg class="av" id="aGirl" hidden viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#4aa3d8" stroke="#e9a033" stroke-width="6"/><path d="M22 92q28-30 56 0z" fill="#ee2f63"/><path d="M20 80Q10 18 50 18t30 62q-12-4-14-14H34q-2 10-14 14z" fill="#43200f"/><circle cx="50" cy="53" r="23" fill="#f2bd91"/><path d="M26 52Q24 26 50 26t24 26Q62 48 56 36 46 50 26 52z" fill="#43200f"/><g fill="#3a1e0e"><circle cx="41" cy="55" r="3.500"/><circle cx="60" cy="55" r="3.500"/></g><path d="M42 66q8 7 16 0" stroke="#c4455f" stroke-width="3.500" fill="none"/><circle cx="70" cy="30" r="6" fill="#ff4f9a"/></svg>`;
 const FACE={aProf:`<i class="plate wd"></i>${BOY.replace('<svg ','<svg id="aBoy" ')}${GIRL}<b id="aNew" hidden></b><i class="bar"></i><i class="st">${STAR}</i>`,
@@ -186,7 +215,7 @@ const depth3d=word(22,'fill="#000" stroke="#000" stroke-width="20" opacity=".3"'
   Array.from({length:14},(_,i)=>word(14-i,`fill="hsl(27,72%,${17+i*1.6}%)" stroke="hsl(27,72%,${17+i*1.6}%)" stroke-width="7"`)).join('')+
   word(-1.500,'fill="#fff" stroke="#4a2208" stroke-width="9"')+word(1,'fill="url(#gTwin)"');
 const TITLE=`<svg id="aTitle" overflow="visible" style="${pos(466,40,740,345)}" viewBox="0 0 740 345" font-family="'Baloo 2',sans-serif" font-weight="800" text-anchor="middle">
-${[[165,75],[215,55],[525,55],[580,80]].map(([x,y])=>fir(x,y)).join('')}
+${[[165,75],[215,55],[525,55],[580,80]].map(([x,y],i)=>fir(x,y,i)).join('')}
 <g transform="translate(100 138) rotate(24)">${sprig()}</g><g transform="translate(100 234) rotate(-22)">${sprig()}</g>
 <g transform="translate(640 138) scale(-1 1) rotate(24)">${sprig()}</g><g transform="translate(640 234) scale(-1 1) rotate(-22)">${sprig()}</g>
 <path d="M60 115Q190 100 270 75Q370 20 470 75Q560 100 680 115L665 258H75Z" fill="#8a4a1e" stroke="#4a2208" stroke-width="10"/>
