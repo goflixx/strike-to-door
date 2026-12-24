@@ -166,13 +166,5 @@ function poseKid(k,i,ms,run,air,carry,s,c,y,playing){
   const open=falling?1.25:rising?.8:cheer?1:0,effort=carry&&!open;
   k.mouth.visible=false;k.mouth.scale.set(.7+open*.3,open*.9,.35);k.flat.visible=false;k.smile.visible=true;k.smile.scale.setScalar(happy?1.15:1);
   k.brows.forEach((w,n)=>{const d=n?1:-1;w.position.y=.375+(falling?.055:rising||happy?.03:0);w.rotation.z=falling?-d*.35:run||carry?d*.25:0})}
-let zoom=0,last=0,sent=0,lead=0,camY=0;
-// lowers picture quality only on a device that cannot keep up
-function tune(gap){if(gap>250)return;spent+=gap;if(++frames<90)return;const avg=spent/frames;spent=frames=0;if(avg<22)return;
-  if(gl.shadowMap.enabled){gl.shadowMap.enabled=false;scene.traverse(m=>{if(m.material)m.material.needsUpdate=true})}
-  else if(ratio>SHARP){ratio=Math.max(SHARP,ratio-.25);gl.setPixelRatio(ratio);gl.setSize(innerWidth,innerHeight)}}
-const mark=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([[0,.24],[0,0],[-.065,.08],[0,0],[.065,.08],[0,0]].map(([x,y])=>new THREE.Vector3(x,y,0))),new THREE.LineBasicMaterial({color:'#fff',fog:false}));mark.visible=false;scene.add(mark);
-
-
 window.TwinTrekCharacter = { createKid, pose: poseKid };
 })();
