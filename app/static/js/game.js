@@ -654,7 +654,7 @@ setInterval(()=>{if(!playing&&!document.hidden)sync()},15000);
 async function signInOut(){if(!user)return location.href='/login';await sync();await fetch('/api/logout',{method:'POST'});
   if(S.who&&!S.add)try{localStorage.removeItem('tt');localStorage.removeItem('adv')}catch{}location.reload()}
 // Chrome tab: first tap hides the address bar; Install appears when Chrome allows it
-addEventListener('pointerup',()=>{if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement&&!matchMedia('(display-mode: fullscreen)').matches)immersive()});
+addEventListener('pointerup',()=>{if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement&&!matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches)immersive()});
 // the installed app may turn to landscape by itself, without a tap
 const landscape=()=>screen.orientation?.lock?.('landscape').catch(()=>{});
 landscape();document.addEventListener('visibilitychange',()=>{if(!document.hidden)landscape()});
