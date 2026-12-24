@@ -672,9 +672,9 @@ const post=(path,id)=>api(path,{id}).then(card).catch(oops);
 function row(name,note,actions){const p=el('p',''),who=el('span',name,'who'),acts=el('span','','acts');if(note)who.append(el('small',note));
   for(const [label,fn,cls] of actions){const b=el('button',label,cls);b.type='button';b.onclick=()=>fn(b);acts.append(b)}p.append(who,acts);return p}
 // the "1 new" tag on the profile button
-let fresh=0;
-function badge(n){fresh=n;const b=$('aNew');if(b){b.textContent=n+' new';b.hidden=!n}}
-const inbox=()=>user&&api('inbox').then(d=>badge(d.new)).catch(()=>{});
+let fresh={new:0,requests:0};
+function badge(n){fresh=n;for(const [id,v,t] of [['aNew',n.requests,' new'],['aMsgNew',n.new,'']]){const b=$(id);if(b){b.textContent=v+t;b.hidden=!v}}}
+const inbox=()=>user&&api('inbox').then(badge).catch(()=>{});
 async function card(){const d=await api('card');$('pa').value=d.age||'';$('sage').textContent=d.age||'–';
   $('reqbox').hidden=!d.requests.length;
   $('reqs').replaceChildren(...d.requests.map(f=>row(f.name,'wants to be your friend',[['Accept',()=>post('friend',f.id),'go'],['Ignore',()=>post('unfriend',f.id)]])));
@@ -694,21 +694,30 @@ async function loadChat(){const id=chat;if(!id)return;const d=await api('message
   $('clog').replaceChildren(...d.messages.map(m=>{const p=el('p','',m.mine?'mine':''),meta=el('small',clock(m.at));
     if(m.mine){const t=el('i',m.state==='sent'?'✓':'✓✓',m.state);t.title=m.state;meta.append(t)}p.append(el('span',m.text),meta);return p}));
   if(!d.messages.length)$('clog').replaceChildren(el('p','No messages yet. Say hello 👋','empty'));$('clog').scrollTop=$('clog').scrollHeight;inbox()}
-function showChat(id){chat=id;chatSeen='';$('chat').hidden=!id;$('social').hidden=!!id;$('pmsg').textContent='';$('clog').replaceChildren();$('cname').textContent=$('ctext').value=''}
+function showChat(id){chat=id;chatSeen='';$('chat').hidden=!id;$('social').hidden=$('chats').hidden=!!id;$('pmsg').textContent='';$('clog').replaceChildren();$('cname').textContent=$('ctext').value=''}
 const openChat=id=>{showChat(id);loadChat().then(()=>$('chat').scrollIntoView({block:'nearest'})).catch(oops)};
-for(const e of '😀 😂 🥰 😎 😢 😡 👍 👏 🙏 ❤️ 🔥 🎉'.split(' ')){const b=el('button',e);b.type='button';b.onclick=()=>{const i=$('ctext');if((i.value+e).length<=200)i.value+=e;i.focus()};$('emo').append(b)}
+for(const e of '😀 😂 🤣 😊 😍 🥰 😘 😎 🤔 😴 😢 😭 😡 😱 🤯 🥳 👍 👎 👏 🙏 💪 👋 ❤️ 💔 🔥 🎉 ⭐ 🎲 🏆 🌳 🚪 😜'.split(' ')){const b=el('button',e);b.type='button';b.onclick=()=>{$('emo').hidden=true;sendChat(e)};$('emo').append(b)}
 $('emob').onclick=()=>$('emo').hidden=!$('emo').hidden;
 // faster refresh while a chat is open, and an online heartbeat during play
 setInterval(()=>{if(!playing&&!document.hidden&&$('prof').open&&chat)loadChat().catch(oops)},3000);
 setInterval(()=>{if(playing&&!document.hidden)inbox()},20000);
-$('cback').onclick=()=>{showChat(null);card().catch(oops)};
-$('csend').onclick=()=>{const text=$('ctext').value.trim(),b=$('csend');if(!text||b.disabled)return;b.disabled=true;
-  api('message',{id:chat,text}).then(()=>{$('ctext').value='';$('pmsg').textContent='';return loadChat()}).catch(oops).finally(()=>b.disabled=false)};
+$('cback').onclick=()=>{showChat(null);($('prof').classList.contains('msgs')?loadChats():card()).catch(oops)};
+function sendChat(text,typed){const b=$('csend');if(!text||b.disabled)return;b.disabled=true;
+  api('message',{id:chat,text}).then(()=>{if(typed)$('ctext').value='';$('pmsg').textContent='';return loadChat()}).catch(oops).finally(()=>b.disabled=false)}
+$('csend').onclick=()=>sendChat($('ctext').value.trim(),true);
+$('csend').onpointerdown=e=>e.preventDefault(); // keeps the phone keyboard open
+async function loadChats(){const d=await api('chats');
+  $('clist').replaceChildren(...d.map(f=>{const p=el('button','',f.online?'on':'off'),who=el('span',f.name,'who');p.type='button';
+    who.append(el('small',f.text?(f.mine?'You: ':'')+f.text:'Say hello 👋'));p.append(who,el('small',f.at?clock(f.at):''));
+    if(f.unread)p.append(el('b',f.unread));p.onclick=()=>openChat(f.id);return p}));
+  if(!d.length)$('clist').replaceChildren(el('p','No chats yet. Add friends from My profile.','empty'));inbox()}
+function openMessages(){$('prof').classList.add('msgs');showChat(null);$('acc').hidden=!user;$('clist').replaceChildren();
+  $('pmsg').textContent=user?'':'Sign in to send messages.';$('prof').showModal();if(user)loadChats().catch(oops)}
 $('ctext').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')$('csend').click()};
-setInterval(()=>{if(playing||document.hidden)return;if($('prof').open&&chat)loadChat().catch(oops);else inbox()},8000);
+setInterval(()=>{if(playing||document.hidden)return;if($('prof').open&&chat)loadChat().catch(oops);else if($('prof').open&&user&&$('prof').classList.contains('msgs'))loadChats().catch(oops);else inbox()},8000);
 const face=()=>{const girl=S.look.g==='girl';$('pface').src=picture(S.look,false,girl);
   for(const b of $('pg').children)b.setAttribute('aria-pressed',(b.dataset.g==='girl')===girl)};
-function openProfile(){$('pmsg').textContent='';$('found').replaceChildren();showChat(null);
+function openProfile(){$('prof').classList.remove('msgs');$('pmsg').textContent='';$('found').replaceChildren();showChat(null);
   $('pid').textContent=user?'ID: '+utag:'Sign in to get a user ID, change your name and add friends.';$('acc').hidden=!user;$('pn').value=user||'';
   $('pname').textContent=user||'Guest explorer';face();$('sage').textContent='–';$('smaps').textContent=Math.min(saved(),LEVELS.length)+'/'+LEVELS.length;$('scoin').textContent=S.coins;$('sfit').textContent=S.own.length;
   $('pown').textContent=Object.entries(ITEMS).flatMap(([t,l])=>l.filter(x=>x[2]&&S.own.includes(t+x[0])).map(x=>`${x[1]} (${t})`)).join(', ')||'Nothing yet.';
