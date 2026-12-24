@@ -1,9 +1,9 @@
 """Accounts in MongoDB. Set MONGODB_URI; without it only guest play is offered."""
-import hashlib, hmac, os, re, secrets, smtplib, time
+import hashlib, hmac, os, re, secrets, smtplib, ssl, time
 from email.message import EmailMessage
 from datetime import datetime, timedelta, timezone
 from bson import ObjectId
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 from pymongo import MongoClient
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
@@ -308,27 +308,61 @@ def logout(request: Request, response: Response):
 SMTP_USER, SMTP_PASS = os.getenv("SMTP_USER"), os.getenv("SMTP_PASS")
 
 
-def send_code(email, code):
+CODE_SECONDS = 300
+
+
+def mail_server():
+    """Signed-in mail connection. Port 587 by default; 465 also works."""
+    host, port = os.getenv("SMTP_HOST", "smtp.gmail.com"), int(os.getenv("SMTP_PORT", "587"))
+    s = (smtplib.SMTP_SSL if port == 465 else smtplib.SMTP)(host, port, timeout=15)
+    if port != 465:
+        s.starttls(context=ssl.create_default_context())
+    s.login(SMTP_USER, SMTP_PASS)
+    return s
+
+
+def code_message(email, code):
     m = EmailMessage()
-    m["From"], m["To"], m["Subject"] = SMTP_USER, email, "TwinTrek password code"
-    m.set_content(f"Your TwinTrek code is {code}. It expires in 10 minutes.")
-    with smtplib.SMTP_SSL(os.getenv("SMTP_HOST", "smtp.gmail.com"), 465, timeout=15) as s:
-        s.login(SMTP_USER, SMTP_PASS)
-        s.send_message(m)
+    m["From"], m["To"], m["Subject"] = os.getenv("SMTP_FROM", SMTP_USER), email, "TwinTrek password code"
+    m.set_content(f"Your TwinTrek code is {code}\n\nEnter it in the game within 5 minutes.\n"
+                  "If you did not ask for it, ignore this email.")
+    return m
 
 
 @router.post("/forgot")
-def forgot(body: dict, tasks: BackgroundTasks):
+def forgot(body: dict):
     email = str(body.get("email") or "").strip().lower()
     if not (SMTP_USER and SMTP_PASS):
         raise HTTPException(503, "Password email is not set up yet.")
     limit("forgot:" + email)
     code = f"{secrets.randbelow(10**6):06d}"
-    found = db().users.update_one({"email": email}, {"$set": {"reset": {
-        "hash": sid_hash(code), "until": time.time() + 600, "left": 5}}}).matched_count
-    if found:
-        tasks.add_task(send_code, email, code)
-    return {"msg": "If that email is registered, a code is on its way."}
+    try:
+        # connect before looking the player up, so a mail fault looks the same for every address
+        with mail_server() as s:
+            if db().users.update_one({"email": email}, {"$set": {"reset": {
+                    "hash": sid_hash(code), "until": time.time() + CODE_SECONDS, "left": 5}}}).matched_count:
+                s.send_message(code_message(email, code))
+    except (smtplib.SMTPException, OSError) as e:
+        print("Password email failed:", repr(e), flush=True)
+        raise HTTPException(502, "Could not send the email. Try again later.")
+    return {"msg": "If that email is registered, a code is on its way. Check spam too."}
+
+
+def check_code(email, code):
+    limit("reset:" + email)
+    # each try uses up one of the 5 attempts before the code is checked
+    u = db().users.find_one_and_update(
+        {"email": email, "reset.until": {"$gt": time.time()}, "reset.left": {"$gt": 0}},
+        {"$inc": {"reset.left": -1}})
+    if not u or not hmac.compare_digest(u["reset"]["hash"], sid_hash(code.strip())):
+        raise HTTPException(400, "Wrong or expired code.")
+    return u
+
+
+@router.post("/check-code")
+def verify(body: dict):
+    check_code(str(body.get("email") or "").strip().lower(), str(body.get("code") or ""))
+    return {"msg": "Code accepted. Choose a new password."}
 
 
 @router.post("/reset")
@@ -337,13 +371,7 @@ def reset(body: dict):
     email = email.strip().lower()
     if not 8 <= len(pw) <= 128:
         raise HTTPException(400, "Password: at least 8 characters.")
-    limit("reset:" + email)
-    # each try uses up one of the 5 attempts before the code is checked
-    u = db().users.find_one_and_update(
-        {"email": email, "reset.until": {"$gt": time.time()}, "reset.left": {"$gt": 0}},
-        {"$inc": {"reset.left": -1}})
-    if not u or not hmac.compare_digest(u["reset"]["hash"], sid_hash(code.strip())):
-        raise HTTPException(400, "Wrong or expired code.")
+    u = check_code(email, code)
     salt = secrets.token_bytes(16)
     db().users.update_one({"_id": u["_id"]}, {"$set": {"salt": salt, "hash": digest(pw, salt)},
                                               "$unset": {"reset": ""}})
