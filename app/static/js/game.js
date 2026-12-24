@@ -533,9 +533,15 @@ function yeah(p,k){if(!ac||ac.state!=='running')return;const t=ac.currentTime,o=
 function noise(d,vol,cut,at){if(!hiss){hiss=ac.createBuffer(1,ac.sampleRate/4,ac.sampleRate);const a=hiss.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
   const t=ac.currentTime+at,n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=hiss;f.type='highpass';f.frequency.value=cut;
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(f).connect(g).connect(ac.destination);n.start(t);n.stop(t+d)}
-// bubbly cartoon hop: a quick upward "boip" with a soft pop on top
-function hop(f){tone(f,.16,'sine',.45,f*2.6);tone(f*2,.12,'triangle',.12,f*4.2,.015);tone(f*5,.05,'sine',.08,f*3,.09)}
-const FX={boy:()=>hop(260),girl:()=>hop(330),coin:()=>{tone(988,.08,'sine',.2);tone(1319,.25,'sine',.2,0,.08)},
+// short "haa!" when jumping: a breathy "h", then an open "ah" voice. p = pitch, k = mouth size
+function ha(p,k){if(!ac||ac.state!=='running')return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+  p*=.96+Math.random()*.08;
+  grit(.09,.22,'bandpass',1200*k,1.2);
+  o.type='sawtooth';o.frequency.setValueAtTime(p*1.05,t+.04);o.frequency.linearRampToValueAtTime(p*1.2,t+.1);o.frequency.linearRampToValueAtTime(p*.9,t+.3);
+  g.gain.setValueAtTime(.001,t);g.gain.setValueAtTime(.001,t+.04);g.gain.exponentialRampToValueAtTime(.7,t+.08);g.gain.setValueAtTime(.7,t+.17);g.gain.exponentialRampToValueAtTime(.001,t+.32);
+  for(const[hz,q,v]of[[800,7,1],[1200,9,.6],[2800,12,.2]]){const f=ac.createBiquadFilter(),l=ac.createGain();f.type='bandpass';f.frequency.value=hz*k;f.Q.value=q;l.gain.value=v;o.connect(f).connect(l).connect(g)}
+  g.connect(ac.destination);o.start(t+.04);o.stop(t+.34)}
+const FX={boy:()=>ha(150,1),girl:()=>ha(320,1.18),coin:()=>{tone(988,.08,'sine',.2);tone(1319,.25,'sine',.2,0,.08)},
   box:()=>tone(140,.15,'triangle',.3,80),button:()=>tone(440,.25,'triangle',.2,660),fall:()=>{tone(400,.35,'sine',.1,90);grit(.6,.6,'lowpass',2800,.7,.25,250);for(let i=0;i<8;i++)tone(500+Math.random()*700,.07,'sine',.07,1400,.4+Math.random()*.4)},
   win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.35,'triangle',.2,0,i*.14))};
 const sfx=n=>{if(S.sound!==false)FX[n]()};
