@@ -277,8 +277,47 @@ function firPic(v){
   return firPics[v]=c.toDataURL();
 }
 const fir=(x,y,v)=>`<image href="${firPic(v)}" x="${x-40}" y="${y-92}" width="80" height="108"/>`;
-const BOY=`<svg class="av" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#4aa3d8" stroke="#e9a033" stroke-width="6"/><path d="M22 92q28-30 56 0z" fill="#2f4a2a"/><circle cx="50" cy="53" r="25" fill="#f2bd91"/><path d="M23 52Q18 20 52 20q30 0 26 34-6-20-16-18-12 12-39 16z" fill="#5a3119"/><g fill="#3a1e0e"><circle cx="41" cy="55" r="3.500"/><circle cx="61" cy="55" r="3.500"/></g><path d="M42 66q9 8 18 0" stroke="#7a3020" stroke-width="3" fill="none"/><path d="M60 18l5-16 8 10 10-9 2 21z" fill="#ffd33c" stroke="#8a5a10" stroke-width="2"/></svg>`;
-const GIRL=`<svg class="av" id="aGirl" hidden viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#4aa3d8" stroke="#e9a033" stroke-width="6"/><path d="M22 92q28-30 56 0z" fill="#ee2f63"/><path d="M20 80Q10 18 50 18t30 62q-12-4-14-14H34q-2 10-14 14z" fill="#43200f"/><circle cx="50" cy="53" r="23" fill="#f2bd91"/><path d="M26 52Q24 26 50 26t24 26Q62 48 56 36 46 50 26 52z" fill="#43200f"/><g fill="#3a1e0e"><circle cx="41" cy="55" r="3.500"/><circle cx="60" cy="55" r="3.500"/></g><path d="M42 66q8 7 16 0" stroke="#c4455f" stroke-width="3.500" fill="none"/><circle cx="70" cy="30" r="6" fill="#ff4f9a"/></svg>`;
+const BOY=`<svg class="av" viewBox="0 0 100 110" overflow="visible"><defs><radialGradient id="bgb" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#5ec0ef"/><stop offset="100%" stop-color="#1e7ab8"/></radialGradient><radialGradient id="skinb" cx="45%" cy="38%" r="58%"><stop offset="0%" stop-color="#fdd9b5"/><stop offset="60%" stop-color="#f0aa72"/><stop offset="100%" stop-color="#d4854a"/></radialGradient><radialGradient id="eyeb" cx="40%" cy="35%" r="60%"><stop offset="0%" stop-color="#8b6240"/><stop offset="100%" stop-color="#3a1e0a"/></radialGradient><linearGradient id="hairb" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7a4a22"/><stop offset="100%" stop-color="#3a1e08"/></linearGradient><linearGradient id="crownb" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffe87a"/><stop offset="50%" stop-color="#f5c300"/><stop offset="100%" stop-color="#b87a00"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="1.2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<!-- background circle --><circle cx="50" cy="54" r="47" fill="url(#bgb)" stroke="#d4920a" stroke-width="5"/>
+<!-- body/shirt --><path d="M16 101 Q18 76 30 70 Q40 66 50 67 Q60 66 70 70 Q82 76 84 101Z" fill="#2a5c3a"/><path d="M30 70 Q38 80 50 81 Q62 80 70 70 Q60 72 50 73 Q40 72 30 70Z" fill="#1d3f28"/>
+<!-- neck --><path d="M42 66 Q42 72 50 73 Q58 72 58 66Z" fill="#f0aa72"/>
+<!-- head --><ellipse cx="50" cy="50" rx="24" ry="26" fill="url(#skinb)"/>
+<!-- ear left --><ellipse cx="26.5" cy="51" rx="3.5" ry="5" fill="#f0aa72"/><path d="M27.5 48.5 Q25 51 27.5 53.5" stroke="#d4854a" stroke-width="1" fill="none"/>
+<!-- ear right --><ellipse cx="73.5" cy="51" rx="3.5" ry="5" fill="#f0aa72"/><path d="M72.5 48.5 Q75 51 72.5 53.5" stroke="#d4854a" stroke-width="1" fill="none"/>
+<!-- hair --><path d="M26 44 Q26 20 50 20 Q74 20 74 44 Q68 36 60 34 Q55 25 50 26 Q45 25 40 34 Q32 36 26 44Z" fill="url(#hairb)"/>
+<!-- eyebrows --><path d="M36 43 Q40 41 44 43" stroke="#3a1e08" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M56 43 Q60 41 64 43" stroke="#3a1e08" stroke-width="2" fill="none" stroke-linecap="round"/>
+<!-- eyes white --><ellipse cx="40" cy="49" rx="5.5" ry="4.5" fill="#fff"/><ellipse cx="60" cy="49" rx="5.5" ry="4.5" fill="#fff"/>
+<!-- iris --><circle cx="40.5" cy="49.5" r="3.2" fill="url(#eyeb)"/><circle cx="60.5" cy="49.5" r="3.2" fill="url(#eyeb)"/>
+<!-- pupils --><circle cx="41" cy="49.5" r="1.6" fill="#1a0a00"/><circle cx="61" cy="49.5" r="1.6" fill="#1a0a00"/>
+<!-- eye shine --><circle cx="42" cy="48.2" r=".9" fill="#fff" opacity=".9"/><circle cx="62" cy="48.2" r=".9" fill="#fff" opacity=".9"/>
+<!-- lower lashes --><path d="M36 52.5 Q38 54 40 52.5" stroke="#3a1e08" stroke-width=".9" fill="none"/><path d="M56 52.5 Q58 54 60 52.5" stroke="#3a1e08" stroke-width=".9" fill="none"/>
+<!-- nose --><path d="M48 54 Q47 59 46 60 Q48 62 50 61.5 Q52 62 54 60 Q53 59 52 54" stroke="#c87a4a" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+<!-- nostrils --><ellipse cx="47" cy="61" rx="1.4" ry="1" fill="#c87a4a" opacity=".6"/><ellipse cx="53" cy="61" rx="1.4" ry="1" fill="#c87a4a" opacity=".6"/>
+<!-- mouth --><path d="M42 67 Q46 71 50 71.5 Q54 71 58 67" stroke="#b05030" stroke-width="2" fill="none" stroke-linecap="round"/>
+<!-- upper lip line --><path d="M44 66.5 Q48 65 50 65.5 Q52 65 56 66.5" stroke="#b05030" stroke-width="1.2" fill="none"/>
+<!-- cheek blush --><ellipse cx="34" cy="58" rx="5" ry="3" fill="#f0806a" opacity=".25"/><ellipse cx="66" cy="58" rx="5" ry="3" fill="#f0806a" opacity=".25"/>
+<!-- crown --><g filter="url(#glow)"><polygon points="50,2 44,13 36,8 39,20 61,20 64,8 56,13" fill="url(#crownb)" stroke="#8a5a00" stroke-width="1.2"/><circle cx="50" cy="4" r="2.5" fill="#fff" opacity=".9"/><circle cx="37.5" cy="9.5" r="1.8" fill="#fff" opacity=".8"/><circle cx="62.5" cy="9.5" r="1.8" fill="#fff" opacity=".8"/><rect x="38" y="20" width="24" height="3" rx="1" fill="#c89000"/></g></svg>`;
+const GIRL=`<svg class="av" id="aGirl" hidden viewBox="0 0 100 110" overflow="visible"><defs><radialGradient id="bgg" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#5ec0ef"/><stop offset="100%" stop-color="#1e7ab8"/></radialGradient><radialGradient id="sking" cx="45%" cy="38%" r="58%"><stop offset="0%" stop-color="#fdd9b5"/><stop offset="60%" stop-color="#f0aa72"/><stop offset="100%" stop-color="#d4854a"/></radialGradient><radialGradient id="eyeg" cx="40%" cy="35%" r="60%"><stop offset="0%" stop-color="#6a8ecb"/><stop offset="100%" stop-color="#2a3e7a"/></radialGradient><linearGradient id="hairg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#5a2a08"/><stop offset="100%" stop-color="#2a1004"/></linearGradient><linearGradient id="crowng" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffe87a"/><stop offset="50%" stop-color="#f5c300"/><stop offset="100%" stop-color="#b87a00"/></linearGradient><filter id="glowg"><feGaussianBlur stdDeviation="1.2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<!-- background circle --><circle cx="50" cy="54" r="47" fill="url(#bgg)" stroke="#d4920a" stroke-width="5"/>
+<!-- body/top --><path d="M16 101 Q18 74 30 68 Q40 63 50 64 Q60 63 70 68 Q82 74 84 101Z" fill="#c0305a"/><path d="M30 68 Q38 78 50 79 Q62 78 70 68 Q60 70 50 71 Q40 70 30 68Z" fill="#8a1a3a"/>
+<!-- neck --><path d="M43 65 Q43 71 50 72 Q57 71 57 65Z" fill="#f0aa72"/>
+<!-- head --><ellipse cx="50" cy="50" rx="23" ry="25" fill="url(#sking)"/>
+<!-- ear left --><ellipse cx="27" cy="51" rx="3.2" ry="4.8" fill="#f0aa72"/><path d="M28 49 Q25.5 51 28 53" stroke="#d4854a" stroke-width="1" fill="none"/>
+<!-- ear right --><ellipse cx="73" cy="51" rx="3.2" ry="4.8" fill="#f0aa72"/><path d="M72 49 Q74.5 51 72 53" stroke="#d4854a" stroke-width="1" fill="none"/>
+<!-- long hair back --><path d="M26 44 Q24 60 26 80 Q38 86 50 86 Q62 86 74 80 Q76 60 74 44 Q70 56 66 62 Q58 72 50 72 Q42 72 34 62 Q30 56 26 44Z" fill="#3a1a06"/>
+<!-- hair top --><path d="M26 44 Q26 20 50 20 Q74 20 74 44 Q68 36 60 32 Q55 24 50 25 Q45 24 40 32 Q32 36 26 44Z" fill="url(#hairg)"/>
+<!-- hair side curls --><path d="M26 56 Q20 60 22 68 Q24 72 28 70" stroke="#3a1a06" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M74 56 Q80 60 78 68 Q76 72 72 70" stroke="#3a1a06" stroke-width="4" fill="none" stroke-linecap="round"/>
+<!-- eyebrows (arched) --><path d="M35 43 Q39 40 44 42" stroke="#3a1a06" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M56 42 Q61 40 65 43" stroke="#3a1a06" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<!-- eyes white --><ellipse cx="40" cy="49" rx="5.5" ry="4.5" fill="#fff"/><ellipse cx="60" cy="49" rx="5.5" ry="4.5" fill="#fff"/>
+<!-- iris --><circle cx="40.5" cy="49.5" r="3.3" fill="url(#eyeg)"/><circle cx="60.5" cy="49.5" r="3.3" fill="url(#eyeg)"/>
+<!-- pupils --><circle cx="41" cy="49.5" r="1.6" fill="#1a0a00"/><circle cx="61" cy="49.5" r="1.6" fill="#1a0a00"/>
+<!-- eye shine --><circle cx="42" cy="48" r=".9" fill="#fff" opacity=".95"/><circle cx="62" cy="48" r=".9" fill="#fff" opacity=".95"/>
+<!-- upper lashes --><path d="M35 46.5 Q37.5 44.5 40 46" stroke="#2a1004" stroke-width="1.2" fill="none"/><path d="M55 46 Q57.5 44.5 60 46.5" stroke="#2a1004" stroke-width="1.2" fill="none"/>
+<!-- nose --><path d="M48.5 54 Q48 59 47 60 Q48.5 62 50 61.5 Q51.5 62 53 60 Q52 59 51.5 54" stroke="#c87a4a" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+<!-- nostrils --><ellipse cx="47.5" cy="61" rx="1.3" ry=".9" fill="#c87a4a" opacity=".55"/><ellipse cx="52.5" cy="61" rx="1.3" ry=".9" fill="#c87a4a" opacity=".55"/>
+<!-- lips --><path d="M43 67 Q46.5 70.5 50 71 Q53.5 70.5 57 67" stroke="#c0305a" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M44.5 66.5 Q47.5 64.5 50 65 Q52.5 64.5 55.5 66.5" stroke="#d04070" stroke-width="1.3" fill="none"/>
+<!-- cheek blush --><ellipse cx="33" cy="57" rx="5.5" ry="3.5" fill="#f06080" opacity=".28"/><ellipse cx="67" cy="57" rx="5.5" ry="3.5" fill="#f06080" opacity=".28"/>
+<!-- crown --><g filter="url(#glowg)"><polygon points="50,2 44,13 36,8 39,20 61,20 64,8 56,13" fill="url(#crowng)" stroke="#8a5a00" stroke-width="1.2"/><circle cx="50" cy="4" r="2.5" fill="#fff" opacity=".9"/><circle cx="37.5" cy="9.5" r="1.8" fill="#fff" opacity=".8"/><circle cx="62.5" cy="9.5" r="1.8" fill="#fff" opacity=".8"/><rect x="38" y="20" width="24" height="3" rx="1" fill="#c89000"/></g></svg>`;
 const FACE={aProf:`<i class="plate wd"></i>${BOY.replace('<svg ','<svg id="aBoy" ')}${GIRL}<b id="aNew" hidden></b><i class="bar"></i><i class="st">${STAR}</i>`,
 aShop:'<i class="coin">★</i><i class="slot"></i>',aPlus:'+',
 aShare:ico('M18 2a3 3 0 11-2.400 4.800l-7 3.700v3l7 3.700a3 3 0 11-.9 1.800l-7-3.700a3 3 0 110-6.600l7-3.700A3 3 0 0118 2z'),aGear:GEAR,
@@ -310,8 +349,8 @@ ${B}#aPlay>svg.lf{position:absolute;top:50%;margin-top:-3.900cqw;width:6.200cqw;
 ${B}#aShare,${B}#aGear{border-radius:50%}
 ${B}#aPlus{border-radius:50%;background:linear-gradient(#9be33c,#3f9410);color:#fff;font-size:3.200cqw}
 ${B}#aProf{background:none;border:0;box-shadow:none}
-#aProf i{position:absolute}#aNew{position:absolute;right:0;top:0;padding:.2cqw .8cqw;border-radius:2cqw;background:#e0343f;color:#fff;border:.2cqw solid #fff;font:800 1.4cqw 'Baloo 2',sans-serif}#aProf .plate{left:16%;right:5%;top:9%;bottom:11%;border-radius:1.300cqw}
-${B} .av{position:absolute;left:0;top:4%;width:35%;height:92%}
+#aProf i{position:absolute}#aNew{position:absolute;right:0;top:0;padding:.2cqw .8cqw;border-radius:2cqw;background:#e0343f;color:#fff;border:.2cqw solid #fff;font:800 1.4cqw 'Baloo 2',sans-serif}#aProf .plate{left:16%;right:5%;top:9%;bottom:11%;border-radius:1.300cqw}#aProf{overflow:visible}
+${B} .av{position:absolute;left:-2%;top:-4%;width:38%;height:100%;overflow:visible}
 #aProf .bar{left:44%;width:43%;top:58%;height:21%;border-radius:1cqw;background:#5a2a0c}
 #aProf .st{left:37%;top:53%;color:#ffd33c;filter:drop-shadow(0 .1cqw 0 #7a4408)}
 #aShop i{position:absolute;font-style:normal}#aShop .coin{left:-.3cqw;width:3.600cqw;height:3.600cqw;line-height:3.600cqw;border-radius:50%;background:#ffc526;border:.25cqw solid #9a6208;color:#a86c00;font-size:2cqw}
