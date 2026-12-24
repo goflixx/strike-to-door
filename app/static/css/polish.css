@@ -1,9 +1,8 @@
-/* Play button: smaller, clean and still */
-body #art #aPlay{scale:.72;background:linear-gradient(#ffa62b,#f07c12) !important;border:.3cqw solid #ffd9a0 !important;border-radius:2.4cqw !important;color:#fff !important;font-size:5.2cqw !important;text-shadow:0 .2cqw .3cqw #7a3300 !important;box-shadow:0 .6cqw 0 #a9520a,0 1cqw 1.4cqw #0006 !important}
-body #art #aPlay>svg:not(.lf){width:4.4cqw;height:4.4cqw}
+/* Play button: same wooden style as Shop and Settings, just a bit bigger */
+body #art #aPlay{scale:.7}
 body #art #aPlay>svg.lf{display:none}
-body #art #aPlay:hover{filter:brightness(1.06)}
-body #art #aPlay:active{translate:0 .4cqw;box-shadow:0 .2cqw 0 #a9520a !important}
+body #art #aPlay:hover{filter:brightness(1.08)}
+body #art #aPlay:active{translate:0 .4cqw}
 /* Settings */
 #set{width:min(360px,90vw);padding:18px;border:1px solid #ffffff24;border-radius:24px;background:linear-gradient(#183544,#0d1e27);box-shadow:0 24px 60px #000a;font-size:24px}
 #set button{display:flex;align-items:center;gap:12px;margin:8px 0;padding:12px 16px;text-align:left;border:1px solid #ffffff1f;border-radius:14px;background:#ffffff12;color:#fff;box-shadow:none;font-size:16px}
