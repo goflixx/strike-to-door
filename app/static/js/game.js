@@ -1,4 +1,3 @@
-
 const $=id=>document.getElementById(id);
 const LEVELS = window.TwinTrekLevels;
 
@@ -627,6 +626,7 @@ async function sync(){if(!user||syncing)return;syncing=true;let again=false;
   }catch{if(look)S.newLook=1}
   syncing=false;if(again)sync()}
 fetch('/api/me?who='+encodeURIComponent(S.who||'')).then(r=>r.json()).then(d=>{if(d.gone){wipe();return location.reload()}user=d.name;uid=d.id;utag=d.tag;if(!user)return;
+  inbox();
   if(S.who&&S.who!==uid){Object.assign(S,{coins:0,own:[],look:{},add:0,newLook:0,who:''});try{localStorage.removeItem('adv')}catch{}pick=null;keep();cards();dress(0,S.look)}
   sync()}).catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
@@ -639,16 +639,45 @@ let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
 function install(){if(ask)ask.prompt();ask=null}
 const api=async(path,body)=>{const r=await fetch('/api/'+path,body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:'Something went wrong.');return d};
 const oops=e=>$('pmsg').textContent=e.message;
-const rows=(el,list,add)=>el.replaceChildren(...list.map(f=>{const p=document.createElement('p');p.textContent=`${f.name} · ${f.tag} `;
-  if(add){const b=document.createElement('button');b.textContent='Add';b.onclick=()=>api('friend',{id:f.id}).then(card).then(()=>b.textContent='Added').catch(oops);p.append(b)}return p}));
-async function card(){const d=await api('card');$('pa').value=d.age||'';$('sage').textContent=d.age||'–';rows($('flist'),d.friends)}
-function openProfile(){$('pmsg').textContent='';$('found').replaceChildren();
-  $('pid').textContent=user?'User ID: '+utag:'Sign in to get a user ID, change your name and add friends.';$('acc').hidden=!user;$('pn').value=user||'';$('pg').value=S.look.g||'boy';
-  $('pname').textContent=user||'Guest explorer';$('pface').src=picture(S.look,false,S.look.g==='girl');$('sage').textContent='–';$('smaps').textContent=Math.min(saved(),LEVELS.length)+'/'+LEVELS.length;$('scoin').textContent=S.coins;$('sfit').textContent=S.own.length;
+const el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
+const post=(path,id)=>api(path,{id}).then(card).catch(oops);
+function row(name,note,actions){const p=el('p',''),who=el('span',name,'who'),acts=el('span','','acts');if(note)who.append(el('small',note));
+  for(const [label,fn,cls] of actions){const b=el('button',label,cls);b.type='button';b.onclick=()=>fn(b);acts.append(b)}p.append(who,acts);return p}
+// the "1 new" tag on the profile button
+let fresh=0;
+function badge(n){fresh=n;const b=$('aNew');if(b){b.textContent=n+' new';b.hidden=!n}}
+const inbox=()=>user&&api('inbox').then(d=>badge(d.new)).catch(()=>{});
+async function card(){const d=await api('card');$('pa').value=d.age||'';$('sage').textContent=d.age||'–';
+  $('reqbox').hidden=!d.requests.length;
+  $('reqs').replaceChildren(...d.requests.map(f=>row(f.name,'wants to be your friend',[['Accept',()=>post('friend',f.id),'go'],['Ignore',()=>post('unfriend',f.id)]])));
+  $('flist').replaceChildren(...d.friends.map(f=>{const acts=[['Remove',b=>{if(b.textContent==='Remove')b.textContent='Confirm remove';else post('unfriend',f.id)},'quiet']];
+    if(f.mutual)acts.unshift(['Message',()=>openChat(f.id),'go']);
+    const p=row(f.name,f.mutual?'':'waiting for them to add you',acts);if(f.unread)p.querySelector('.who').append(el('b',f.unread+' new','new'));return p}));
+  if(!d.friends.length)$('flist').replaceChildren(el('p','No friends yet. Search by name or user ID.','empty'));
+  inbox()}
+let chat=null,chatSeen='';
+async function loadChat(){const id=chat;if(!id)return;const d=await api('messages?friend='+id);if(chat!==id)return;$('cname').textContent=d.name;
+  const key=JSON.stringify(d.messages);if(key===chatSeen)return;chatSeen=key;
+  $('clog').replaceChildren(...d.messages.map(m=>{const p=el('p','',m.mine?'mine':'');p.append(el('small',m.mine?'You':d.name),el('span',m.text));return p}));
+  if(!d.messages.length)$('clog').replaceChildren(el('p','No messages yet. Say hello.','empty'));$('clog').scrollTop=$('clog').scrollHeight;inbox()}
+function showChat(id){chat=id;chatSeen='';$('chat').hidden=!id;$('social').hidden=!!id;$('pmsg').textContent='';$('clog').replaceChildren();$('cname').textContent=$('ctext').value=''}
+const openChat=id=>{showChat(id);loadChat().then(()=>$('chat').scrollIntoView({block:'nearest'})).catch(oops)};
+$('cback').onclick=()=>{showChat(null);card().catch(oops)};
+$('csend').onclick=()=>{const text=$('ctext').value.trim(),b=$('csend');if(!text||b.disabled)return;b.disabled=true;
+  api('message',{id:chat,text}).then(()=>{$('ctext').value='';$('pmsg').textContent='';return loadChat()}).catch(oops).finally(()=>b.disabled=false)};
+$('ctext').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')$('csend').click()};
+setInterval(()=>{if(playing||document.hidden)return;if($('prof').open&&chat)loadChat().catch(oops);else inbox()},8000);
+const face=()=>{const girl=S.look.g==='girl';$('pface').src=picture(S.look,false,girl);
+  for(const b of $('pg').children)b.setAttribute('aria-pressed',(b.dataset.g==='girl')===girl)};
+function openProfile(){$('pmsg').textContent='';$('found').replaceChildren();showChat(null);
+  $('pid').textContent=user?'ID: '+utag:'Sign in to get a user ID, change your name and add friends.';$('acc').hidden=!user;$('pn').value=user||'';
+  $('pname').textContent=user||'Guest explorer';face();$('sage').textContent='–';$('smaps').textContent=Math.min(saved(),LEVELS.length)+'/'+LEVELS.length;$('scoin').textContent=S.coins;$('sfit').textContent=S.own.length;
   $('pown').textContent=Object.entries(ITEMS).flatMap(([t,l])=>l.filter(x=>x[2]&&S.own.includes(t+x[0])).map(x=>`${x[1]} (${t})`)).join(', ')||'Nothing yet.';
   $('prof').showModal();if(user)card().catch(oops)}
 $('px').onclick=()=>$('prof').close();
-$('pg').onchange=()=>{S.look={...S.look,g:$('pg').value};S.newLook=1;dress(0,S.look);save();$('pface').src=picture(S.look,false,S.look.g==='girl')};
+$('pg').onclick=e=>{const g=e.target.dataset.g;if(!g||g===(S.look.g||'boy'))return;S.look={...S.look,g};S.newLook=1;dress(0,S.look);save();face()};
 $('psave').onclick=()=>api('card',{name:$('pn').value,age:$('pa').value}).then(()=>location.reload()).catch(oops);
-$('pfind').onclick=()=>api('search?q='+encodeURIComponent($('pq').value.trim())).then(d=>{rows($('found'),d,1);$('pmsg').textContent=d.length?'':'No player found.'}).catch(oops);
+$('pfind').onclick=()=>api('search?q='+encodeURIComponent($('pq').value.trim())).then(d=>{
+  $('found').replaceChildren(...d.map(f=>row(f.name,'',[['Add',b=>api('friend',{id:f.id}).then(card).then(()=>{b.textContent='Added';b.disabled=true}).catch(oops),'go']])));
+  $('pmsg').textContent=d.length?'':'No player found.'}).catch(oops);
 save();dress(0,S.look);cards();build(0);requestAnimationFrame(frame);
