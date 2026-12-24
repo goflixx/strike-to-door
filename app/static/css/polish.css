@@ -24,3 +24,13 @@ body #art #aPlay:active{translate:0 .4cqw}
 #prof #ctext{border-radius:22px}#prof #csend,#prof #emob{border-radius:22px}
 /* stop the phone treating game touches as scroll or zoom */
 .pad{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* Message button, chat list, small emoji keyboard */
+#art #aMsg{font-size:1.5cqw}
+#aMsgNew{position:absolute;right:-.6cqw;top:-.9cqw;min-width:1.8cqw;border-radius:2cqw;background:#e0343f;color:#fff;font-size:1.3cqw}
+#prof.msgs[open]{display:block;width:min(420px,94vw)}
+#prof.msgs aside,#prof.msgs section>:not(#acc):not(#pmsg),#prof.msgs #acc>:not(#chats):not(#chat),#prof:not(.msgs) #chats{display:none}
+#prof #clist button{display:flex;gap:10px;align-items:center;width:100%;margin:6px 0;text-align:left}
+#clist .who{flex:1;min-width:0}#clist small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:400;color:#9fb6c0}
+#clist b{padding:1px 8px;border-radius:20px;background:#22c55e;color:#06250f}
+#emo{display:grid;grid-template-columns:repeat(8,1fr);gap:0;max-height:108px;overflow-y:auto;touch-action:pan-y}
+#prof #emo button{padding:4px 0;border:0;background:none;font-size:20px}
