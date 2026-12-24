@@ -53,8 +53,9 @@ async def adv(ws: WebSocket):
         if all(room["seats"]):
             kind = "back" if room["started"] else "start"
             room["started"] = True
-            for p in room["seats"]:
-                await send(p, {"t": kind})
+            for i, p in enumerate(room["seats"]):
+                other = await asyncio.to_thread(pal, room["who"][i], room["who"][1 - i])
+                await send(p, {"t": kind, "pal": other})
         while True:
             m = await ws.receive_json()
             if room["seats"][me] is not ws:   # replaced by a newer connection
@@ -72,3 +73,59 @@ async def adv(ws: WebSocket):
             i = room["seats"].index(ws)
             room["seats"][i], room["idle"] = None, time.time()
             await send(room["seats"][1 - i], {"t": "away"})
+
+
+def pal(mine, theirs):   # the other player, for the friend request
+    if not auth.URI:
+        return None
+    a, b = (auth.db().users.find_one({"name": auth.user_name(x)}) for x in (mine, theirs))
+    if not a or not b or a["_id"] == b["_id"]:
+        return None
+    friend = b["_id"] in a.get("friends", []) and a["_id"] in b.get("friends", [])
+    return {"id": str(b["_id"]), "name": b["name"], "friend": friend}
+
+
+waiting = {}   # public waiting room: id -> player
+
+
+async def roster():
+    for k, p in list(waiting.items()):
+        await send(p["ws"], {"t": "players", "list": [{"id": i, "name": q["name"]}
+                   for i, q in list(waiting.items()) if i != k]})
+
+
+@router.websocket("/lobby")
+async def lobby(ws: WebSocket):
+    await ws.accept()
+    key, sid = secrets.token_hex(4), ws.cookies.get("sid")
+    name = await asyncio.to_thread(auth.user_name, sid) if auth.URI else "Player " + key[:4]
+    if not name:
+        return await send(ws, {"t": "error", "msg": "Sign in to play online."})
+    me = waiting[key] = {"ws": ws, "name": name, "asked": set()}
+    try:
+        await roster()
+        while True:
+            m = await ws.receive_json()
+            t, other = m.get("t"), waiting.get(str(m.get("id")))
+            if not other or other is me:
+                continue
+            if t == "invite":
+                me["asked"].add(str(m["id"]))
+                await send(other["ws"], {"t": "invite", "id": key, "name": name})
+            elif t == "decline" and key in other["asked"]:
+                other["asked"].discard(key)
+                await send(other["ws"], {"t": "declined", "name": name})
+            elif t == "accept" and key in other["asked"]:
+                waiting.pop(key, None)
+                waiting.pop(str(m["id"]), None)
+                code = secrets.token_hex(3).upper()
+                rooms[code] = {"seats": [None, None], "started": False, "public": True,
+                               "who": [None, None], "idle": time.time()}
+                await send(other["ws"], {"t": "match", "code": code, "me": 0})   # inviter's map
+                await send(ws, {"t": "match", "code": code, "me": 1})
+                await roster()
+    except (WebSocketDisconnect, RuntimeError, ValueError, AttributeError):
+        pass
+    finally:
+        waiting.pop(key, None)
+        await roster()
