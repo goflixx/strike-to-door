@@ -1,0 +1,24 @@
+/* Play button */
+body #art #aPlay{background:linear-gradient(110deg,#0000 40%,#fff9 50%,#0000 60%) 0 0/250% 100%,linear-gradient(#ffe36b,#ff9f1c 55%,#f4621f);border:.45cqw solid #fff3c4;border-radius:5cqw;color:#fff;text-shadow:0 .35cqw 0 #9c3506;box-shadow:0 .9cqw 0 #9c3506,0 1.6cqw 2.4cqw #0007,inset 0 .5cqw 0 #fff8;animation:shine 3s linear infinite,glow 1.6s ease-in-out infinite alternate}
+body #art #aPlay:active{translate:0 .6cqw;box-shadow:0 .3cqw 0 #9c3506,inset 0 .5cqw 0 #fff8}
+@keyframes shine{from{background-position:150% 0,0 0}to{background-position:-100% 0,0 0}}
+@keyframes glow{to{filter:brightness(1.12) drop-shadow(0 0 1.4cqw #ffd54a)}}
+/* Settings */
+#set{width:min(360px,90vw);padding:18px;border:1px solid #ffffff24;border-radius:24px;background:linear-gradient(#183544,#0d1e27);box-shadow:0 24px 60px #000a;font-size:24px}
+#set button{display:flex;align-items:center;gap:12px;margin:8px 0;padding:12px 16px;text-align:left;border:1px solid #ffffff1f;border-radius:14px;background:#ffffff12;color:#fff;box-shadow:none;font-size:16px}
+#set button:hover,#set button:focus-visible{background:#ffffff24;outline:2px solid #ffc861}
+#sMus::before{content:'🎵'}#sFx::before{content:'🔔'}#sPads::before{content:'🎮'}#sAuth::before{content:'👤'}#sInst::before{content:'📲'}#sDel::before{content:'🗑️'}
+#set #sDel{color:#ff9b9b}#set #sPads[hidden],#set button[hidden]{display:none}
+#set form button{justify-content:center;background:#ffc861;color:#3d1c06}
+/* Friends and chat */
+.who::before{content:'';display:none}#flist p.on .who small,#cname small.on{color:#4ade80}
+#flist p.on .who::before{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:#22c55e}
+#flist p,#found p,#reqs p{border:1px solid #ffffff1f;border-radius:16px}
+#cname small{display:block;font-size:11px;font-weight:400;color:#9fb6c0}
+#clog{height:300px;gap:8px;border:1px solid #ffffff1f;border-radius:18px;background:radial-gradient(#ffffff0d 1px,#0000 1.5px) 0 0/18px 18px,#0a151c}
+#clog p{padding:8px 12px 5px;border:2px solid #5eb8d9;border-radius:18px 18px 18px 4px;background:#173441;font-size:14px;white-space:pre-wrap}
+#clog p.mine{border-color:#ff9ecb;border-radius:18px 18px 4px 18px;background:#4a2440}
+#clog p.empty{align-self:center;border:0;background:none}
+#clog small{text-align:right;font-size:10px;color:#b9cdd6}#clog i{margin-left:5px;font-style:normal;letter-spacing:-3px;color:#b9cdd6}#clog i.seen{color:#4ade80}
+#emo{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}#emo[hidden]{display:none}#prof #emo button{padding:5px 8px;font-size:20px}
+#prof #ctext{border-radius:22px}#prof #csend,#prof #emob{border-radius:22px}
