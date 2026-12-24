@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "run.mistral.cloud.defiant_ellynn_goflixbots_c1e5ba2a.twa",
+    "sha256_cert_fingerprints": ["EB:29:86:89:CC:D2:57:3F:46:50:CF:33:69:39:8D:9D:7F:47:0B:11:3B:00:81:CE:B4:28:18:67:81:1B:0F:2A"]
+  }
+}]
