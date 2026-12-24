@@ -115,21 +115,60 @@ const v=g.createRadialGradient(x0+X/2,y0+Y/2,Math.max(X,Y)*.28,x0+X/2,y0+Y/2,Mat
 const ico=d=>`<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="${d}"/></svg>`;
 const GEAR=ico('M10 2h4l.5 3 2 1L19 4l2 3-2 3v3l3 1-1 4-3-.5-2 2v3h-4l-1-3h-2l-2 2-3-3 2-2-1-2-3-.5v-4l3-.5 1-2-2-3 3-3 3 2 2-1zM12 8a4 4 0 100 8 4 4 0 000-8z');
 const STAR=ico('M12 1l3.3 7 7.7 1-5.6 5.3 1.4 7.7-6.800-3.800L5.2 22l1.4-7.700L1 9l7.7-1z');
-// a leaf 100 long: toothed edge, two shaded halves, midrib and side veins
-const TONES=[['#b4d65a','#5c9a2a','#3f7a1e','#234d12'],['#8fc23f','#3f7d1f','#2c5f17','#17390c'],['#d3cc55','#8a9a2c','#6b7a1f','#3f4a10']];
-function leaf(x,y,a,len,tone,id){const mid=t=>5*Math.sin(t*3.14),pt=(t,d,i)=>{const w=29*Math.pow(Math.sin(Math.PI*Math.pow(t,.72)),.85)*(i%2?1:.89);return `${(12+88*t).toFixed(1)} ${(mid(t)+d*w).toFixed(1)}`};
-  const line=Array.from({length:21},(_,i)=>`${12+88*i/20} ${mid(i/20).toFixed(1)}`),half=d=>`M${line.join('L')}L${Array.from({length:27},(_,i)=>pt(1-i/26,d,i)).join('L')}Z`;
-  const veins=[.12,.27,.42,.56,.7,.82].map(t=>{const X=12+88*t;return [-1,1].map(d=>`M${X} ${mid(t)}Q${X+9} ${mid(t)+d*9} ${X+17} ${mid(t+.16)+d*21*Math.sin(Math.PI*Math.pow(Math.min(1,t+.16),.72))}`).join('')}).join('');
-  return `<g transform="translate(${x} ${y}) rotate(${a}) scale(${len/100})"><path d="${half(-1)}${half(1)}" fill="#000" opacity=".32" transform="translate(3 7)"/>
-<path d="M0 0Q7 1 14 ${mid(.02)}" stroke="#5a4a1e" stroke-width="4" fill="none"/>
-<path d="${half(-1)}" fill="url(#${id}a${tone})"/><path d="${half(1)}" fill="url(#${id}b${tone})"/>
-<path d="${veins}" stroke="#e4f0a0" stroke-width="1.1" opacity=".55" fill="none"/>
-<path d="M${line.slice(0,19).join('L')}" stroke="#dbe98f" stroke-width="2.4" stroke-linecap="round" fill="none"/></g>`}
-const leafPaint=id=>`<defs>${TONES.map(([a,b,c,d],i)=>`<linearGradient id="${id}a${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${b}"/><stop offset=".7" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><linearGradient id="${id}b${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${d}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join('')}</defs>`;
+// a leaf 100 long, painted once on a canvas: toothed edge, pointed tip, veins, folds and blemishes
+const leafPics={};
+function leafPic(tone,v){
+  const key=tone+'-'+v;if(leafPics[key])return leafPics[key];
+  const S=6,c=Object.assign(document.createElement('canvas'),{width:104*S,height:76*S}),g=c.getContext('2d');
+  let n=tone*131+v*977+7;const R=(a=0,b=1)=>a+(b-a)*((n=n*16807%2147483647)/2147483647);
+  const [lit,mid,dark,vein]=[['#8cb83c','#55892a','#2c551b','#cddc8a'],['#6da032','#3b6d22','#1d3d14','#b4cc74'],['#b0b83e','#748a2a','#3f561c','#e6dd96']][tone];
+  g.scale(S,S);g.translate(0,38);g.lineCap=g.lineJoin='round';
+  const bend=(v?-1:1)*R(2.5,4.5),my=t=>bend*Math.sin(t*3.14),X=t=>12+88*t;
+  const wide=(t,d)=>25*(d<0?1:R0)*Math.pow(Math.sin(Math.PI*Math.pow(t,.68)),.92)*(1-.22*t*t*t);
+  const R0=R(.86,.96),edge=d=>Array.from({length:121},(_,i)=>{const t=i/120,tooth=(t*19+(d>0?.5:0))%1;
+    return[X(t),my(t)+d*wide(t,d)*(t>.08&&t<.93?.945+.075*tooth:1)]});
+  const up=edge(-1),low=edge(1),path=pts=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y))};
+  const whole=()=>{path([...up,...low.slice().reverse()]);g.closePath()};
+  // stalk
+  g.strokeStyle='#6d6a26';g.lineWidth=2.4;g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(7,.5,X(.02),my(.02));g.stroke();
+  g.save();whole();g.clip();
+  // blade: one half catches the light, the other turns away
+  for(const [d,a,b] of [[-1,mid,lit],[1,dark,mid]]){const q=g.createLinearGradient(12,0,100,d*24);q.addColorStop(0,a);q.addColorStop(.65,b);q.addColorStop(1,a);
+    g.fillStyle=q;path([...Array.from({length:61},(_,i)=>[X(i/60),my(i/60)]),...(d<0?up:low).slice().reverse()]);g.fill()}
+  // uneven colour
+  const blot=(x,y,r,col)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,col);q.addColorStop(1,col.slice(0,7)+'00');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)};
+  for(let i=0;i<70;i++)blot(R(14,100),R(-26,26),R(3,11),[lit+'55',dark+'55','#d8c84a26'][i%3]);
+  // side veins, with a fold of shade and light following each one
+  const stroke=(p,w,col)=>{for(let i=0;i<20;i++){const at=u=>[0,1].map(k=>(1-u)*(1-u)*p[0][k]+2*(1-u)*u*p[1][k]+u*u*p[2][k]);
+    g.strokeStyle=col;g.lineWidth=w*(1-i/23);g.beginPath();g.moveTo(...at(i/20));g.lineTo(...at((i+1)/20));g.stroke()}};
+  for(const d of[-1,1])for(let k=0;k<7;k++){const t=.08+k*.115+(d>0?.04:0)+R(-.012,.012),e=Math.min(.97,t+.2),
+      p=[[X(t),my(t)],[X(t+.13),my(t)+d*wide(t+.11,d)*.52],[X(e),my(e)+d*wide(e,d)*.93]],off=q=>p.map(([x,y])=>[x+q,y]);
+    g.globalAlpha=.3;stroke(off(3.2),3.4,dark);g.globalAlpha=.2;stroke(off(-2.6),2.6,lit);
+    g.globalAlpha=.5;stroke(off(.55),.9,dark);g.globalAlpha=.85;stroke(p,.85,vein);
+    for(let j=1;j<5;j++){const u=j/5.5,q=[0,1].map(i=>(1-u)*(1-u)*p[0][i]+2*(1-u)*u*p[1][i]+u*u*p[2][i]);
+      g.globalAlpha=.4;stroke([q,[q[0]+R(1,4),q[1]+d*R(1,3)],[q[0]+R(3,8),q[1]+d*R(3,7)]],.4,vein)}}
+  // fine net of tiny veins and grain
+  g.lineWidth=.16;g.strokeStyle=vein;g.globalAlpha=.3;
+  for(let i=0;i<900;i++){const x=R(13,99),y=R(-27,27);g.beginPath();g.moveTo(x,y);g.lineTo(x+R(-2,2),y+R(-2,2));g.lineTo(x+R(-3,3),y+R(-3,3));g.stroke()}
+  for(let i=0;i<2600;i++){g.globalAlpha=R(.05,.22);g.fillStyle=i%2?'#f2ffc0':'#0d2206';g.fillRect(R(12,100),R(-28,28),R(.2,.7),R(.2,.7))}
+  g.globalAlpha=1;
+  // midrib
+  const rib=[[X(0),my(0)],[X(.5),my(.5)*2-my(0)],[X(.96),my(.96)]];
+  stroke(rib.map(([x,y])=>[x,y+.8]),2.4,dark);stroke(rib,2,vein);
+  // waxy shine, browned edge and a few spots
+  blot(R(40,62),-R(8,13),17,'#ffffff40');blot(R(70,82),-R(3,8),9,'#ffffff30');
+  whole();g.strokeStyle='#5c5a14';g.globalAlpha=.55;g.lineWidth=1.3;g.stroke();g.globalAlpha=1;
+  for(let i=0;i<4;i++){const t=R(.2,.9),d=i%2?1:-1,x=X(t),y=my(t)+d*wide(t,d)*R(.5,.95);blot(x,y,R(1.2,2.8),'#7a4a12cc')}
+  blot(100,my(1),7,'#8a621acc');
+  g.restore();
+  return leafPics[key]={url:c.toDataURL(),shadow:'M'+[...up,...low.slice().reverse()].map(([x,y])=>x.toFixed(1)+' '+y.toFixed(1)).join('L')+'Z'};
+}
+function leaf(x,y,a,len,tone){const p=leafPic(tone,Math.abs(Math.round(a+len))%2);
+  return `<g transform="translate(${x} ${y}) rotate(${a}) scale(${len/100})"><path d="${p.shadow}" fill="#000" opacity=".28" transform="translate(3 6)"/><image href="${p.url}" x="0" y="-38" width="104" height="76"/></g>`}
 // twig pointing left from (0,0) with five leaves
-const sprig=(id,k=1)=>`<path d="M-4 2Q-28 -2 -52 -8M-20 -3Q-30 -20 -38 -30M-26 -3Q-36 14 -44 26" stroke="#5b3d1c" stroke-width="5" fill="none" stroke-linecap="round"/>`+
-  leaf(-36,-28,-128,56,1,id)+leaf(-42,24,128,58,2,id)+leaf(-20,-4,-158,66,2,id)+leaf(-30,4,154,68,1,id)+leaf(-50,-8,-174,74,0,id);
-const leaves=c=>`<svg class="lf ${c}" viewBox="-130 -90 144 180" overflow="visible">${leafPaint('pl'+c)}${sprig('pl'+c)}</svg>`;
+const sprig=()=>`<path d="M-4 2Q-28 -2 -52 -8M-20 -3Q-30 -20 -38 -30M-26 -3Q-36 14 -44 26" stroke="#5b4a1e" stroke-width="4" fill="none" stroke-linecap="round"/>`+
+  leaf(-36,-28,-128,56,1)+leaf(-42,24,128,58,2)+leaf(-20,-4,-158,66,2)+leaf(-30,4,154,68,1)+leaf(-50,-8,-174,74,0);
+const leaves=c=>`<svg class="lf ${c}" viewBox="-130 -90 144 180" overflow="visible">${sprig()}</svg>`;
 // a pine with ragged needle boughs
 const fir=(x,y)=>{let out=`<rect x="${x-4}" y="${y-8}" width="8" height="16" fill="#4a2a10"/>`;for(let i=5;i>=0;i--){const top=y-56+i*9,w=11+i*5.200,b=top+17;
   const edge=Array.from({length:11},(_,j)=>`${x-w+j*w/5} ${b+(j%2?-5:2)-Math.abs(j-5)*-.6}`).join('L');
@@ -147,9 +186,9 @@ const depth3d=word(22,'fill="#000" stroke="#000" stroke-width="20" opacity=".3"'
   Array.from({length:14},(_,i)=>word(14-i,`fill="hsl(27,72%,${17+i*1.6}%)" stroke="hsl(27,72%,${17+i*1.6}%)" stroke-width="7"`)).join('')+
   word(-1.500,'fill="#fff" stroke="#4a2208" stroke-width="9"')+word(1,'fill="url(#gTwin)"');
 const TITLE=`<svg id="aTitle" overflow="visible" style="${pos(466,40,740,345)}" viewBox="0 0 740 345" font-family="'Baloo 2',sans-serif" font-weight="800" text-anchor="middle">
-${leafPaint('tt')}${[[165,75],[215,55],[525,55],[580,80]].map(([x,y])=>fir(x,y)).join('')}
-<g transform="translate(100 138) rotate(24)">${sprig('tt')}</g><g transform="translate(100 234) rotate(-22)">${sprig('tt')}</g>
-<g transform="translate(640 138) scale(-1 1) rotate(24)">${sprig('tt')}</g><g transform="translate(640 234) scale(-1 1) rotate(-22)">${sprig('tt')}</g>
+${[[165,75],[215,55],[525,55],[580,80]].map(([x,y])=>fir(x,y)).join('')}
+<g transform="translate(100 138) rotate(24)">${sprig()}</g><g transform="translate(100 234) rotate(-22)">${sprig()}</g>
+<g transform="translate(640 138) scale(-1 1) rotate(24)">${sprig()}</g><g transform="translate(640 234) scale(-1 1) rotate(-22)">${sprig()}</g>
 <path d="M60 115Q190 100 270 75Q370 20 470 75Q560 100 680 115L665 258H75Z" fill="#8a4a1e" stroke="#4a2208" stroke-width="10"/>
 <circle cx="370" cy="58" r="46" fill="#f6e3b0" stroke="#b87a22" stroke-width="12"/><path d="M394 34l-17 31-31 17 17-31z" fill="#c8402a"/>
 <defs>${grd('gTwin','#ffffff','#fff2d2','#e9c585')}${grd('gTrek','#ffe680','#ffb422','#e27300')}</defs>${depth3d}
