@@ -1,10 +1,9 @@
-/* Play button: a glossy bubble that bobs, no glow */
-body #art #aPlay{background:linear-gradient(#ffb13d,#ff7a1a) !important;border:.55cqw solid #fff !important;border-radius:99px !important;color:#fff !important;text-shadow:0 .3cqw 0 #b84a08 !important;box-shadow:0 .9cqw 0 #b84a08,inset 0 -.9cqw 0 #0000001f !important;animation:bob 2s ease-in-out infinite;transition:translate .15s !important}
-body #art #aPlay::before{content:'';position:absolute;left:7%;right:35%;top:9%;height:24%;border-radius:99px;background:#fff8;pointer-events:none}
-body #art #aPlay::after{content:'';position:absolute;right:8%;top:13%;width:1.6cqw;height:1.6cqw;border-radius:50%;background:#fffc;pointer-events:none}
-body #art #aPlay:active{translate:0 .7cqw !important;box-shadow:0 .2cqw 0 #b84a08,inset 0 -.5cqw 0 #0000001f !important}
-@keyframes bob{50%{scale:1.045 .965}}
-@media(prefers-reduced-motion:reduce){body #art #aPlay{animation:none}}
+/* Play button: smaller, clean and still */
+body #art #aPlay{scale:.72;background:linear-gradient(#ffa62b,#f07c12) !important;border:.3cqw solid #ffd9a0 !important;border-radius:2.4cqw !important;color:#fff !important;font-size:5.2cqw !important;text-shadow:0 .2cqw .3cqw #7a3300 !important;box-shadow:0 .6cqw 0 #a9520a,0 1cqw 1.4cqw #0006 !important}
+body #art #aPlay>svg:not(.lf){width:4.4cqw;height:4.4cqw}
+body #art #aPlay>svg.lf{display:none}
+body #art #aPlay:hover{filter:brightness(1.06)}
+body #art #aPlay:active{translate:0 .4cqw;box-shadow:0 .2cqw 0 #a9520a !important}
 /* Settings */
 #set{width:min(360px,90vw);padding:18px;border:1px solid #ffffff24;border-radius:24px;background:linear-gradient(#183544,#0d1e27);box-shadow:0 24px 60px #000a;font-size:24px}
 #set button{display:flex;align-items:center;gap:12px;margin:8px 0;padding:12px 16px;text-align:left;border:1px solid #ffffff1f;border-radius:14px;background:#ffffff12;color:#fff;box-shadow:none;font-size:16px}
