@@ -345,6 +345,9 @@ function horizon(end,T){
   for(let x=-30,i=0;x<end+40;x+=5.5,i++){
     put(geo('mound',()=>lump(1,2,.12,4)),mat(T.near,'leaf'),x,-6+(i%3),-22-(i%2)*3,{sx:6,sy:4+(i%4),sz:3});
     for(let k=0;k<4;k++)put(geo('farpine',()=>new THREE.ConeGeometry(.8,3,7)),mat(T.near),x+k*1.4-2,-.6+((i*3+k)%4)*.7,-19.5-(k%2))}}
+let STRAND;   // painted hair strands: [down the head, along a lock]
+const strand=()=>STRAND=STRAND||[0,1].map(h=>canvasTex(256,g=>{g.fillStyle='#cccccc';g.fillRect(0,0,256,256);for(let i=0;i<420;i++){const a=(i*61)%256;g.strokeStyle=['#ffffff','#808080','#eeeeee','#a6a6a6'][i%4];g.lineWidth=1+i%3;g.beginPath();
+  if(h){g.moveTo(0,a);g.bezierCurveTo(85,a+5,170,a-5,256,a)}else{g.moveTo(a,0);g.bezierCurveTo(a+5,85,a-5,170,a,256)}g.stroke()}}));
 function kid(girl,o={}){
   const k=new THREE.Group(),body=new THREE.Group(),skin='#e8ad80',shirt=o.shirt||(girl?'#ee2f63':'#1d1f25'),hair=girl?'#43200f':'#4a2511',low=o.pants||(girl?skin:'#22242b'),shin=o.pants||(girl?skin:'#5d606a');k.add(body);
   let part='';const add=(g,c,x,y,z,p=body)=>{const m=mesh(g,c,x,y,z,p);m.userData.part=part;return m},joint=(p,x,y)=>{const g=new THREE.Group();g.position.set(x,y,0);p.add(g);return g};
@@ -362,17 +365,50 @@ function kid(girl,o={}){
     const t=add(new THREE.TorusGeometry(.172,.022,8,24,Math.PI),dark,d*.1,1.29,0);t.rotation.y=1.5708;t.scale.y=.75;
     add(box(.11,.05,.03),'#fff',d*.07,1.31,.15).rotation.z=d*.5});
   add(box(.2,.022,.012),dark,0,1.17,.19);add(box(.045,.04,.022),'#2b2b2b',0,1.17,.195);
-  part='';add(tube(.07,.08,.14),skin,0,1.38,0);add(new THREE.SphereGeometry(.27,40,30),skin,0,1.66,0).scale.y=1.05;
+  part='';add(tube(.07,.08,.14),skin,0,1.38,0);{const face=new THREE.SphereGeometry(.27,48,36),p=face.attributes.position;
+    for(let i=0;i<p.count;i++){const low=Math.max(0,-p.getY(i)/.27);p.setX(i,p.getX(i)*(1-.24*low*low));if(p.getZ(i)<0)p.setZ(i,p.getZ(i)*(1-.15*low))}
+    face.computeVertexNormals();add(face,skin,0,1.66,0).scale.y=1.05}
   add(ball(.17),skin,0,1.55,.05).scale.set(1,.8,1.05);add(ball(.235),shirt,0,1.3,0).scale.set(1.2,.48,.74);
   add(new THREE.TorusGeometry(.085,.022,8,24),shirt,0,1.32,0).rotation.x=1.5708;
   part='cap';if(o.cap){const[a,c]=o.cap.split(':');
     if(a==='hat'){add(tube(.48,.48,.04),c,0,1.86,0);add(tube(.22,.27,.22),c,0,1.97,0)}
     else if(a==='crown'){add(tube(.24,.22,.1),c,0,1.95,0);for(let i=0;i<6;i++)add(new THREE.ConeGeometry(.06,.14,4),c,Math.cos(i*1.047)*.2,2.07,Math.sin(i*1.047)*.2)}
     else{add(new THREE.SphereGeometry(.31,16,8,0,7,0,1.25),a,0,1.73,0);add(box(.32,.04,.24),a,0,1.83,.32)}}
-  part='';k.eyes=[];k.brows=[];for(const d of[-1,1]){add(ball(.058),skin,d*.262,1.65,-.01).scale.set(.4,1,.72);const e=joint(body,d*.108,1.69);e.position.z=.225;add(ball(.063),'#fbf7f4',0,0,0,e).scale.z=.6;add(ball(.042),'#7a4520',0,-.003,.024,e).scale.z=.5;add(ball(.023),'#120804',0,-.003,.04,e).scale.z=.4;add(ball(.007),'#fff',-.014,.009,.05,e).material.emissive.set('#fff');add(ball(.012),'#fff',.016,.017,.049,e).material.emissive.set('#fff');
-    add(new THREE.SphereGeometry(.068,24,12,0,7,0,.95),skin,d*.108,1.695,.215).rotation.x=.12;add(new THREE.TorusGeometry(.058,girl?.008:.005,6,18,1.9),'#241009',0,-.024,.038,e).rotation.z=.62;k.eyes.push(e);k.brows.push(add(box(.088,girl?.012:.018,.016),hair,d*.108,1.8,.245))}
-  add(tube(.011,.022,.09),skin,0,1.645,.25).rotation.x=-.25;add(ball(.027),skin,0,1.6,.263);[-1,1].forEach(d=>add(ball(.015),skin,d*.022,1.594,.255));k.smile=add(new THREE.TorusGeometry(.052,.011,8,20,Math.PI),'#a85550',0,1.545,.248);k.smile.rotation.z=Math.PI;
-  k.mouth=add(ball(.06),'#6b1f1a',0,1.51,.235);k.flat=add(box(.1,.022,.02),'#8c3a30',0,1.51,.248);k.mouth.visible=k.flat.visible=false;
+  part='';k.eyes=[];k.brows=[];
+  const arc=(pts,r,c,p)=>add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(...pts.map(q=>new THREE.Vector3(...q))),12,r,6),c,0,0,0,p);
+  // the face surface, and a smooth patch laid on it between two curves (eyes, lips, nose)
+  const skinZ=(X,Y)=>{const y=(Y-1.66)/1.05,low=Math.max(0,-y/.27),q=X/(1-.24*low*low);return Math.sqrt(Math.max(0,.0729-q*q-y*y))};
+  const lay=(p,c,x0,x1,top,bot,off,puff=0,n=28,m=8)=>{const v=[],ix=[],o=p.position;
+    for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,lo=bot(x),y=lo+(Math.max(top(x),lo)-lo)*j/m;
+      v.push(x,y,skinZ(o.x+x,o.y+y)+off+puff*Math.sin(Math.PI*j/m)-o.z)}
+    for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+n+1;ix.push(a,a+1,b,a+1,b+1,b)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(v.length/3*2),2));g.setIndex(ix);g.computeVertexNormals();return add(g,c,0,0,0,p)};
+  for(const d of[-1,1]){add(ball(.058),skin,d*.262,1.65,-.01).scale.set(.4,1,.72);const e=joint(body,d*.106,1.69),w=.058;
+    const curve=x=>Math.max(0,1-x*x/(w*w)),top=x=>.039*Math.pow(curve(x),.7)+.11*x*d,bot=x=>-.03*Math.pow(curve(x),.8)+.11*x*d;
+    const round=(c,r,cx,cy,off)=>{const h=x=>Math.sqrt(Math.max(0,r*r-(x-cx)*(x-cx)));lay(e,c,cx-r,cx+r,x=>Math.min(top(x),cy+h(x)),x=>Math.max(bot(x),cy-h(x)),off)};
+    lay(e,'#f7f3f0',-w,w,top,bot,.004);lay(e,'#d6c8c6',-w,w,top,x=>Math.max(bot(x),top(x)-.009),.0045);
+    round('#24120a',.033,0,.002,.005);round(girl?'#8a5326':'#6e4a24',.029,0,.002,.0056);round('#c48a46',.019,0,-.008,.0062);round('#0c0503',.015,0,.004,.0068);
+    round('#ffffff',.0078,.01,.014,.0076);round('#ffffff',.0036,-.011,-.008,.0076);
+    lay(e,'#1d0e09',-w-.002,w+.002,x=>top(x)+(girl?.0105:.0075)*Math.sqrt(curve(x*.93))+.001,x=>top(x)-.0015,.008);   // upper lash line
+    lay(e,'#a9664c',-w*.8,w*.8,x=>bot(x)+.0005,x=>bot(x)-.0022,.0052);                                               // lower lid
+    lay(e,'#bd7d5c',-w*.85,w*.85,x=>top(x)+.0215,x=>top(x)+.0195,.0045);                                             // eyelid crease
+    if(girl)for(const[x,y,i]of[[.05,.022,0],[.04,.034,1],[.027,.042,2]])arc([[d*x,y,skinZ(d*(.106+x),1.69+y)+.008],[d*(x+.014),y+.006,skinZ(d*(.12+x),1.7+y)+.016],[d*(x+.022-i*.003),y+.02,skinZ(d*(.128+x),1.71+y)+.014]],.0024,'#1d0e09',e);
+    k.eyes.push(e);k.brows.push(add(new THREE.TorusGeometry(.064,girl?.007:.0105,6,20,1.35).rotateZ(.9).translate(0,-.062,0),hair,d*.108,1.8,.25))}
+  {const nose=new THREE.Object3D();body.add(nose);const bump=(x,y)=>{const g=(a,b)=>Math.exp(-a*a-b*b),Y=y-1.66;
+      return .012*g(x/.015,(Y+.035)/.045)+.027*g(x/.022,(Y+.068)/.019)+.014*g((Math.abs(x)-.024)/.012,(Y+.075)/.012)};
+    const n=36,m=44,v=[],ix=[];for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const x=-.062+.124*i/n,y=1.54+.15*j/m;v.push(x,y,skinZ(x,y)+bump(x,y)-.0016)}
+    for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+n+1;ix.push(a,a+1,b,a+1,b+1,b)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(v.length/3*2),2));g.setIndex(ix);g.computeVertexNormals();
+    // keep the patch at head height so it moves with the head
+    g.translate(0,-1.6,0);nose.position.y=1.6;add(g,skin,0,0,0,nose);
+    for(const d of[-1,1])arc([[d*.031,1.584,skinZ(d*.031,1.584)+.006],[d*.02,1.571,skinZ(.02,1.571)+.011],[d*.006,1.575,skinZ(.006,1.575)+.017]],.0019,'#a8654a',nose).position.y=-1.6}
+  // closed, gently smiling lips
+  k.smile=joint(body,0,1.53);k.smile.position.z=.25;{const w=.061,u=x=>Math.max(0,1-x*x/(w*w)),mid=x=>-.004+.014*x*x/(w*w);
+    lay(k.smile,girl?'#c4455f':'#a95a4e',-w,w,x=>mid(x)+.0152*Math.pow(u(x),.65)*(1-.32*Math.exp(-x*x/.00011)),mid,.0035,.004);
+    lay(k.smile,girl?'#e0647a':'#c27266',-w*.94,w*.94,mid,x=>mid(x)-.022*Math.pow(u(x),.75),.0035,.006);
+    lay(k.smile,girl?'#f294a4':'#d68f83',-.022,.022,x=>mid(x)-.006-.001*x*x/.00048,x=>mid(x)-.006-.005*(1-x*x/.00048),.0102);
+    lay(k.smile,'#74302c',-w-.004,w+.004,x=>mid(x)+.0014,x=>mid(x)-.0014,.0108)}
+  k.mouth=add(ball(.06),'#6b1f1a',0,1.51,.235);const teeth=add(ball(.04),'#fff',0,.016,.04,k.mouth);teeth.scale.set(1,.28,.6);k.flat=add(box(.1,.022,.02),'#8c3a30',0,1.51,.248);k.mouth.visible=k.flat.visible=false;
   const legs=[-.12,.12].map(x=>{part='pants';const g=joint(k,x,.74);add(tube(.095,.075,.34),low,0,-.17,0,g);g.joint=joint(g,0,-.34);add(ball(.076),shin,0,0,0,g.joint);add(tube(.072,.055,.34),shin,0,-.15,0,g.joint);
     part='shoes';const f=g.foot=joint(g.joint,0,-.3),shoe=o.shoes||(girl?'#d8202c':'#1b1c21');if(!girl&&!o.shoes)add(tube(.075,.08,.14),shoe,0,.02,0,f);add(tube(.064,.064,.1),'#fff',0,.03,0,f);add(ball(.11),shoe,0,-.035,.07,f).scale.set(.9,.72,1.55);add(ball(.115),'#f4f4f4',0,-.085,.07,f).scale.set(.95,.3,1.62);[.06,.12].forEach(z=>add(box(.1,.015,.02),'#fff',0,.018,z,f));return g});
   const arms=[-.3,.3].map(x=>{part='shirt';const g=joint(body,x,1.27);add(ball(.09),shirt,0,0,0,g);add(tube(.085,.07,.27),shirt,0,-.13,0,g);g.joint=joint(g,0,-.28);part='';add(ball(.068),skin,0,0,0,g.joint);add(tube(.055,.045,.26),skin,0,-.12,0,g.joint);
@@ -422,19 +458,35 @@ function kid(girl,o={}){
   const dome=(r,from,len,t0,t1)=>add(new THREE.SphereGeometry(r,32,16,from,len,t0,t1),hair,0,.28,-.015,head);
   dome(.284,3.1416,3.1416,1.1,girl?1.05:.95);dome(.288,0,6.2832,0,1.15).rotation.x=-.3;
   const V=q=>new THREE.Vector3(...q),light=girl?'#5c2e16':'#69361a';
-  const lock=(from,mid,to,r,n)=>{const line=new THREE.QuadraticBezierCurve3(V(from),V(mid),V(to)),g=new THREE.TubeGeometry(line,12,r,8),p=g.attributes.position;
-    for(let i=0;i<p.count;i++){const t=Math.floor(i/9)/12,c=line.getPointAt(t),f=1-t*t*.96;p.setXYZ(i,c.x+(p.getX(i)-c.x)*f,c.y+(p.getY(i)-c.y)*f,c.z+(p.getZ(i)-c.z)*f)}
-    g.computeVertexNormals();add(g,n%3?hair:light,0,0,0,head)};
-  if(!o.cap)for(let i=0;i<34;i++){const y=1-.8*(i+.5)/34,q=Math.sqrt(1-y*y),a=i*2.39996,x=Math.cos(a)*q,z=Math.sin(a)*q;if(z>.45&&y<.65)continue;
-    const at=(m,dx=0,dy=0,dz=0)=>[x*m+dx,.27+y*m+dy,z*m-.015+dz];
-    if(!girl)lock(at(.22),at(.36,.05,.06,.05),at(.32,.16,0,.15),.085,i)}
-  if(girl){for(let i=0;i<5;i++){lock([.02,.57,.14],[-.06-i*.045,.55,.31],[-.2-i*.02,.38-i*.04,.22],.055,i);lock([.04,.57,.14],[.1+i*.04,.54,.31],[.22+i*.015,.37-i*.04,.22],.048,i+1)}
-    [-1,1].forEach(d=>lock([d*.24,.44,.12],[d*.33,.2,.14],[d*.22,-.02,.14],.05,1));
-    for(let i=0;i<22;i++){const x=Math.cos(i*2.4)*(.05+i*.005),z=Math.sin(i*2.4)*.07;lock([x*.3,.45,-.27],[x*1.6,.5-i*.006,-.5+z],[x*1.9,-.05-(i%5)*.05,-.34+z],.07,i)}
-    add(new THREE.TorusGeometry(.085,.036,10,24),'#ff4f9a',0,.46,-.29,head).rotation.x=.9}
-  else{for(let i=0;i<9;i++){const x=-.2+i*.048;lock([x-.02,.53,.13],[x+.04,.62,.31],[x+.11,.45+(i%2)*.03,.3],.058,i)}
-    [-1,1].forEach(d=>lock([d*.25,.42,.06],[d*.31,.3,.08],[d*.27,.17,.1],.05,1))}
+  const lock=(pts,r,n)=>{const line=new THREE.CubicBezierCurve3(...pts.map(V)),g=new THREE.TubeGeometry(line,16,r,8),p=g.attributes.position;
+    for(let i=0;i<p.count;i++){const t=Math.floor(i/9)/16,c=line.getPointAt(t),f=1-t*t*t*.92;p.setXYZ(i,c.x+(p.getX(i)-c.x)*f,c.y+(p.getY(i)-c.y)*f,c.z+(p.getZ(i)-c.z)*f)}
+    g.computeVertexNormals();add(g,n%3?hair:light,0,0,0,head).userData.hair=1};
+  head.children.forEach(m=>{if(m.geometry&&m.geometry.parameters&&(m.geometry.parameters.radius===.284||m.geometry.parameters.radius===.288))m.userData.hair=0});
+  if(girl){
+    // side-swept fringe, face curls and long wavy back
+    for(let i=0;i<7;i++)lock([[-.09,.57,.1],[.02+i*.01,.61-i*.008,.29-i*.008],[.21,.51-i*.022,.28-i*.014],[.28,.37-i*.026,.18-i*.022]],.046,i);
+    for(let i=0;i<4;i++)lock([[-.1,.57,.1],[-.2,.57-i*.012,.23-i*.035],[-.3,.45,.19-i*.05],[-.29,.25-i*.03,.13-i*.05]],.047,i+1);
+    [-1,1].forEach(d=>lock([[d*.26,.42,.1],[d*.35,.2,.17],[d*.23,.02,.2],[d*.32,-.15,.13]],.042,1));
+    for(let i=0;i<17;i++){const q=Math.PI*(.56+i*.88/16),x=Math.sin(q)*.29,z=Math.cos(q)*.29;
+      lock([[x*.25,.55,z*.25],[x*1.2,.46,z*1.2],[x*.92,.08,z*1.02-.02],[x*1.25,-.24-(i%3)*.04,z*1.08]],.078,i)}
+    add(box(.11,.035,.03),'#ff4f9a',.22,.49,.18,head).rotation.z=-.6}
+  else if(!o.cap){
+    // one sculpted style: natural hairline, swept-up front, soft locks, short sides
+    head.children.filter(m=>m.userData.hair===0).forEach(m=>head.remove(m));
+    const line=[[0,.86],[.4,.83],[.8,.98],[1.08,1.12],[1.3,1.6],[1.48,1.34],[1.75,1.36],[2.1,1.92],[3.1416,2.12]];
+    const edge=a=>{const x=Math.abs(a),i=Math.max(1,line.findIndex(q=>q[0]>=x)),[x0,y0]=line[i-1],[x1,y1]=line[i],f=(x-x0)/(x1-x0);
+      return y0+(y1-y0)*f*f*(3-2*f)+(x<.9?.11*Math.max(0,Math.sin((a+.25)*2.6))+.05*Math.abs(Math.sin(a*8)):0)};
+    const A=160,R=44,pos=[],uv=[],ix=[];
+    for(let j=0;j<=R;j++)for(let i=0;i<=A;i++){const a=i/A*6.2832-3.1416,u=j/R,t=u*edge(a),fade=Math.sqrt(1-Math.pow(u,5));
+      const quiff=.105*Math.exp(-Math.pow((t-.6)/.4,2))*Math.pow(Math.max(0,Math.cos((a-.3)*.8)),2);
+      const lock=Math.pow(Math.abs(Math.sin(a*6.5-t*4.2+Math.sin(t*3))),.45),side=1-.6*Math.min(1,Math.max(0,Math.abs(a)-.8))*Math.min(1,Math.max(0,t-.6));
+      const r=.277+fade*(.014+quiff+lock*.02*side*Math.min(1,t*2.5));
+      pos.push(Math.sin(t)*Math.sin(a)*r+quiff*.28*fade,.268+Math.cos(t)*r*1.06,Math.sin(t)*Math.cos(a)*r-.006+quiff*.18*fade);uv.push(i/A*3,1-u)}
+    for(let j=0;j<R;j++)for(let i=0;i<A;i++){const p=j*(A+1)+i,q=p+A+1;ix.push(p,q,p+1,p+1,q,q+1)}
+    const cut=new THREE.BufferGeometry();cut.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));cut.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));cut.setIndex(ix);cut.computeVertexNormals();
+    add(cut,hair,0,0,0,head).userData.hair=0}
   k.traverse(m=>{if(m.isMesh){const o=m.material;if(m.isInstancedMesh)return;m.material=new THREE.MeshPhongMaterial({color:o.color,emissive:o.emissive,transparent:o.transparent,opacity:o.opacity,shininess:14,specular:'#1c1c1c'})}});
+  k.traverse(m=>{if(m.userData.hair!==undefined){const h=m.material;h.map=strand()[m.userData.hair];h.color.multiplyScalar(1.3);h.shininess=55;h.specular.set('#6a4a32')}});
   Object.assign(k,{limbs:[...legs,...arms],body,idle:0,joy:0,cheer:0,ly:0,phase:0,squash:0,lx:0,vx:0,was:false,dust:[0,1,2,3,4].map(()=>{const d=mesh(ball(.09),'#d9c9a0',0,-20,0,scene);d.castShadow=false;return d})});
   scene.add(k);return k}
 const wingArt=['#ffa51a','#ff5c9a','#3fa0ff'].map(col=>canvasTex(128,g=>{g.fillStyle=col;g.strokeStyle='#1d120c';g.lineWidth=8;
@@ -752,11 +804,11 @@ function pose(k,i,ms,run,air,carry,s,c,y){
   const lean=run?.08+.16*g1:air?(up?.14:.02):0;ease(k.body.rotation,'x',lean);ease(k.body.rotation,'y',run?S1*.2:0);ease(k.body.rotation,'z',run?c*.035*g1:0);
   k.body.position.z=-Math.sin(k.body.rotation.x)*.74;k.body.position.y=(1-Math.cos(k.body.rotation.x))*.74+(run?Math.abs(Math.sin(k.phase))*.065*g1:air?0:Math.sin(ms*.003+i)*.014);
   if(cheer)k.position.y+=Math.abs(Math.sin(ms*.012))*.18;
-  const h=k.head.rotation;ease(h,'y',k.idle>70?Math.sin(ms*.0009+i*2)*.6:0);ease(h,'x',falling?.2:rising?(up?-.2:.12):run?-.14*g1:0);h.z=happy?Math.sin(ms*.008)*.1:0;
+  const h=k.head.rotation;ease(h,'y',-k.rotation.y*.45+(k.idle>70?Math.sin(ms*.0009+i*2)*.35:0));ease(h,'x',falling?.2:rising?(up?-.2:.12):run?-.14*g1:0);h.z=happy?Math.sin(ms*.008)*.1:0;
   const eye=falling?1.35:(ms+i*900)%3600<130?.1:happy?.35:rising?1.15:1;
-  k.eyes.forEach(e=>{e.scale.y=eye;e.scale.x=falling?1.15:1});
+  k.eyes.forEach(e=>{e.scale.y=eye*1.18;e.scale.x=falling?1.3:1.16});
   const open=falling?1.25:rising?.8:cheer?1:0,effort=carry&&!open;
-  k.mouth.visible=open>0;k.mouth.scale.set(.7+open*.3,open*.9,.35);k.flat.visible=effort;k.smile.visible=!open&&!effort;k.smile.scale.setScalar(happy?1.35:1);
+  k.mouth.visible=false;k.mouth.scale.set(.7+open*.3,open*.9,.35);k.flat.visible=false;k.smile.visible=true;k.smile.scale.setScalar(happy?1.15:1);
   k.brows.forEach((w,n)=>{const d=n?1:-1;w.position.y=.375+(falling?.055:rising||happy?.03:0);w.rotation.z=falling?-d*.35:run||carry?d*.25:0})}
 let zoom=0,last=0,sent=0,lead=0,camY=0;
 // lowers picture quality only on a device that cannot keep up
@@ -776,7 +828,7 @@ function frame(ms){
     if(k.was&&!air){k.squash=1;if(i===me&&playing&&P.on&&S.sound!==false)footfall(P.on.t,1.7);k.dust.forEach((d,n)=>{d.position.set(p.x+(n-2)*.14,p.y+.08,i?.4:-.2);d.scale.setScalar(1)})}k.was=air;
     k.squash*=Math.exp(-dt*11);k.dust.forEach((d,n)=>{d.position.x+=(n-2)*.008;d.scale.multiplyScalar(.9)});
     k.visible=i===me||!gone;const held=crates.find(c=>c.by===i);k.position.set(p.x,p.y,i?.4:-.2);k.scale.set(.66+k.squash*.07,.66-k.squash*.09,.66+k.squash*.07);
-    k.rotation.y+=(p.face*Math.PI/2*(run||air?1:.6)-k.rotation.y)*(1-Math.exp(-dt*14));pose(k,i,ms,run,air,carry,s,c,p.y);
+    k.rotation.y+=(p.face*(run||air?1.15:.4)-k.rotation.y)*(1-Math.exp(-dt*14));pose(k,i,ms,run,air,carry,s,c,p.y);
     if(held){held.x=p.x;held.y=p.y;held.m.position.set(p.x+p.face*.55,p.y+.55,k.position.z)}});
   // they stay in their own part of the forest, so a jump does not move them
   const wrap=(x,w)=>camX+((x-camX)%w+w*1.5)%w-w/2;
@@ -866,7 +918,7 @@ const ITEMS={shirt:[C('','Classic',0),C('#2f7de1','Striped tee',20),C('#2f9e44',
 let tab='shirt',pr;const pics={};
 function picture(look,back,girl){const id=JSON.stringify(look)+back+girl;if(pics[id])return pics[id];
   if(!pr){const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(2);r.setSize(200,260);const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(36,200/260,.1,20);
-    sc.add(new THREE.HemisphereLight('#fff','#776655',1.15));c.position.set(0,1.25,3.6);c.lookAt(0,1.08,0);pr={r,sc,c}}
+    sc.add(new THREE.HemisphereLight('#fff','#776655',1.15));c.position.set(0,1.3,4.1);c.lookAt(0,1.17,0);pr={r,sc,c}}
   const k=kid(!!girl,look);scene.remove(k);k.dust.forEach(d=>scene.remove(d));k.rotation.y=back?2.5:.3;pr.sc.add(k);pr.r.render(pr.sc,pr.c);const url=pr.r.domElement.toDataURL();pr.sc.remove(k);return pics[id]=url}
 let trial=null,tr,ang=.35,drag=null,seen=0;
 let tp;const shots={};
@@ -881,7 +933,7 @@ function preview(){const girl=S.look.g==='girl',look=trial?{...S.look,[tab]:tria
   if(tr.id!==id){tr.id=id;if(tr.k)tr.sc.remove(tr.k);const k=tr.k=kid(girl,look);scene.remove(k);k.dust.forEach(d=>scene.remove(d));tr.sc.add(k)}}
 function shop(note){const el=$('shop');if(!$('try')){el.innerHTML='<aside><canvas id="try" aria-label="Your character. Drag to rotate"></canvas><b id="tn"></b><button id="buy" data-buy="1"></button></aside><section id="sr"></section>';
     const cv=$('try'),r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(300,440,false);
-    const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(36,300/440,.1,20);sc.add(new THREE.HemisphereLight('#fff','#776655',1.15));c.position.set(0,1.15,4.1);c.lookAt(0,1.08,0);tr={r,sc,c,id:''};
+    const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(36,300/440,.1,20);sc.add(new THREE.HemisphereLight('#fff','#776655',1.15));c.position.set(0,1.22,4.35);c.lookAt(0,1.17,0);tr={r,sc,c,id:''};
     cv.onpointerdown=e=>{drag=e.clientX;cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(drag!==null){ang+=(e.clientX-drag)*.04;drag=e.clientX}};cv.onpointerup=cv.onpointercancel=()=>drag=null}
   $('sr').innerHTML=`<nav><b>🪙 ${S.coins}</b>${Object.keys(ITEMS).map(n=>`<button data-tab="${n}" class="${n===tab?'sel':''}">${n}</button>`).join('')}<button data-close="1" aria-label="Close">✕</button></nav>
   <div class="grid">${ITEMS[tab].map(([v,name,price],i)=>{const worn=(S.look[tab]||'')===v,on=trial?trial[0]===v:worn;return`<button class="item${on?' sel':''}" data-i="${i}">${icon(tab,v)}<span>${name}</span><small>${worn?'✓ Wearing':has(tab,v,price)?'Wear':'🪙 '+price}</small></button>`}).join('')}</div><p>${note||''}</p>`;
@@ -1313,7 +1365,7 @@ Object.keys(NAMES).forEach(place);
 const cv = $('aKids'), ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
 const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 440 / 420, .1, 30);
 const sun = new THREE.DirectionalLight('#ffe2b0', .55); sun.position.set(3, 4, 3);
-sc.add(new THREE.HemisphereLight('#dcefff', '#8a7355', .95), sun); cam.position.set(0, 1.09, 5.9);
+sc.add(new THREE.HemisphereLight('#dcefff', '#8a7355', .95), sun); cam.position.set(0, 1.18, 6.35);
 const rim = new THREE.DirectionalLight('#bfe3ff', .5); rim.position.set(-3, 2, -3); sc.add(rim);
 ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.001;
 Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 3, bottom: -1 }); sun.shadow.camera.updateProjectionMatrix();
