@@ -375,7 +375,8 @@ function act(){
   const c=crates[i];sfx('box');send({t:'box',level,i,x:c.x,y:c.y,by:c.by})}
 async function immersive(){try{await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}catch{}}
 for(const id of['create','join','solo'])$(id).addEventListener('click',immersive);
-function jump(){if(playing)P.buf=.14}
+function jump(){if(playing)P.buf=.18}
+addEventListener('blur',()=>{keys.l=keys.r=0});
 for(const k of['l','r']){const b=$(k);b.onpointerdown=()=>keys[k]=1;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=0}
 // a press is remembered for a moment, so tapping in mid-jump switches on landing
 let wantSwap=0;
@@ -437,7 +438,7 @@ function step(dt,t){
   const wall=crates.some(c=>c.by<0&&P.y<c.y+.7&&P.y>c.y-.6&&Math.abs(nx-c.x)<.6&&nearer(c.x));
   const shut=gates.some(g=>g.k<.75&&P.y<g.y+5&&P.y>g.y-1&&Math.abs(nx-g.x)<.45&&nearer(g.x));
   const far=!gone&&Math.abs(nx-F.tx)>18&&!nearer(F.tx);
-  const mate=!gone&&P.y<F.y+.9&&P.y>F.y-.9&&Math.abs(nx-F.x)<.5&&nearer(F.x);
+  const mate=!gone&&P.on&&Math.abs(P.y-F.y)<.6&&Math.abs(nx-F.x)<.5&&nearer(F.x);
   if(!far&&!wall&&!mate&&!shut&&nx>-5.6&&nx<L.end-.5&&!plats.some(q=>q.t==='g'&&P.y<q.top-.3&&nx>q.a-.25&&nx<q.b+.25&&!(P.x>q.a-.25&&P.x<q.b+.25)))P.x=nx;else P.vx=0;
   P.vy-=22*(Math.abs(P.vy)<2?.7:P.vy<0?1.1:1)*dt;let ny=P.y+P.vy*dt;P.on=null;
   const extra=crates.filter(c=>c.by<0).map(c=>({a:c.x-.38,b:c.x+.38,top:c.y+.76,off:0,d:0,dy:0,t:'k',solid:true}));
@@ -446,7 +447,7 @@ function step(dt,t){
     const give=q.t==='g'?.3:q.dy>0?.2:.06;
     if(P.vy<=0&&P.x>q.a+q.off-.25&&P.x<q.b+q.off+.25&&P.y>=q.top-give&&ny<=q.top){ny=q.top;P.vy=0;P.on=q}}
   P.y=ny;
-  if(P.on){P.coy=.1;P.ground=P.on}else P.coy=(P.coy||0)-dt;
+  if(P.on){P.coy=.14;P.ground=P.on}else P.coy=(P.coy||0)-dt;
   if(P.buf>0){P.buf-=dt;if(P.coy>0){sfx(kids[me].girl?'girl':'boy');kids[me].squash=-.8;P.vy=8.4;P.on=null;P.coy=P.buf=0}}
   if(solo){rest(dt);trySwap(dt)}
   if(P.y<-4.6||hurts(P)||(solo&&(F.y<-4.6||hurts(F))))return die();
