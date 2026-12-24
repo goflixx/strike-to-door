@@ -305,7 +305,8 @@ def logout(request: Request, response: Response):
     return {}
 
 
-SMTP_USER, SMTP_PASS = os.getenv("SMTP_USER"), os.getenv("SMTP_PASS")
+SMTP_USER = (os.getenv("SMTP_USER") or "").strip()
+SMTP_PASS = "".join((os.getenv("SMTP_PASS") or "").split())
 
 
 CODE_SECONDS = 300
@@ -342,9 +343,10 @@ def forgot(body: dict):
             if db().users.update_one({"email": email}, {"$set": {"reset": {
                     "hash": sid_hash(code), "until": time.time() + CODE_SECONDS, "left": 5}}}).matched_count:
                 s.send_message(code_message(email, code))
-    except (smtplib.SMTPException, OSError) as e:
+    except Exception as e:
         print("Password email failed:", repr(e), flush=True)
-        raise HTTPException(502, "Could not send the email. Try again later.")
+        # the error type only (no addresses or passwords); 503 so the host does not swap in its own error page
+        raise HTTPException(503, f"Could not send the email ({type(e).__name__}).")
     return {"msg": "If that email is registered, a code is on its way. Check spam too."}
 
 
