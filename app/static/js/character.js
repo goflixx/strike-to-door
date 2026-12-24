@@ -160,7 +160,7 @@ function poseKid(k,i,ms,run,air,carry,s,c,y,playing){
   const lean=run?.08+.16*g1:air?(up?.14:.02):0;ease(k.body.rotation,'x',lean);ease(k.body.rotation,'y',run?S1*.2:0);ease(k.body.rotation,'z',run?c*.035*g1:0);
   k.body.position.z=-Math.sin(k.body.rotation.x)*.74;k.body.position.y=(1-Math.cos(k.body.rotation.x))*.74+(run?Math.abs(Math.sin(k.phase))*.065*g1:air?0:Math.sin(ms*.003+i)*.014);
   if(cheer)k.position.y+=Math.abs(Math.sin(ms*.012))*.18;
-  const h=k.head.rotation;ease(h,'y',playing?0:-k.rotation.y*.45+(k.idle>70?Math.sin(ms*.0009+i*2)*.35:0));ease(h,'x',falling?.2:rising?(up?-.2:.12):run?-.14*g1:0);h.z=happy?Math.sin(ms*.008)*.1:0;
+  const h=k.head.rotation;ease(h,'y',playing?0:-Math.sin(k.rotation.y)*.15+(k.idle>70?Math.sin(ms*.0009+i*2)*.12:0));ease(h,'x',falling?.2:rising?(up?-.2:.12):run?-.14*g1:0);h.z=happy?Math.sin(ms*.008)*.1:0;
   const eye=falling?1.35:(ms+i*900)%3600<130?.1:happy?.35:rising?1.15:1;
   k.eyes.forEach(e=>{e.scale.y=eye*1.18;e.scale.x=falling?1.3:1.16});
   const open=falling?1.25:rising?.8:cheer?1:0,effort=carry&&!open;
