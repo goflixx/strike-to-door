@@ -31,7 +31,7 @@
 <div id="reqbox" hidden><h4>Friend requests</h4><div id="reqs"></div></div>
 <h4>My friends</h4><div id="flist"></div></div>
 <div id="chat" hidden><div class="head"><button id="cback" type="button">Back</button><h4 id="cname"></h4></div><div id="clog" aria-live="polite"></div>
-<div class="find"><input id="ctext" maxlength="200" placeholder="Write a message"><button id="csend">Send</button></div></div></div>
+<div id="emo" hidden></div><div class="find"><button id="emob" type="button" aria-label="Emoji">😊</button><input id="ctext" maxlength="200" placeholder="Write a message"><button id="csend">Send</button></div></div></div>
 <h4>Purchased items</h4><p id="pown"></p><p id="pmsg" role="alert"></p></section></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="/static/js/characters/female.js"></script>
@@ -43,6 +43,7 @@
 <script src="/static/js/levels/lantern-lake.js"></script>
 <script src="/static/js/game.js"></script>
 <script src="/static/js/voicechat.js"></script>
+<link rel="stylesheet" href="/static/css/polish.css">
 <div id="update" hidden style="position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:8;display:flex;gap:10px;align-items:center;white-space:nowrap;padding:8px 14px;border-radius:30px;background:#12372a;color:#fff;border:3px solid #ffd45a">
 New version available <button id="up-now">Update</button><button id="up-later">Later</button></div>
 
