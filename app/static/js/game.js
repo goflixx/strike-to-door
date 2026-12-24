@@ -575,6 +575,14 @@ function picture(look,back,girl){const id=JSON.stringify(look)+back+girl;if(pics
   if(!pr){const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(2);r.setSize(200,260);const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(36,200/260,.1,20);
     sc.add(new THREE.HemisphereLight('#fff','#776655',1.15));c.position.set(0,1.3,4.1);c.lookAt(0,1.17,0);pr={r,sc,c}}
   const k=kid(!!girl,look);scene.remove(k);k.dust.forEach(d=>scene.remove(d));k.rotation.y=back?2.5:.3;pr.sc.add(k);pr.r.render(pr.sc,pr.c);const url=pr.r.domElement.toDataURL();pr.sc.remove(k);return pics[id]=url}
+// head-and-shoulders photo of the player's own 3D character, for the home screen badge
+let fr;const faces={};
+function portrait(look,girl){const id=JSON.stringify(look)+girl;if(faces[id])return faces[id];
+  if(!fr){const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setSize(384,384);const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(24,1,.1,20),
+      key=new THREE.DirectionalLight('#ffe6c4',.6),rim=new THREE.DirectionalLight('#bfe3ff',.55);key.position.set(2,3,4);rim.position.set(-3,2,-2);
+    sc.add(new THREE.HemisphereLight('#eef6ff','#7a604c',.8),key,rim);c.position.set(0,1.82,3.45);c.lookAt(0,1.77,0);fr={r,sc,c}}
+  const k=kid(girl,look);scene.remove(k);k.dust.forEach(d=>scene.remove(d));k.rotation.y=.22;k.eyes.forEach(e=>e.scale.set(1.16,1.18,1));
+  fr.sc.add(k);fr.r.render(fr.sc,fr.c);const url=fr.r.domElement.toDataURL();fr.sc.remove(k);return faces[id]=url}
 let trial=null,tr,ang=.35,drag=null,seen=0;
 let tp;const shots={};
 function shot(t,v){const girl=S.look.g==='girl',id=t+v+girl;if(shots[id])return shots[id];
