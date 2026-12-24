@@ -11,7 +11,7 @@ Phones on the same Wi-Fi use http://YOUR-COMPUTER-IP:8000.
 - `app/main.py` configures the FastAPI application and preserves page and asset URLs.
 - `app/routes/` contains account and multiplayer WebSocket routes.
 - `app/templates/` contains the game and sign-in pages.
-- `app/static/css/` and `app/static/js/` contain browser assets; each level has its own file under `app/static/js/levels/`.
+- `app/static/css/` and `app/static/js/` contain browser assets; each level has its own file under `app/static/js/levels/`, and female/male character-specific appearance is in `app/static/js/characters/`.
 
 ## Rules chosen where the brief was silent
 - Each 100s cycle has twenty 5s slots; four random slots show a key for 3s.
