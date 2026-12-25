@@ -4,8 +4,8 @@ const L=LEVELS[0];L.theme='village';
 const mine=()=>LEVELS[level].theme==='village',host=()=>solo||!me;
 THEMES.village=Object.assign({},THEMES.day,{top:'#5d9fd6',low:'#e8f4fb',fog:'#cfe3ea',grass:'#7cbc2c',water:'#2f8fc4'});
 // where things stand (same numbers on both devices)
-const TREES=[14,18,22],BASKET=25,SPOTS=[[-.85,3],[-.25,2.75],[.35,3.25],[.9,2.85]],DUCK_HOME=47,DUCKS=[30,35,40],DOCK=57,BOAT=3.2,SAIL=17-BOAT-.2,END=81,POSTS=[END+5,END+10];
-const fresh=()=>({shakes:0,apples:0,hold:[0,0],fall:[],picked:{},ducks:DUCKS.slice(),row:0,last:-1,lit:[0,0],done:false});
+const TREES=[14,18,22],BASKET=25,SPOTS=[[-.85,3],[-.25,2.75],[.35,3.25],[.9,2.85]],DUCK_HOME=47,DUCKS=[30,35,40],DOCK=57,BOAT=3.2,SAIL=17-BOAT-.2,END=139,BELLS=[85,89,93],SIZE=[1,2,0],PUMP=106,HENS=[122,126,130],COOP=134,POSTS=[END+5,END+10];
+const fresh=()=>({shakes:0,apples:0,hold:[0,0],fall:[],picked:{},ducks:DUCKS.slice(),row:0,last:-1,lit:[0,0],bell:0,rang:[0,0,0],water:0,full:false,pumper:-1,hens:HENS.slice(),done:false});
 let S1=fresh(),things=null,boat=null,sent1=0,cine=0,pending=null,timer=0;
 const add=(g,c,x,y,z,parent=world,glow)=>{const m=mesh(g,c,x,y,z,parent);if(glow)m.material.emissive.set(glow);return m};
 const group=(x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);world.add(g);return g};
@@ -74,6 +74,33 @@ function basket(){const b=group(BASKET,0,.15),pts=[[0,0],[.34,0],[.45,.18],[.5,.
   shine(new THREE.TorusGeometry(.5,.045,8,32),'#9a6a2e',0,.45,0,b).rotation.x=Math.PI/2;
   shine(new THREE.TorusGeometry(.48,.035,8,32,Math.PI),'#9a6a2e',0,.45,0,b);
   return Array.from({length:5},(_,i)=>apple(b,[-.22,.2,0,-.1,.14][i],i<3?.4:.55,[.1,.08,-.15,0,.02][i]))}
+function cow(x,z,turn){const c=group(x,0,z);c.rotation.y=turn;const P=(col,a,b,d,sx,sy,sz,p=c)=>{const m=shine(new THREE.SphereGeometry(1,18,14),col,a,b,d,p,{shininess:6});m.scale.set(sx,sy,sz);return m};
+  P('#f1ede4',0,1.05,0,.95,.55,.5);for(const[a,b,d,r]of[[-.4,1.3,.3,.3],[.35,1,.4,.25],[.1,1.45,-.2,.28]])P('#2b2522',a,b,d,r,r*.8,r*.6);
+  for(const a of[-.6,.55])for(const d of[-.28,.28]){shine(tube(.11,.08,.75),'#e8e2d6',a,.45,d,c);shine(tube(.09,.1,.12),'#2b2522',a,.06,d,c)}
+  P('#f2a9a0',-.15,.6,0,.25,.18,.22);shine(tube(.03,.02,.8),'#2b2522',-.95,.95,0,c).rotation.z=-.2;
+  const h=new THREE.Group();h.position.set(.85,1.3,0);c.add(h);P('#f1ede4',.25,.12,0,.36,.3,.27,h);P('#eaa79c',.55,0,0,.18,.17,.21,h);
+  for(const d of[-1,1]){P('#14100e',.45,.22,d*.21,.04,.045,.03,h);P('#2b2522',.1,.3,d*.32,.09,.07,.18,h);shine(new THREE.ConeGeometry(.05,.22,8),'#d8c8a0',.2,.46,d*.14,h).rotation.x=d*.5}
+  things.cows.push(h);return h}
+function hen(x){const g=group(x,0,.5),P=(r,c,a,b,d,sx=1,sy=1,sz=1)=>{const m=shine(new THREE.SphereGeometry(r,14,12),c,a,b,d,g,{shininess:8});m.scale.set(sx,sy,sz);return m};
+  P(.2,'#b5652e',0,.32,0,1.3,1,.95);P(.12,'#c87a3a',.2,.5,0,.9,1.2,.9);P(.1,'#d48a48',.27,.66,0);P(.05,'#d8231c',.26,.77,0,1.3,.9,.5);P(.035,'#d8231c',.35,.58,0,.8,1.4,.6);
+  P(.04,'#f0a81c',.38,.66,0,1.6,.7,.8);P(.1,'#6e3818',-.26,.48,0,.8,1.5,.5).rotation.z=.6;for(const k of[-1,1]){P(.018,'#111',.33,.69,k*.07);P(.12,'#9a5226',-.03,.33,k*.17,1.4,.7,.3);shine(tube(.015,.015,.14),'#f0a81c',0,.07,k*.08,g)}
+  return g}
+function village(){Object.assign(things,{cows:[],bells:[],buds:[],hens:[]});
+  cow(20,-5,.4);cow(PUMP+3.6,-2.2,3.14);cow(COOP-9,-5.2,-.3);cow(END+17,-4.5,2.8);
+  // bells on a timber frame, with a sunflower that opens for each right note
+  for(const x of[BELLS[0]-1.5,BELLS[2]+1.5])shine(tube(.1,.13,3.2),'#6a4428',x,1.6,-1.4,world);shine(box(11.2,.18,.2),'#6a4428',BELLS[1],3.2,-1.4,world);
+  BELLS.forEach((x,i)=>{const r=.24+SIZE[i]*.12,g=group(x,3.1,-1.4);shine(tube(.012,.012,.5),'#3a3028',0,-.25,0,g);
+    shine(new THREE.LatheGeometry([[0,0],[r*.45,-.04],[r*.62,-r],[r*.75,-r*1.5],[r,-r*1.85]].map(v=>new THREE.Vector2(...v)),24),'#c9962e',0,-.5,0,g,{shininess:110,specular:'#fff0b0',side:THREE.DoubleSide});shine(ball(r*.2),'#5a4418',0,-.5-r*1.8,0,g);things.bells.push(g);
+    const f=group(x+1.6,0,-1.1);shine(tube(.03,.04,1),'#4f8a2a',0,.5,0,f);const h=new THREE.Group();h.position.y=1.05;f.add(h);shine(ball(.12),'#5a3a14',0,0,.04,h);
+    for(let k=0;k<12;k++){const a=k*.524,p=shine(ball(.09),'#ffc81e',Math.cos(a)*.2,Math.sin(a)*.2,0,h);p.scale.set(1.5,.6,.3);p.rotation.z=a}things.buds.push(h)});
+  // hand pump and stone trough
+  shine(tube(.14,.18,1.3),'#2f5f55',PUMP,.65,-.8,world,{shininess:80});shine(box(.6,.1,.1),'#2f5f55',PUMP+.3,1.05,-.8,world);
+  things.handle=group(PUMP,1.3,-.8);shine(box(.9,.09,.09),'#8a5a30',-.4,0,0,things.handle);
+  shine(box(2,.12,.8),'#8d8a82',PUMP+1.4,.12,-.9,world);for(const d of[-.4,.4])shine(box(2,.45,.12),'#9aa09a',PUMP+1.4,.32,-.9+d,world);for(const d of[-1,1])shine(box(.12,.45,.8),'#9aa09a',PUMP+1.4+d,.32,-.9,world);
+  things.water=shine(box(1.85,.04,.68),'#2f8fc4',PUMP+1.4,.2,-.9,world,{shininess:140,specular:'#fff'});
+  // hen coop
+  shine(box(1.8,1.3,1.2),'#fff',COOP+.6,.85,-1.3,world,{map:weave});for(const d of[-1,1])shine(box(1.3,.12,1.5),'#fff',COOP+.6+d*.5,1.8,-1.3,world,{map:tiles}).rotation.z=-d*.6;
+  shine(box(.6,.7,.05),'#2a1a10',COOP+.3,.55,-.68,world);things.hens=HENS.map(hen)}
 function extras(){
   things={apples:[],ducks:[],sky:[],posts:[],tree:[],held:[],basket:basket()};
   house(5,-4.6);house(END+15,-4.8);house(DOCK-3,-5.2);
@@ -86,6 +113,7 @@ function extras(){
   for(let i=0;i<22;i++){const a=i*.2856;shine(lump(.17,1,.3,i%4+2),'#98a096',DUCK_HOME+Math.cos(a)*1.85,.05,-1.6+Math.sin(a)*1.85,world).scale.y=.6}
   for(let i=0;i<14;i++)shine(tube(.012,.025,.6+hash(i)*.5),'#4f8a2a',DUCK_HOME-1.5+hash(i+.2)*3,.35,-3.1-hash(i+.4)*.4,world);
   for(const x of DUCKS)things.ducks.push(duck(x));
+  village();
   // lake edges, a rowing boat
   for(const x of[DOCK,DOCK+17])for(const z of[-1.3,1.3])add(tube(.14,.16,1.8),'#6e4c30',x,-.1,z);
   boat=plats.find(q=>q.t==='h');
@@ -112,7 +140,7 @@ build=function(n){
   S1=fresh();fall=[];things=null;boat=null;cine=0;
   const on=LEVELS[n].theme==='village';
   if(on&&!LEVELS[n].p.some(q=>q.t==='h'))LEVELS[n].p.splice(-2,0,{a:DOCK+.1,b:DOCK+.1+BOAT,top:0,t:'h'});
-  oldBuild(n);flies.forEach(b=>{b.old.forEach(o=>o.visible=!on);b.fly.visible=on});
+  leaves.forEach(l=>l.visible=true);oldBuild(n);flies.forEach(b=>{b.old.forEach(o=>o.visible=!on);b.fly.visible=on});
   if(!on)return;
   river.position.set(0,-.75,-5);river.bed.position.y=-3;
   extras()};
@@ -122,9 +150,13 @@ platform=function(q,T,w){
   if(q.t!=='h')return o;
   // replace the placeholder with a wooden boat
   o.m.clear();o.t='h';const c=(q.a+q.b)/2;
-  add(box(BOAT,.2,1.8),'#9a6232',c,-.1,0,o.m);
-  for(const z of[-.95,.95])add(box(BOAT+.3,.35,.14),'#7a4a22',c,-.05,z,o.m);
-  for(const d of[-1,1]){const oar=add(box(.09,.09,1.8),'#d9b071',c+d*.8,.1,-1.6,o.m);oar.rotation.x=-.35}
+  const W=BOAT/2,hull=new THREE.Shape();hull.moveTo(-W-.45,.22);hull.quadraticCurveTo(-W,-.02,0,-.02);hull.quadraticCurveTo(W,-.02,W+.55,.3);hull.quadraticCurveTo(W+.1,-.6,W-.5,-.68);hull.lineTo(-W+.4,-.68);hull.quadraticCurveTo(-W-.15,-.5,-W-.45,.22);
+  const G=new THREE.ExtrudeGeometry(hull,{depth:.1,bevelEnabled:true,bevelSize:.03,bevelThickness:.03,curveSegments:24});
+  for(const z of[.8,-.9])shine(G,'#8a5228',c,0,z,o.m,{map:TEX.wood,shininess:50});
+  for(let i=0;i<5;i++)shine(box(BOAT+.1,.08,.31),i&1?'#b47a42':'#a06a36',c,-.05,-.66+i*.33,o.m,{map:TEX.wood});
+  for(const d of[-1,1]){shine(box(.3,.12,1.6),'#6a4022',c+d*W*.75,.14,-.1,o.m).position.z=-.5;shine(box(.1,.55,1.7),'#70421f',c+d*(W+.02),-.33,0,o.m);
+    const oar=new THREE.Group();oar.position.set(c+d*.7,.3,-.95);o.m.add(oar);shine(tube(.035,.035,1.9),'#d9b071',0,-.3,-.5,oar).rotation.x=1.0;shine(box(.24,.04,.55),'#d9b071',0,-.75,-1.25,oar).rotation.x=-.55}
+  shine(tube(.025,.025,.7),'#4a2e18',c+W+.3,.55,-.85,o.m);lantern1(o.m,c+W+.3,.95,-.85,.7);
   return o};
 
 // ---------- tasks. The host decides; the friend sends button presses ----------
@@ -137,6 +169,9 @@ function use(who){
   else if(aboard(P)&&aboard(F)&&S1.row<1){
     if(S1.last===who)return;
     S1.last=who;S1.row=Math.min(1,S1.row+.125);tone(300,.3,'sine',.12,150)}
+  else if(S1.bell<3&&BELLS.some(x=>near(p,x,1))){const i=BELLS.findIndex(x=>near(p,x,1)),n=SIZE[i];S1.rang[i]=performance.now();tone([988,740,494][n],1.4,'sine',.22);
+    S1.bell=n===S1.bell?S1.bell+1:0}
+  else if(!S1.full&&near(p,PUMP,1.2)){if(S1.pumper===who)return;S1.pumper=who;S1.water=Math.min(1,S1.water+.14);tone(180,.3,'triangle',.15,420);if(S1.water===1)S1.full=true}
   else POSTS.forEach((x,i)=>{if(near(p,x,.9)){S1.lit[i]=performance.now();tone(660,.4,'sine',.12,880)}})}
 const oldAct=act;
 act=function(){
@@ -165,12 +200,16 @@ function tasks(dt,t){
       const p=[P,F].filter(p=>Math.abs(p.x-x)<2.6).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];
       if(p){const d=p.x-x-.7-i*.35;S1.ducks[i]=x+Math.max(-dt*3.6,Math.min(dt*3.6,d))}
       if(Math.abs(S1.ducks[i]-DUCK_HOME)<1){S1.ducks[i]=DUCK_HOME;sfx('button')}});
+    if(!S1.full)S1.water=Math.max(0,S1.water-dt*(solo?.02:.07));
+    // hens run from anyone on the ground; jumping over them does not scare them
+    S1.hens.forEach((x,i)=>{if(x>=COOP)return;const p=[P,F].filter(p=>Math.abs(p.x-x)<2.2&&p.y<.6).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];
+      if(p){let n=Math.max(119.5,x+(p.x<x?1:-1)*dt*(2.6+i*.3));if(n>=COOP-.4){n=COOP+i*.01;sfx('button')}S1.hens[i]=n}});
     // festival: both lanterns lit within a few seconds of each other
     const now=performance.now(),win=solo?8000:2500;
     if(!S1.done&&S1.lit.every(v=>v&&now-v<win)){S1.done=true;finish(level+1)}
     if(now-sent1>100){sent1=now;send({t:'st',s:S1})}}
   const home=S1.ducks.filter(x=>x===DUCK_HOME).length;
-  gates.forEach(g=>{if((g.keys[0]==='o'&&S1.apples>=5)||(g.keys[0]==='q'&&home===3))g.open=true});
+  gates.forEach(g=>{if((g.keys[0]==='o'&&S1.apples>=5)||(g.keys[0]==='q'&&home===3)||(g.keys[0]==='r'&&S1.bell>=3)||(g.keys[0]==='s'&&S1.full)||(g.keys[0]==='t'&&S1.hens.every(x=>x>=COOP)))g.open=true});
   if(boat){const goal=S1.row*SAIL,off=boat.off+Math.max(-dt*2,Math.min(dt*2,goal-boat.off));boat.d=off-boat.off;if(Math.abs(boat.d)>.5)boat.d=0;boat.off=off;boat.m.position.x=off}}
 const oldMove=moveWorld;
 moveWorld=function(dt,t){oldMove(dt,t);if(mine())tasks(dt,t)};
@@ -192,6 +231,12 @@ gl.render=(s,c)=>{
     things.held.forEach((m,i)=>{const p=i===me?P:F;m.position.set(p.x+.32,S1.hold[i]?p.y+.85:-9,.45)});
     flies.forEach((b,i)=>b.fly.wings.forEach((w,n)=>w.rotation.x=(n&1?1:-1)*Math.sin(t*38+i+(n>>1))*.45));
     things.ducks.forEach((d,i)=>{const x=S1.ducks[i],moved=x-d.position.x;d.rotation.x=Math.abs(moved)>.001?Math.sin(t*11+i)*.14:0;d.position.x=x;d.position.y=x===DUCK_HOME?.02:Math.abs(Math.sin(t*9+i))*(Math.abs(moved)>.001?.08:0);d.position.z=x===DUCK_HOME?-1.8+i*.45:.7;if(Math.abs(moved)>.001)d.rotation.y=moved>0?0:Math.PI});
+    const now=performance.now();flies.forEach((b,i)=>{if(i>2)b.visible=false});leaves.forEach((l,i)=>{if(i>5)l.visible=false});
+    things.bells.forEach((g,i)=>{const q=(now-S1.rang[i])/1000;g.rotation.z=q<2?Math.sin(q*11)*.4*(1-q/2):0});
+    things.buds.forEach((h,i)=>h.scale.setScalar(S1.bell>i?1.15:.45));
+    things.water.position.y=.2+S1.water*.3;things.handle.rotation.z=S1.pumper===1?.4:-.3;
+    things.cows.forEach((h,i)=>h.rotation.z=(i===1?(S1.full?-.95:-.1):-.3*Math.max(0,Math.sin(t*.5+i*2)))+Math.sin(t*1.7+i)*.03);
+    things.hens.forEach((g,i)=>{const x=S1.hens[i],m=x-g.position.x,go=Math.abs(m)>.001;if(go)g.rotation.y=m>0?0:Math.PI;g.position.set(x,go?Math.abs(Math.sin(t*16+i))*.12:0,x>=COOP?-.55:.5);g.visible=x<COOP||i<3});
     things.posts.forEach((l,i)=>l.material.emissive.set(cine||performance.now()-S1.lit[i]<(solo?8000:2500)?'#ff6a10':'#000'));
     things.sky.forEach((l,i)=>l.position.y=cine?Math.max(-2,(k-hash(i+.7)*3)*2.2)+Math.sin(t+i)*.2:-20);
     if(cine){scene.background=dusk;sun.intensity=Math.max(.35,.85-k*.1);c.position.set(camX,c.position.y,c.position.z+Math.min(k,4));c.lookAt(camX,1+Math.min(k,5),0)}
