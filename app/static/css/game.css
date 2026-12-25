@@ -152,3 +152,5 @@ html #sndbox button{all:unset;cursor:pointer;min-width:130px;padding:10px 14px;b
 .mtag img{width:72px;height:44px;object-fit:cover;border-radius:9px}.mtag small{display:block;font-size:11px;font-weight:400;color:#a9bfb8}
 /* the short landscape phone has little height for the private room */
 #lobby .mtag+b{font-size:48px}
+
+.pad.held,#sw.held{filter:brightness(1.6);transform:scale(.9);box-shadow:0 0 0 4px #fff,0 0 18px 6px #ffd23a}
