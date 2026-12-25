@@ -380,16 +380,16 @@ const oldAct=act;
 act=function(){
   if(!mine())return oldAct();
   if(!playing||freeze>0)return;
-  if(host())use(me);else send({t:'use'})};
+  if(host())use(me);else{use(me);usedAt=performance.now();send({t:'use',n:++uses})}};   // show it at once, don't wait for the other phone
 $('a').onpointerdown=()=>act();
 const oldConnect=connect;
 connect=function(...a){oldConnect(...a);ws.addEventListener('message',e=>{const m=JSON.parse(e.data);
   if(!mine())return;
-  if(m.t==='use'&&host())use(1-me);
-  if(m.t==='st'&&!host()){S1=m.s;const d=performance.now()-m.at,mine=v=>v&&v+d;   // the host's timers, moved to this phone's timer
+  if(m.t==='use'&&host()){use(1-me);heard=m.n||0;lastState=''}
+  if(m.t==='st'&&!host()&&!(m.u<uses&&performance.now()-usedAt<8000)){S1=m.s;const d=performance.now()-m.at,mine=v=>v&&v+d;   // the host's timers, moved to this phone's timer
     S1.lit=S1.lit.map(mine);S1.rang=S1.rang.map(mine);for(const k in S1.picked)S1.picked[k]+=d}
   if(m.t==='push'&&m.level===level&&playing&&Math.abs(m.x-P.x)<1.2&&(m.x-P.x)*m.dir>0){P.x=m.x;P.vx=0}})};
-let shaken=0,lastState='';
+let shaken=0,lastState='',uses=0,heard=0,usedAt=0;
 function tasks(dt,t){
   if(host()&&playing){
     // one shakes, the apple drops from its branch, the other catches it or picks it up, then takes it to the basket
@@ -410,7 +410,7 @@ function tasks(dt,t){
     // festival: both lanterns lit within a few seconds of each other
     const now=performance.now(),win=solo?8000:2500;
     if(!S1.done&&S1.lit.every(v=>v&&now-v<win)){S1.done=true;finish(level+1)}
-    const state=JSON.stringify(S1);if(now-sent1>500||(now-sent1>100&&state!==lastState)){sent1=now;lastState=state;send({t:'st',s:S1,at:performance.now()})}}
+    const state=JSON.stringify(S1);if(now-sent1>500||(now-sent1>100&&state!==lastState)){sent1=now;lastState=state;send({t:'st',s:S1,u:heard,at:performance.now()})}}
   const home=S1.ducks.filter(x=>x===DUCK_HOME).length;
   gates.forEach(g=>{const k=g.keys[0];g.open=k==='o'?S1.apples>=5:k==='q'?S1.ducks.every(x=>x===DUCK_HOME):k==='r'?S1.bell>=3:k==='s'?S1.full:S1.eggs>=2});
   if(boat){const goal=S1.row*SAIL,off=boat.off+Math.max(-dt*2,Math.min(dt*2,goal-boat.off));boat.d=off-boat.off;if(Math.abs(boat.d)>.5)boat.d=0;boat.off=off;boat.m.position.x=off}}
