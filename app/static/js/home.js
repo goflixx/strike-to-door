@@ -360,9 +360,9 @@ const sky=document.createElement('canvas'),flow=document.createElement('canvas')
 let view2={};
 // upright phone: [parts, centre x, centre y, width in the wide layout] then screen x, y, width
 const GROUPS=[['aProf aName aLv aMsg',268,98,472,.29,.065,.54],['aShop aPlus aCoin',1314,71,244,.77,.04,.4],['aShare aGear',1551,71,178,.83,.115,.26],['aTitle',836,317,740,.5,.235,.96],['aKids sh1 sh2',240,480,440,.4,.53,.64],['aPlay',836,622,624,.5,.705,.72],['aStore aSet aAbout',836,773,624,.5,.795,.82],['aVer',159,869,250,.26,.92,.4],['aRate',1510,869,254,.74,.92,.4]];
-function repaint(){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight,tall=h>w,f=Math.min(1,h/w/2.1),wide=Math.min(w/W,h/H),k=tall?w/900:wide;
+function repaint(paint=true){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight,tall=h>w,f=Math.min(1,h/w/2.1),wide=Math.min(w/W,h/H),k=tall?w/900:wide;
   const ox=tall?0:(w-W*k)/2,oy=tall?h*.5+w*.262*f+h*.03-668*k:(h-H*k)/2,q=tall?-731:0;
-  sky.width=flow.width=w*d;sky.height=flow.height=h*d;paintHome(sky,k*d,ox*d,oy*d,q);view2={k:k*d,ox:ox*d,oy:oy*d,q};
+  if(paint){sky.width=flow.width=w*d;sky.height=flow.height=h*d;paintHome(sky,k*d,ox*d,oy*d,q);view2={k:k*d,ox:ox*d,oy:oy*d,q}}
   for(const [ids,gx,gy,gw,fx,fy,fw] of GROUPS)for(const el of ids.split(' ').map($)){el.style.translate=el.style.scale='';if(!tall)continue;
     const s=el.style,cx=(parseFloat(s.left)+parseFloat(s.width)/2)/100*W*wide,cy=(parseFloat(s.top)+parseFloat(s.height)/2)/100*H*wide,m=fw*f*W/gw;
     s.translate=`${fx*w+(cx-gx*wide)*m-cx-(w-W*wide)/2}px ${fy*h+(cy-gy*wide)*m-cy-(h-H*wide)/2}px`;s.scale=m}
@@ -432,7 +432,7 @@ function stream(ms){requestAnimationFrame(stream);if(!flow.getClientRects().leng
     if(!(x>1468&&x<1550&&j>4))seg(x,y,x+(bx-ax)*.1,y+(by-ay)*.1,1.6,.75)}
   for(const x of [1454,1564])dot(x,375,9+2*Math.sin(t*13+x)+Math.sin(t*29),'rgba(255,170,60,.35)');
   for(let i=0;i<7;i++){const p=(t*.12+i/7)%1;dot(1202+p*34,630-p*80,4+p*15,`rgba(222,216,212,${.4*(1-p)})`)}}
-let again;repaint();requestAnimationFrame(stream);addEventListener('resize',()=>{clearTimeout(again);again=setTimeout(repaint,250)});
+let again;repaint();requestAnimationFrame(stream);addEventListener('resize',()=>{repaint(false);clearTimeout(again);again=setTimeout(repaint,100)});
 document.body.insertAdjacentHTML('beforeend', '<dialog id="info"><p></p><form method="dialog"><button>OK</button></form></dialog>');
 document.body.insertAdjacentHTML('beforeend', `<dialog id="set">Settings<button id="sMus"></button><button id="sFx"></button><button id="sPads">Customise controls</button><button id="sAuth"></button><button id="sInst">Install app</button><button id="sDel">Delete account</button><form method="dialog"><button>Close</button></form></dialog>`);
 $('mid').querySelector('.lead').insertAdjacentHTML('beforeend', '<button id="aHome">Home</button>');
