@@ -7,7 +7,7 @@ function step(dt,t){
   if(freeze>0){freeze-=dt;P.buf=0;return}
   if(P.on){if(P.on.t==='m'){P.y+=F.y-lastF.y}else{P.x+=P.on.d;P.y+=P.on.dy}}
   Object.assign(lastF,{x:F.x,y:F.y});
-  const dir=keys.r-keys.l;P.vx=(P.vx||0)+(dir*(P.on?5:3.6)-(P.vx||0))*(1-Math.exp(-dt*(!P.on?10:dir*(P.vx||0)>=0&&dir?11:17)));if(P.ladder)P.vx=Math.max(-.55,Math.min(.55,P.vx));if(P.pushing)P.vx=Math.max(-1.1,Math.min(1.1,P.vx));P.pushing=false;const nx=P.x+P.vx*dt;if(dir)P.face=dir;
+  const dir=keys.r-keys.l;P.vx=(P.vx||0)+(dir*(P.on?5:3.6)-(P.vx||0))*(1-Math.exp(-dt*(!P.on?14:dir*(P.vx||0)>=0&&dir?18:24)));if(P.ladder)P.vx=Math.max(-.55,Math.min(.55,P.vx));if(P.pushing)P.vx=Math.max(-1.1,Math.min(1.1,P.vx));P.pushing=false;const nx=P.x+P.vx*dt;if(dir)P.face=dir;
   const nearer=x=>Math.abs(nx-x)<Math.abs(P.x-x);
   const wall=crates.some(c=>c.by<0&&P.y<c.y+.7&&P.y>c.y-.6&&Math.abs(nx-c.x)<.6&&nearer(c.x));
   const shut=gates.some(g=>(g.clear??g.k)<.75&&P.y<g.y+5&&P.y>g.y-1&&Math.abs(nx-g.x)<.45&&nearer(g.x));
