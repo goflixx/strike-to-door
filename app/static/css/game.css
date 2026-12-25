@@ -1,7 +1,7 @@
 /* no blue tap flash, long-press menu or image dragging */
 *{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 img,svg,a{-webkit-user-drag:none}
-body{margin:0;overflow:hidden;font:700 16px sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;background:#9fd8ff}
+body{margin:0;overflow:hidden;font:700 16px sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;background:#12372a}
 button,input{font:inherit;border:0;border-radius:30px;padding:12px 20px;background:#f4dfae;color:#5a2a08;box-shadow:0 4px #8a5a1c}
 input{width:110px;text-transform:uppercase}[hidden]{display:none!important}
 .pad{position:fixed;bottom:18px;width:80px;height:80px;border-radius:50%;font-size:30px;opacity:.85;padding:0}
@@ -108,3 +108,10 @@ body:not(.playing) :is(#toast,#flash){display:none}
 #lobby p{margin:4px}
 
 body.playing #update{visibility:hidden}
+
+html{background:#12372a}
+.lmsg{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px))}
+#kb{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);width:min(440px,96vw);padding:4px;border-radius:12px;background:#152833f2;z-index:30}
+#kb div{display:flex;gap:4px;margin:3px 0}
+#prof #kb button{flex:1;min-width:0;padding:6px 0}
+#prof.kb{margin-top:4px;max-height:calc(100% - 185px)}
