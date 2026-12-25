@@ -110,8 +110,12 @@ body:not(.playing) :is(#toast,#flash){display:none}
 body.playing #update{visibility:hidden}
 
 html{background:#12372a}
-.lmsg{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px))}
+#lobby .lmsg{z-index:1;position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px))}
 #kb{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);width:min(440px,96vw);padding:4px;border-radius:12px;background:#152833f2;z-index:30}
 #kb div{display:flex;gap:4px;margin:3px 0}
 #prof #kb button{flex:1;min-width:0;padding:6px 0}
 #prof.kb{margin-top:4px;max-height:calc(100% - 185px)}
+#update{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:30;display:flex;gap:10px;align-items:center;white-space:nowrap;padding:8px 8px 8px 16px;border-radius:10px;background:#1c1f24;color:#f2f2f2;border:1px solid #ffffff1f;box-shadow:0 6px 20px #0006;font:500 14px Outfit,sans-serif}
+#update[hidden]{display:none!important}
+#update button{all:unset;cursor:pointer;padding:7px 14px;border-radius:7px;font:600 13px Outfit,sans-serif;color:#b8bec6}
+#update #up-now{background:#f2f2f2;color:#111}
