@@ -114,10 +114,17 @@ async def adv(ws: WebSocket):
             job = asyncio.create_task(introduce(list(room["seats"]), list(room["who"])))
             jobs.add(job)
             job.add_done_callback(jobs.discard)
+        warned = 0
         while True:
             m = await ws.receive_json()
             if room["seats"][me] is not ws:   # replaced by a newer connection
                 break
+            if m.get("t") == "hb":   # answered at once: this times one phone's own link
+                post(ws, m)
+                if isinstance(m.get("ms"), int) and m["ms"] > 1000 and time.time() - warned > 5:
+                    warned = time.time()
+                    print(f"slow link: room {code}, player {me + 1}, {m['ms']} ms to server", flush=True)
+                continue
             other = room["seats"][1 - me]
             if m.get("t") == "exit":
                 rooms.pop(code, None)
