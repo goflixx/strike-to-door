@@ -16,7 +16,7 @@ function next(n){sfx('win');kids.forEach(k=>k.cheer=performance.now()+2400);
   say(n<LEVELS.length?'🎉 Level complete! +5 coins':'🏆 All levels done! +5 coins');$('menu').classList.add('won');$('nextBtn').onclick=()=>{send({t:'go',n:to});go(to)}}
 const saved=()=>{try{return +localStorage.getItem('adv')||0}catch{return 0}};
 let room='',gone=false,view,px;const turn=[.3,-.3];
-const send=m=>{if(m.t==='st'){const now=performance.now();if(piling&&now-stAt<400)return;stAt=now}   // fewer village updates on a slow link
+const send=m=>{if(m.t==='st'){const now=performance.now();if(now-stAt<(stalled?1000:piling?400:0))return;stAt=now}   // fewer village updates on a slow link
   if(ws&&!solo&&ws.readyState===1)ws.send(JSON.stringify(m))};
 // positions go straight from phone to phone when the networks allow it, otherwise through the server
 let pc=null,dc=null,posOut=0,posIn=0;
@@ -24,21 +24,25 @@ let pc=null,dc=null,posOut=0,posIn=0;
 let clockOff=0,bestTrip=1e9,pinger=0;
 const shared=()=>Date.now()+(solo?0:clockOff);
 function clockStart(){clearInterval(pinger);bestTrip=1e9;const ping=()=>{if(!solo&&me===1)send({t:'clock',a:Date.now()})};
-  for(let i=0;i<5;i++)setTimeout(ping,i*300);pinger=setInterval(ping,5000)}
+  for(let i=0;i<5;i++)setTimeout(ping,i*300);pinger=setInterval(ping,2000)}
 function clockMsg(m){if(!me)return send({t:'clock',a:m.a,b:Date.now()});
   if(m.b===undefined)return;const now=Date.now(),trip=now-m.a;
   if(trip<=bestTrip*1.2){bestTrip=Math.min(bestTrip,trip);clockOff=m.b-(m.a+now)/2}}
 // send my movement often, and at once when I start, stop, turn or jump. Each message also tells the friend
 // the last one of theirs that arrived, so a slow connection is noticed before messages pile up in a line
-let sentKey='',ackd=0,rtt=0,best=1e9,piling=false,stAt=0;const sentAt=[];
+let sentKey='',ackd=0,rtt=0,best=1e9,bestAt=0,piling=false,stalled=false,peerGap=50,stAt=0;const sentAt=[];
 function shareMe(ms){const q=P.on,i=q?plats.indexOf(q):-1,key=(keys.r-keys.l)+'|'+!q;
-  // piling: a message has waited 1/4 s longer than the quickest round trip, so send less until the line clears
-  const waiting=ackd>0&&posOut>ackd?performance.now()-(posOut-ackd<256?sentAt[(ackd+1)%256]:0):0;
-  piling=waiting>best+250;const gap=piling?200:dc&&dc.readyState==='open'?33:50;
+  // how long the oldest unanswered message has waited. Longer than usual means messages are lining up,
+  // so send less; much longer means the line is stuck, so only test it twice a second until it clears.
+  // The friend's own sending gap is part of the wait, and before the first answer 0.6 s is assumed
+  const out=posOut-ackd,waiting=out<=0?0:out<256?performance.now()-sentAt[(ackd+1)%256]:1e9;
+  const usual=(best<1e9?best:600)+peerGap+250;piling=waiting>usual;stalled=waiting>usual+400;
+  const gap=stalled?500:piling?200:dc&&dc.readyState==='open'?33:50;
   if((ms-sent<gap&&(piling||key===sentKey))||ws.readyState!==1||ws.bufferedAmount>=1024)return;sent=ms;sentKey=key;
   // on a platform, send the place on that platform, so riding it looks exact
   sendPos({t:'pos',level,d:deaths,at:shared(),ack:posIn,g:gap,p:i,x:i<0?P.x:P.x-q.off,y:i<0?P.y:P.y-q.top,vx:P.vx||0,vy:q?0:P.vy,air:q?0:1,face:P.face});sentAt[posOut%256]=performance.now()}
-function gotPos(m){if(m.ack>ackd){ackd=m.ack;if(ackd<=posOut&&posOut-ackd<256){rtt=performance.now()-sentAt[ackd%256];best=Math.min(best+.2,rtt)}}
+function gotPos(m){peerGap=m.g||50;if(m.ack>ackd){ackd=m.ack;if(ackd<=posOut&&posOut-ackd<256){const now=performance.now();rtt=now-sentAt[ackd%256];
+    best=Math.min(best+(now-bestAt)*.005,rtt);bestAt=now}}   // the usual delay slowly follows a network change
   if(m.level!==level||m.d!==deaths)return;
   if(m.n){if(m.n<=posIn&&posIn-m.n<100)return;posIn=m.n}   // drop late packets
   m.lead=Math.max(0,Math.min(.15,(shared()-m.at)/1000));m.got=performance.now();F.net=m;F.face=m.face}
@@ -80,7 +84,7 @@ function connect(code,again,open){
   ws.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.t==='joined'){me=m.me;room=m.code;if(!again){dress(me,S.look);dress(1-me,{});say(me?'Joined. Starting…':open?'Looking for another player…':`Your room code: ${m.code} — send it to your friend`);if(!me&&!open)lobby(m.code)}}
     else if(m.t==='look')dress(1-me,{g:'boy',...m.look});
-    else if(m.t==='start'){gone=false;if(!me)peerStart();send({t:'look',look:S.look});clockStart();go(0);if(!me&&pick){send({t:'sync',level:pick});go(pick)}}
+    else if(m.t==='start'){gone=false;if(!me)peerStart();send({t:'look',look:S.look});clockStart();const n=pick||0;if(!me&&n)send({t:'sync',level:n});go(n)}
     else if(m.t==='away'){gone=true;$('hud').textContent='Friend disconnected. Waiting…'}
     else if(m.t==='back'){gone=false;if(!me)peerStart();clockStart();send({t:'look',look:S.look});hud();if(!me)send({t:'sync',level,d:deaths,cp:cpi,box:crates.map(c=>[c.x,c.y,c.by])})}
     else if(m.t==='sync'){if(m.level!==level)go(m.level);else if(m.d!==undefined){const fell=m.d>deaths;deaths=m.d;cpi=Math.max(cpi,m.cp);if(fell)restart();m.box.forEach(([x,y,by],i)=>crates[i]&&Object.assign(crates[i],{x,y,by}));light();hud()}}
