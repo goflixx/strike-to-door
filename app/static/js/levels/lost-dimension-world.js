@@ -4,9 +4,9 @@ const L=LEVELS[0];L.theme='village';
 const mine=()=>LEVELS[level].theme==='village',host=()=>solo||!me;
 THEMES.village=Object.assign({},THEMES.day,{top:'#5d9fd6',low:'#e8f4fb',fog:'#cfe3ea',grass:'#7cbc2c',water:'#2f8fc4'});
 // where things stand (same numbers on both devices)
-const TREES=[14,18,22],BASKET=25,SPOTS=[[-.85,3],[-.25,2.75],[.35,3.25],[.9,2.85]],DUCK_HOME=47,DUCKS=[30,35,40],DOCK=57,BOAT=3.2,SAIL=17-BOAT-.2,END=139,BELLS=[85,89,93],SIZE=[1,2,0],PUMP=106,NEST=121,EGGS=134,SNAKES=[43,130],POSTS=[END+5,END+10];
+const TREES=[14,18,22],BASKET=25,SPOTS=[[-.85,3],[-.25,2.75],[.35,3.25],[.9,2.85]],DUCK_HOME=47,DUCKS=[30,35,40],DOCK=57,BOAT=3.2,SAIL=17-BOAT-.2,END=139,BELLS=[85,89,93],SIZE=[1,2,0],PUMP=106,NEST=121,EGGS=134,SNAKES=[43],POSTS=[END+5,END+10];
 const fresh=()=>({shakes:0,apples:0,hold:[0,0],fall:[],picked:{},ducks:DUCKS.slice(),row:0,last:-1,lit:[0,0],bell:0,rang:[0,0,0],water:0,full:false,pumper:-1,egg:[0,0],eggs:0,done:false});
-let S1=fresh(),things=null,boat=null,sent1=0,cine=0,pending=null,timer=0;
+let S1=fresh(),saved=fresh(),things=null,boat=null,sent1=0,cine=0,pending=null,timer=0;
 const add=(g,c,x,y,z,parent=world,glow)=>{const m=mesh(g,c,x,y,z,parent);if(glow)m.material.emissive.set(glow);return m};
 const group=(x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);world.add(g);return g};
 
@@ -113,14 +113,36 @@ function village(){Object.assign(things,{cows:[],bells:[],buds:[],hens:[]});
   shine(tube(.14,.18,1.3),'#2f5f55',PUMP,.65,-.8,world,{shininess:80});shine(box(.6,.1,.1),'#2f5f55',PUMP+.3,1.05,-.8,world);
   things.handle=group(PUMP,1.3,-.8);shine(box(.9,.09,.09),'#8a5a30',-.4,0,0,things.handle);
   shine(box(2,.12,.8),'#8d8a82',PUMP+1.4,.12,-.9,world);for(const d of[-.4,.4])shine(box(2,.45,.12),'#9aa09a',PUMP+1.4,.32,-.9+d,world);for(const d of[-1,1])shine(box(.12,.45,.8),'#9aa09a',PUMP+1.4+d,.32,-.9,world);
-  things.water=shine(box(1.85,.04,.68),'#2f8fc4',PUMP+1.4,.2,-.9,world,{shininess:140,specular:'#fff'});
+  things.water=shine(box(1.85,.04,.68),'#2f8fc4',PUMP+1.4,.2,-.9,world);things.water.material=water;
   // two straw nests, a watchful rooster, sitting hens, and snakes
   const straw=x=>{for(let i=0;i<3;i++)shine(new THREE.TorusGeometry(.36-i*.04,.08,8,24),['#c9a640','#b8922e','#dcbb55'][i],x,.07+i*.05,-.1,world).rotation.x=Math.PI/2};
   straw(NEST);straw(EGGS);things.clutch=[egg(world,EGGS-.12,.2,-.1),egg(world,EGGS+.12,.2,-.1)];things.laid=[egg(world,NEST-.12,.2,-.1),egg(world,NEST+.12,.2,-.1)];
   things.carry=[egg(world,0,-9,.45),egg(world,0,-9,.45)];
-  things.rooster=hen(EGGS+1.3,-.4,true);things.rooster.scale.setScalar(1.5);things.rooster.rotation.y=Math.PI;
+  things.rooster=hen(EGGS+1.3,-.4,true);things.rooster.scale.setScalar(1.5);things.rooster.rotation.y=Math.PI;things.state=0;
+  things.rooster.wings=[-1,1].map(k=>{const w=sprig(things.rooster,0,.44,k*.16);ell(w,'#8a2a10',-.05,-.08,k*.03,.22,.13,.035);return w});
+  things.alarm=group(EGGS+1.3,2.2,-.4);shine(tube(.11,.05,.45),'#ffc400',0,.2,0,things.alarm);shine(ball(.08),'#ffc400',0,-.18,0,things.alarm);
+  things.bale=group(130,.45,0);shine(tube(.45,.45,.9),'#d8b44a',0,0,0,things.bale,{map:weave}).rotation.x=Math.PI/2;
+  for(const z of[-.25,.25])shine(new THREE.TorusGeometry(.455,.02,6,28),'#6a4a20',0,0,z,things.bale);
   things.hens=[hen(EGGS-.7,-1.2),hen(EGGS+.6,-1.4),hen(NEST-1,-1.6)];
   things.snakes=SNAKES.map(snake)}
+const water=new THREE.ShaderMaterial({fog:true,uniforms:Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog),{uT:{value:0}}),
+vertexShader:`varying vec3 vW;
+#include <fog_pars_vertex>
+void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`,
+fragmentShader:`uniform float uT;varying vec3 vW;
+#include <fog_pars_fragment>
+void main(){vec2 p=vW.xz,s=vec2(0.);
+for(int i=0;i<6;i++){float f=float(i),a=f*2.4;vec2 d=vec2(cos(a),sin(a));float k=1.3+f*1.1;s+=d*cos(dot(p,d)*k+uT*(1.2+f*.35)+sin(p.x*.3+f))*.07/(1.+f*.25);}
+vec3 n=normalize(vec3(-s.x,1.,-s.y)),V=normalize(cameraPosition-vW);
+float fr=.08+.92*pow(1.-max(dot(n,V),0.),3.);
+vec3 deep=mix(vec3(.02,.2,.27),vec3(.08,.42,.45),clamp(.5+s.x*3.,0.,1.));
+vec3 r=reflect(-V,n),sky=mix(vec3(.85,.93,.97),vec3(.33,.6,.85),clamp(r.y*2.,0.,1.));
+float sun=pow(max(dot(r,normalize(vec3(.3,.45,-.8))),0.),120.);
+gl_FragColor=vec4(mix(deep,sky,fr)+vec3(1.,.95,.8)*sun,1.);
+#include <fog_fragment>
+}`});
 function extras(){
   things={apples:[],ducks:[],sky:[],posts:[],tree:[],held:[],basket:basket()};
   house(5,-4.6);house(END+15,-4.8);house(DOCK-3,-5.2);
@@ -129,7 +151,7 @@ function extras(){
   for(let i=0;i<8;i++)things.apples.push(apple(world,0,-9,0));
   things.held=[apple(world,0,-9,.45),apple(world,0,-9,.45)];
   // duck pond with stones and reeds
-  const pond=shine(new THREE.CircleGeometry(1.8,48),'#2f8fc4',DUCK_HOME,.03,-1.6,world,{shininess:120,specular:'#dff6ff',transparent:true,opacity:.9});pond.rotation.x=-Math.PI/2;
+  const pond=shine(new THREE.CircleGeometry(1.8,48),'#2f8fc4',DUCK_HOME,.03,-1.6,world,{shininess:120,specular:'#dff6ff',transparent:true,opacity:.9});pond.rotation.x=-Math.PI/2;pond.material=water;
   for(let i=0;i<22;i++){const a=i*.2856;shine(lump(.17,1,.3,i%4+2),'#98a096',DUCK_HOME+Math.cos(a)*1.85,.05,-1.6+Math.sin(a)*1.85,world).scale.y=.6}
   for(let i=0;i<14;i++)shine(tube(.012,.025,.6+hash(i)*.5),'#4f8a2a',DUCK_HOME-1.5+hash(i+.2)*3,.35,-3.1-hash(i+.4)*.4,world);
   for(const x of DUCKS)things.ducks.push(duck(x));
@@ -151,16 +173,16 @@ flies.forEach((b,i)=>{const old=[...b.children],d=new THREE.Group(),col=['#1fb5a
 const oldPoint=checkpoint;
 checkpoint=function(c,i,w){return mine()?{x:c.x,y:c.y,cloth:new THREE.Mesh(new THREE.PlaneGeometry(.95,.55,10,1),new THREE.MeshLambertMaterial()),fire:new THREE.Group()}:oldPoint(c,i,w)};
 const oldReached=reached;
-reached=function(i){if(!mine())return oldReached(i);cpi=i};
+reached=function(i){if(!mine())return oldReached(i);cpi=i;saved=JSON.parse(JSON.stringify(S1))};
 const oldHud=hud;
 hud=function(){oldHud();if(mine())$('hud').textContent=$('hud').textContent.replace(/⚑ \d+\/\d+ · /,'')};
 const oldBuild=build;
 build=function(n){
   if(pending)pending();
-  S1=fresh();fall=[];things=null;boat=null;cine=0;
+  S1=fresh();saved=fresh();things=null;boat=null;cine=0;
   const on=LEVELS[n].theme==='village';
   if(on&&!LEVELS[n].p.some(q=>q.t==='h'))LEVELS[n].p.splice(-2,0,{a:DOCK+.1,b:DOCK+.1+BOAT,top:0,t:'h'});
-  leaves.forEach(l=>l.visible=true);oldBuild(n);flies.forEach(b=>{b.old.forEach(o=>o.visible=!on);b.fly.visible=on});
+  leaves.forEach(l=>l.visible=true);oldBuild(n);if(on)river.material=water;flies.forEach(b=>{b.old.forEach(o=>o.visible=!on);b.fly.visible=on});
   if(!on)return;
   river.position.set(0,-.75,-5);river.bed.position.y=-3;
   extras()};
@@ -228,19 +250,21 @@ function tasks(dt,t){
     if(!S1.done&&S1.lit.every(v=>v&&now-v<win)){S1.done=true;finish(level+1)}
     if(now-sent1>100){sent1=now;send({t:'st',s:S1})}}
   const home=S1.ducks.filter(x=>x===DUCK_HOME).length;
-  gates.forEach(g=>{if((g.keys[0]==='o'&&S1.apples>=5)||(g.keys[0]==='q'&&home===3)||(g.keys[0]==='r'&&S1.bell>=3)||(g.keys[0]==='s'&&S1.full)||(g.keys[0]==='t'&&S1.eggs>=2))g.open=true});
+  gates.forEach(g=>{const k=g.keys[0];g.open=k==='o'?S1.apples>=5:k==='q'?S1.ducks.every(x=>x===DUCK_HOME):k==='r'?S1.bell>=3:k==='s'?S1.full:S1.eggs>=2});
   if(boat){const goal=S1.row*SAIL,off=boat.off+Math.max(-dt*2,Math.min(dt*2,goal-boat.off));boat.d=off-boat.off;if(Math.abs(boat.d)>.5)boat.d=0;boat.off=off;boat.m.position.x=off}}
-const coil=i=>(Date.now()/1000+i*1.4)%3,crow=()=>Date.now()/1000%4.6; // strike after 2.2s; rooster looks after 3.1s
+const coil=i=>(Date.now()/1000+i*1.4)%3,crow=()=>Date.now()/1000%8; // 4.8s calm, 1.5s warning, 1.7s angry
+const bale=()=>{const T=Date.now()/1000;return 130+Math.sin((Math.floor(T/8)*6.3+Math.min(T%8,6.3))*1.3)*2.5}; // rests while he is angry
 const oldHurts=hurts;
 hurts=function(p){if(oldHurts(p))return true;if(!mine())return false;
   const moved=p.px!==undefined&&Math.hypot(p.x-p.px,p.y-p.py)>.008&&Math.hypot(p.x-p.px,p.y-p.py)<.8;p.px=p.x;p.py=p.y;
-  if(moved&&crow()>3.2&&p.x>124.4&&p.x<136.5){p.px=undefined;return true}
+  if(moved&&crow()>6.45&&p.x>124.4&&p.x<136.5){p.px=undefined;return true}
+  if(Math.abs(p.x-bale())<.55&&p.y<.6)return true;
   return SNAKES.some((x,i)=>(Math.abs(p.x-x)<.45&&p.y<.45)||(coil(i)>2.3&&p.x<x&&p.x>x-1.5&&p.y<.7))};
 const oldMove=moveWorld;
 moveWorld=function(dt,t){oldMove(dt,t);if(mine())tasks(dt,t)};
 // a fall after crossing keeps the boat on the far side
 const oldRestart=restart;
-restart=function(...a){oldRestart(...a);if(mine())S1.egg=[0,0];if(mine()&&boat){S1.row=LEVELS[level].checks[cpi].x>DOCK?1:0;S1.last=-1}};
+restart=function(...a){oldRestart(...a);if(mine())S1=Object.assign(JSON.parse(JSON.stringify(saved)),{shakes:S1.shakes,fall:[],picked:{},hold:[0,0],egg:[0,0],lit:[0,0],rang:[0,0,0],last:-1,pumper:-1});if(mine()&&boat){S1.row=LEVELS[level].checks[cpi].x>DOCK?1:0;S1.last=-1}};
 const next0=next;
 next=function(n){
   if(n!==1||!mine())return next0(n);
@@ -267,8 +291,14 @@ gl.render=(s,c)=>{
       else{const v=Math.cos(t*.12+i*2),stop=Math.sin(t*.35+i)>0;if(!stop){c.position.x=h.x+Math.sin(t*.12+i*2)*1.6;walk=1}c.rotation.y=v>0?0:Math.PI;head=stop?-1+Math.sin(t*5+i)*.08:-.1}
       c.neck.rotation.z=head;c.tail.rotation.x=Math.sin(t*2.6+i)*.5;c.legs.forEach((l,n)=>l.rotation.z=walk*Math.sin(t*5+(n===1||n===2?3.14:0))*.3)});
     if(things.cows[1].k===1)things.water.position.y=.44+Math.sin(t*7)*.012;
-    const q=crow(),look=q>3.2;things.rooster.neck.rotation.z=look?.25:q>2.6?-.2:-1.3-Math.sin(t*12)*.15;
-    if(q>2.6&&!things.warned&&Math.abs(P.x-130)<9)tone(620,.5,'sawtooth',.1,900);things.warned=q>2.6;
+    const q=crow(),mad=q>6.3,warn=q>4.8,R=things.rooster;
+    R.neck.rotation.z=mad?-.35+Math.sin(t*30)*.12:warn?.3:-1.3-Math.sin(t*12)*.15;
+    R.scale.setScalar(mad?2.2:warn?1.8:1.5);R.position.y=mad?Math.abs(Math.sin(t*14))*.3:0;
+    R.wings.forEach((w,i)=>w.rotation.x=(i?1:-1)*(mad?.9+Math.sin(t*28)*.6:warn?.35:0));
+    R.traverse(m=>{if(m.material&&m.material.emissive)m.material.emissive.set(mad?'#8a0800':warn?'#4a2600':'#000')});
+    things.alarm.visible=warn;things.alarm.children.forEach(m=>{m.material.color.set(mad?'#e81010':'#ffc400');m.material.emissive.set(mad?'#900':'#850')});things.alarm.scale.setScalar(1+Math.sin(t*(mad?16:7))*.15);
+    const state=mad?2:warn?1:0;if(state>things.state&&Math.abs(P.x-130)<11)tone(mad?880:520,mad?.9:.4,'sawtooth',mad?.18:.1,mad?420:760);things.state=state;
+    const bx=bale();things.bale.rotation.z=-bx/.45;things.bale.position.x=bx;water.uniforms.uT.value=t%1000;
     things.hens.forEach((g,i)=>g.neck.rotation.z=Math.sin(t*1.7+i*2)>0?-1.2-Math.sin(t*11)*.2:.1);
     things.snakes.forEach((g,i)=>{const c=coil(i),out=c>2.3?Math.min(1,(c-2.3)*6):0,up=c>1.6&&!out?.2:0;g.head.position.set(-out*1.3+up*.4,.65+up-out*.3,0);
       g.neck.forEach((m,n)=>{const k=(n+1)/10;m.position.set(g.head.position.x*k*k+Math.sin(k*6+t*3)*.04,.2+(g.head.position.y-.2)*k,0)});g.tongue.visible=Math.sin(t*14)>0});
