@@ -1,9 +1,19 @@
 """TwinTrek rooms: two fixed seats that survive dropped connections."""
-import asyncio, secrets, time
+import asyncio, os, secrets, time
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from . import accounts as auth
 
 router, rooms = APIRouter(), {}
+
+# which Koyeb location this player reached. Friends can only meet on the same one
+REGION = os.getenv("KOYEB_REGION", "")
+REGION = {"sin": "Singapore", "fra": "Germany", "was": "USA"}.get(REGION, REGION)
+
+# STUN finds a direct path. An optional TURN server (set in Koyeb) carries movement when there is none
+ICE = [{"urls": "stun:stun.l.google.com:19302"}]
+if os.getenv("TURN_URL"):
+    ICE.append({"urls": os.getenv("TURN_URL").split(","), "username": os.getenv("TURN_USER", ""),
+                "credential": os.getenv("TURN_PASS", "")})
 
 
 async def send(ws, m):
@@ -95,7 +105,7 @@ async def adv(ws: WebSocket):
                 await asyncio.wait_for(old.close(), 2)
             except Exception:
                 pass
-        post(ws, {"t": "joined", "code": code, "me": me})
+        post(ws, {"t": "joined", "code": code, "me": me, "region": REGION, "ice": ICE})
         if all(room["seats"]):
             kind = "back" if room["started"] else "start"
             room["started"] = True
@@ -140,7 +150,7 @@ waiting = {}   # public waiting room: id -> player
 
 async def roster():
     for k, p in list(waiting.items()):
-        await send(p["ws"], {"t": "players", "list": [{"id": i, "name": q["name"]}
+        await send(p["ws"], {"t": "players", "region": REGION, "list": [{"id": i, "name": q["name"]}
                    for i, q in list(waiting.items()) if i != k and q["map"] == p["map"]]})
 
 
