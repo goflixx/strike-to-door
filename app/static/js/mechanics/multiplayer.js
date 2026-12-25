@@ -16,7 +16,8 @@ function next(n){sfx('win');kids.forEach(k=>k.cheer=performance.now()+2400);
   say(n<LEVELS.length?'🎉 Level complete! +5 coins':'🏆 All levels done! +5 coins');$('menu').classList.add('won');$('nextBtn').onclick=()=>{send({t:'go',n:to});go(to)}}
 const saved=()=>{try{return +localStorage.getItem('adv')||0}catch{return 0}};
 let room='',gone=false,view,px;const turn=[.3,-.3];
-const send=m=>{if(ws&&!solo&&ws.readyState===1)ws.send(JSON.stringify(m))};
+const send=m=>{if(m.t==='st'){const now=performance.now();if(piling&&now-stAt<400)return;stAt=now}   // fewer village updates on a slow link
+  if(ws&&!solo&&ws.readyState===1)ws.send(JSON.stringify(m))};
 // positions go straight from phone to phone when the networks allow it, otherwise through the server
 let pc=null,dc=null,posOut=0,posIn=0;
 // one clock for both phones (the host's), so platforms and dangers are in the same place on each
@@ -27,18 +28,28 @@ function clockStart(){clearInterval(pinger);bestTrip=1e9;const ping=()=>{if(!sol
 function clockMsg(m){if(!me)return send({t:'clock',a:m.a,b:Date.now()});
   if(m.b===undefined)return;const now=Date.now(),trip=now-m.a;
   if(trip<=bestTrip*1.2){bestTrip=Math.min(bestTrip,trip);clockOff=m.b-(m.a+now)/2}}
-// send my movement about 30 times a second, and at once when I start, stop, turn or jump
-let sentKey='';
+// send my movement often, and at once when I start, stop, turn or jump. Each message also tells the friend
+// the last one of theirs that arrived, so a slow connection is noticed before messages pile up in a line
+let sentKey='',ackd=0,rtt=0,best=1e9,piling=false,stAt=0;const sentAt=[];
 function shareMe(ms){const q=P.on,i=q?plats.indexOf(q):-1,key=(keys.r-keys.l)+'|'+!q;
-  if((ms-sent<30&&key===sentKey)||ws.readyState!==1||ws.bufferedAmount>=1024)return;sent=ms;sentKey=key;
+  // piling: a message has waited 1/4 s longer than the quickest round trip, so send less until the line clears
+  const waiting=ackd>0&&posOut>ackd?performance.now()-(posOut-ackd<256?sentAt[(ackd+1)%256]:0):0;
+  piling=waiting>best+250;const gap=piling?200:dc&&dc.readyState==='open'?33:50;
+  if((ms-sent<gap&&(piling||key===sentKey))||ws.readyState!==1||ws.bufferedAmount>=1024)return;sent=ms;sentKey=key;
   // on a platform, send the place on that platform, so riding it looks exact
-  sendPos({t:'pos',level,d:deaths,at:shared(),p:i,x:i<0?P.x:P.x-q.off,y:i<0?P.y:P.y-q.top,vx:P.vx||0,vy:q?0:P.vy,air:q?0:1,face:P.face})}
-function gotPos(m){if(m.level!==level||m.d!==deaths)return;
+  sendPos({t:'pos',level,d:deaths,at:shared(),ack:posIn,g:gap,p:i,x:i<0?P.x:P.x-q.off,y:i<0?P.y:P.y-q.top,vx:P.vx||0,vy:q?0:P.vy,air:q?0:1,face:P.face});sentAt[posOut%256]=performance.now()}
+function gotPos(m){if(m.ack>ackd){ackd=m.ack;if(ackd<=posOut&&posOut-ackd<256){rtt=performance.now()-sentAt[ackd%256];best=Math.min(best+.2,rtt)}}
+  if(m.level!==level||m.d!==deaths)return;
   if(m.n){if(m.n<=posIn&&posIn-m.n<100)return;posIn=m.n}   // drop late packets
   m.lead=Math.max(0,Math.min(.15,(shared()-m.at)/1000));m.got=performance.now();F.net=m;F.face=m.face}
+// a small reading of frame rate and delay, to see what each phone is really getting
+const meter=document.createElement('div');meter.style.cssText='position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:5;font:600 11px sans-serif;color:#fff;background:#0008;padding:2px 8px;border-radius:8px;pointer-events:none;white-space:nowrap';document.body.append(meter);
+let shown=0,counted=0;
+function meterTick(ms){meter.hidden=!playing;shown++;if(ms-counted<1000)return;
+  meter.textContent=Math.round(shown*1000/(ms-counted))+' fps'+(solo?'':' · ping '+(rtt?Math.round(rtt)+' ms':'…')+(dc&&dc.readyState==='open'?' · direct':' · server'));shown=0;counted=ms}
 // where the friend is NOW: the last report carried forward by its age, then eased into
 function follow(dt){const m=F.net;if(!m)return;
-  const since=(performance.now()-m.got)/1000,a=m.lead+Math.min(since,.1),moving=since<.1&&!gone,q=plats[m.p];
+  const since=(performance.now()-m.got)/1000,most=(m.g||50)/1000+.05,a=m.lead+Math.min(since,most),moving=since<most&&!gone,q=plats[m.p];
   const x=m.x+(q?q.off:0)+m.vx*a,from=m.y+(q?q.top:0);let y=from,vy=0;
   if(m.air){y+=m.vy*a-11*a*a;vy=m.vy-22*a;
     if(vy<0)for(const s of plats)if(s.solid&&s.top<=from+.05&&s.top>y&&x>s.a+s.off-.25&&x<s.b+s.off+.25){y=s.top;vy=0}}
