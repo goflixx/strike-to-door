@@ -1,7 +1,7 @@
 // Map 1: Lantern Village. Solid ground, a lake and four village tasks. No floating platforms.
 window.TwinTrekLevels.push((()=>{
   const L=course('Lantern Village','day',k=>{
-    k.ground(16,0);k.tip(13,'Festival night is coming. Help the village get ready!');
+    k.ground(16,0);
     k.ground(18);k.check(16.5);k.gate(1.5,'o');
     k.ground(22);k.check(20.5);k.gate(1.5,'q');
     k.ground(7);k.check(5);
