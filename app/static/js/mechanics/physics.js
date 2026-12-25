@@ -26,11 +26,11 @@ function step(dt,t){
     if(P.vy<=0&&P.x>q.a+q.off-.25&&P.x<q.b+q.off+.25&&P.y>=q.top-give&&ny<=q.top){ny=q.top;P.vy=0;P.on=q}}
   P.y=ny;
   // ladder exits: once lowered, climb one rung at a time, cross the wall and climb down
-  const was=P.ladder;P.ladder=false;
+  const was=P.climbing;P.ladder=P.climbing=false;
   for(const g of gates){const dx=Math.abs(P.x-g.x);if(!g.climb||(g.clear??g.k)<.75||dx>=1)continue;const h=g.y+2.27*Math.min(1,(1-dx)/.55);
-    if(P.vy<=0&&(P.y<=h||(was&&P.y-h<.3))){P.y=h;P.vy=0;P.on={t:'k',d:0,dy:0};P.ladder=dx>.45}}
+    if(P.vy<=0&&(P.y<=h||(was&&P.y-h<.6))){P.y=h;P.vy=0;P.on={t:'k',d:0,dy:0};P.climbing=true;P.ladder=dx>.38}}
   if(P.on){P.coy=.14;P.ground=P.on}else P.coy=(P.coy||0)-dt;
-  if(P.buf>0){P.buf-=dt;if(P.coy>0&&!(L.theme==='village'&&(P.ladder||P.ground?.t==='m'))){sfx(kids[me].girl?'girl':'boy');kids[me].squash=-.8;P.vy=8.4;P.on=null;P.coy=P.buf=0}}
+  if(P.buf>0){P.buf-=dt;if(P.coy>0&&!(L.theme==='village'&&(P.climbing||P.ground?.t==='m'))){sfx(kids[me].girl?'girl':'boy');kids[me].squash=-.8;P.vy=8.4;P.on=null;P.coy=P.buf=0}}
   if(solo){rest(dt);trySwap(dt)}
   if(P.y<-4.6||hurts(P)||(solo&&(F.y<-4.6||hurts(F))))return die();
   if(solo||!me){
