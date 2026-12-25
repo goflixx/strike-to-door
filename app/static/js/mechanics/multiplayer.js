@@ -61,7 +61,7 @@ setInterval(heartbeat,1000);
 const meter=document.createElement('div');meter.style.cssText='position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:5;font:600 11px sans-serif;color:#fff;background:#0008;padding:2px 8px;border-radius:8px;pointer-events:none;white-space:nowrap';document.body.append(meter);
 let shown=0,counted=0;
 function meterTick(ms){meter.hidden=!playing;shown++;if(ms-counted<1000)return;
-  meter.textContent=Math.round(shown*1000/(ms-counted))+' fps'+(solo?'':' · ping '+(rtt?Math.round(rtt)+' ms':'…')+(dc&&dc.readyState==='open'&&ms-dcGot<1000?' · direct':' · server')+(region?' · '+region:'')+' · you '+Math.round(Math.max(net,hbs.length?performance.now()-hbs[0]:0))+' · friend '+friendNet);shown=0;counted=ms}
+  meter.textContent=Math.round(shown*1000/(ms-counted))+' fps'+(solo?'':' · ping '+(rtt?Math.round(rtt)+' ms':'…')+(dc&&dc.readyState==='open'&&ms-dcGot<1000?' · direct':' · server')+' · server: '+(region||location.hostname.split('.').slice(-2).join('.'))+' · you '+Math.round(Math.max(net,hbs.length?performance.now()-hbs[0]:0))+' · friend '+friendNet);shown=0;counted=ms}
 // where the friend is NOW: the last report carried forward by its age, then eased into
 function follow(dt){const m=F.net;if(!m)return;
   const since=(performance.now()-m.got)/1000,most=(m.g||50)/1000+.2,a=m.lead+Math.min(since,most),moving=since<most&&!gone,q=plats[m.p];
