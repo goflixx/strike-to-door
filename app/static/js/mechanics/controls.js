@@ -12,6 +12,10 @@ for(const id of['create','join','solo'])$(id).addEventListener('click',immersive
 function jump(){if(playing)P.buf=.18}
 addEventListener('blur',()=>{keys.l=keys.r=0});
 for(const k of['l','r']){const b=$(k);b.onpointerdown=()=>keys[k]=1;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=0}
+// light up a button while it is held (phones do not show :active here)
+for(const id of['l','r','j','a','sw']){const b=$(id);if(!b)continue;
+  b.addEventListener('pointerdown',()=>b.classList.add('held'));
+  for(const e of['pointerup','pointerleave','pointercancel'])b.addEventListener(e,()=>b.classList.remove('held'))}
 // a press is remembered for a moment, so tapping in mid-jump switches on landing
 let wantSwap=0;
 function swap(){if(playing&&solo)wantSwap=.9}
