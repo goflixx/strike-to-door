@@ -14,6 +14,43 @@ async def send(ws, m):
         pass
 
 
+class Link:
+    """Outgoing line to one phone, so a slow phone never holds up the other one.
+    Only the newest position and world state wait in it; everything else is kept in order."""
+    def __init__(self, ws):
+        self.ws, self.box, self.n, self.more = ws, {}, 0, asyncio.Event()
+        self.task = asyncio.create_task(self.run())
+
+    def put(self, m):
+        self.n += 1
+        key = m["t"] if m.get("t") in ("pos", "st") else self.n
+        self.box.pop(key, None)   # an old position is useless once there is a newer one
+        self.box[key] = m
+        self.more.set()
+
+    async def run(self):
+        while True:
+            await self.more.wait()
+            while self.box:
+                await send(self.ws, self.box.pop(next(iter(self.box))))
+            self.more.clear()
+
+
+def post(ws, m):
+    if ws:
+        ws.state.link.put(m)
+
+
+jobs = set()
+
+
+async def introduce(seats, who):   # database lookups run on the side, so the game starts at once
+    for i, p in enumerate(seats):
+        other = await asyncio.to_thread(pal, who[i], who[1 - i])
+        if other:
+            post(p, {"t": "pal", "pal": other})
+
+
 def mapno(v):   # the map a player selected; only players on the same map are put together
     return int(v) if str(v).isdigit() else 0
 
@@ -51,19 +88,22 @@ async def adv(ws: WebSocket):
         if code not in rooms or me not in (0, 1) or (old and not (back and rooms[code]["who"][me] == sid)):
             return await send(ws, {"t": "error", "msg": "Room not found or full."})
         room = rooms[code]
+        ws.state.link = Link(ws)
         room["seats"][me], room["who"][me] = ws, sid
         if old:
             try:
                 await asyncio.wait_for(old.close(), 2)
             except Exception:
                 pass
-        await send(ws, {"t": "joined", "code": code, "me": me})
+        post(ws, {"t": "joined", "code": code, "me": me})
         if all(room["seats"]):
             kind = "back" if room["started"] else "start"
             room["started"] = True
-            for i, p in enumerate(room["seats"]):
-                other = await asyncio.to_thread(pal, room["who"][i], room["who"][1 - i])
-                await send(p, {"t": kind, "pal": other})
+            for p in room["seats"]:
+                post(p, {"t": kind, "pal": None})
+            job = asyncio.create_task(introduce(list(room["seats"]), list(room["who"])))
+            jobs.add(job)
+            job.add_done_callback(jobs.discard)
         while True:
             m = await ws.receive_json()
             if room["seats"][me] is not ws:   # replaced by a newer connection
@@ -71,16 +111,18 @@ async def adv(ws: WebSocket):
             other = room["seats"][1 - me]
             if m.get("t") == "exit":
                 rooms.pop(code, None)
-                await send(other, {"t": "left"})
+                post(other, {"t": "left"})
                 break
-            await send(other, m)
+            post(other, m)
     except (WebSocketDisconnect, RuntimeError, ValueError, AttributeError):
         pass
     finally:
+        if hasattr(ws.state, "link"):
+            ws.state.link.task.cancel()
         if room and ws in room["seats"]:
             i = room["seats"].index(ws)
             room["seats"][i], room["idle"] = None, time.time()
-            await send(room["seats"][1 - i], {"t": "away"})
+            post(room["seats"][1 - i], {"t": "away"})
 
 
 def pal(mine, theirs):   # the other player, for the friend request
