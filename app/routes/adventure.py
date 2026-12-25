@@ -14,6 +14,10 @@ async def send(ws, m):
         pass
 
 
+def mapno(v):   # the map a player selected; only players on the same map are put together
+    return int(v) if str(v).isdigit() else 0
+
+
 @router.websocket("/adv")
 async def adv(ws: WebSocket):
     await ws.accept()
@@ -27,17 +31,21 @@ async def adv(ws: WebSocket):
                 rooms.pop(c)
         code, me = str(first.get("code") or "").upper(), first.get("me")
         public = bool(first.get("public"))
+        level = mapno(first.get("map"))
         sid, back = ws.cookies.get("sid"), me in (0, 1)   # "back" = reconnecting
         if public and not code:   # join someone who is already waiting
-            code = next((c for c, r in rooms.items() if r["public"] and not r["started"]
+            code = next((c for c, r in rooms.items() if r["public"] and r["map"] == level and not r["started"]
                          and r["seats"][0] and not r["seats"][1]), "")
             me = 1 if code else None
         if not code:
             code, me = secrets.token_hex(2).upper(), 0
             rooms[code] = {"seats": [None, None], "started": False, "public": public,
-                           "who": [None, None], "idle": time.time()}
+                           "map": level, "who": [None, None], "idle": time.time()}
         elif code in rooms and me not in (0, 1):
-            me = 1 if not rooms[code]["started"] and not rooms[code]["public"] and not rooms[code]["seats"][1] else None
+            r = rooms[code]
+            me = 1 if not r["started"] and not r["public"] and not r["seats"][1] else None
+            if me and r["map"] != level:
+                return await send(ws, {"t": "error", "msg": "That room is on another map.", "map": r["map"]})
         old = rooms[code]["seats"][me] if code in rooms and me in (0, 1) else None
         # a returning player takes their seat back from their own dead connection
         if code not in rooms or me not in (0, 1) or (old and not (back and rooms[code]["who"][me] == sid)):
@@ -91,7 +99,7 @@ waiting = {}   # public waiting room: id -> player
 async def roster():
     for k, p in list(waiting.items()):
         await send(p["ws"], {"t": "players", "list": [{"id": i, "name": q["name"]}
-                   for i, q in list(waiting.items()) if i != k]})
+                   for i, q in list(waiting.items()) if i != k and q["map"] == p["map"]]})
 
 
 @router.websocket("/lobby")
@@ -101,13 +109,13 @@ async def lobby(ws: WebSocket):
     name = await asyncio.to_thread(auth.user_name, sid) if auth.URI else "Player " + key[:4]
     if not name:
         return await send(ws, {"t": "error", "msg": "Sign in to play online."})
-    me = waiting[key] = {"ws": ws, "name": name, "asked": set()}
+    me = waiting[key] = {"ws": ws, "name": name, "asked": set(), "map": mapno(ws.query_params.get("map"))}
     try:
         await roster()
         while True:
             m = await ws.receive_json()
             t, other = m.get("t"), waiting.get(str(m.get("id")))
-            if not other or other is me:
+            if not other or other is me or other["map"] != me["map"]:
                 continue
             if t == "invite":
                 me["asked"].add(str(m["id"]))
@@ -120,8 +128,8 @@ async def lobby(ws: WebSocket):
                 waiting.pop(str(m["id"]), None)
                 code = secrets.token_hex(3).upper()
                 rooms[code] = {"seats": [None, None], "started": False, "public": True,
-                               "who": [None, None], "idle": time.time()}
-                await send(other["ws"], {"t": "match", "code": code, "me": 0})   # inviter's map
+                               "map": me["map"], "who": [None, None], "idle": time.time()}
+                await send(other["ws"], {"t": "match", "code": code, "me": 0})   # both chose the same map
                 await send(ws, {"t": "match", "code": code, "me": 1})
                 await roster()
     except (WebSocketDisconnect, RuntimeError, ValueError, AttributeError):
