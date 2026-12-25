@@ -1,3 +1,4 @@
+let lastKey='';
 function tune(gap){if(gap>250)return;spent+=gap;if(++frames<90)return;const avg=spent/frames;spent=frames=0;if(avg<22)return;
   if(gl.shadowMap.enabled){gl.shadowMap.enabled=false;scene.traverse(m=>{if(m.material)m.material.needsUpdate=true})}
   else if(ratio>SHARP){ratio=Math.max(SHARP,ratio-.25);gl.setPixelRatio(ratio);gl.setSize(innerWidth,innerHeight)}}
@@ -10,7 +11,12 @@ function frame(ms){
   const real=Math.max(0,Math.min((ms-last)/1000,.1)),dt=Math.min(real,.04),t=steady(ms);last=ms;
   // small equal steps, so a slow phone does not play in slow motion
   const n=Math.max(1,Math.ceil(real*60-.1));for(let i=0;i<n;i++)step(real/n,t);
-  const fe=1-Math.exp(-dt*16);F.x+=(F.tx-F.x)*fe;F.y+=(F.ty-F.y)*fe;
+  // friend: predict a little ahead from the last message, so they are not shown late
+  const fe=1-Math.exp(-dt*22),now=performance.now(),boatNow=plats.find(q=>q.t==='h');let gx=F.tx,gy=F.ty;
+  if(!solo&&F.at){const age=Math.min(.15,(now-F.at)/1000+.04);
+    if(F.boat!=null&&boatNow)gx=F.tx=F.boat+boatNow.off;else gx+=(F.sx||0)*age;
+    if(F.air)gy+=(F.sy||0)*age-11*age*age}
+  if(!(F.held>now))F.x+=(gx-F.x)*fe;F.y+=(gy-F.y)*fe;
   kids.forEach((k,i)=>{const p=i===me?P:F,air=playing&&(i===me?!P.on:Math.abs(F.ty-F.y)>.05),dx=p.x-k.lx;k.lx=p.x;
     k.vx+=((dt>0&&Math.abs(dx)<1?dx/dt:0)-k.vx)*(1-Math.exp(-dt*18));const run=!air&&Math.abs(k.vx)>.4;k.phase+=Math.min(Math.abs(dx),.2)*3.4;
     const s=run?Math.sin(k.phase)*.8*Math.min(1,Math.abs(k.vx)/4):0,c=Math.cos(k.phase),carry=crates.some(c=>c.by===i);
@@ -31,7 +37,10 @@ function frame(ms){
   wind.value=ms/1000;
   clouds.forEach((c,i)=>c.position.set(camX-34+(i*11+t*.6)%70,10+i%3*1.6,-34));
   leaves.forEach((l,i)=>{l.position.set(wrap(i*1.9+t*.6,34)+Math.sin(t*1.5+i)*.4,8-(t*.7+i*.53)%9,Math.sin(t+i)*2);l.rotation.set(Math.sin(t*2+i)*.9,t*.5+i,Math.sin(t*1.3+i)*.9)});
-  if(playing&&!solo&&ms-sent>45&&ws.readyState===1&&ws.bufferedAmount<1024){sent=ms;ws.send(JSON.stringify({t:'pos',level,d:deaths,x:P.x,y:P.y,face:P.face,ride:P.ride}))}
+  // send often, and at once on a jump, landing, start or stop
+  const moveKey=(P.on?1:0)+','+(keys.r-keys.l)+','+(P.vy>4?1:0);
+  if(playing&&!solo&&(ms-sent>33||moveKey!==lastKey)&&ws.readyState===1&&ws.bufferedAmount<4096){sent=ms;lastKey=moveKey;
+    ws.send(JSON.stringify({t:'pos',level,d:deaths,x:P.x,y:P.y,face:P.face,ride:P.ride,vx:P.vx||0,vy:P.on?0:P.vy,air:!P.on,boat:P.on&&P.on.t==='h'?P.x-P.on.off:null}))}
   drops.forEach((d,i)=>d.position.y=8-(t*7+i*1.3)%13);
   // the camera always holds both children: it goes to the middle and pulls back as they part
   const wide=cam.aspect>1,base=wide?9.5:19,both=playing&&!gone,dx=Math.abs(P.x-F.x),dy=Math.abs(P.y-F.y);
