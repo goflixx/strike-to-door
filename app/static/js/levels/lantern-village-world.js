@@ -341,7 +341,8 @@ build=function(n){
   leaves.forEach(l=>l.visible=true);disc.visible=true;oldBuild(n);if(on)river.material=water;flies.forEach(b=>{b.old.forEach(o=>o.visible=!on);b.fly.visible=on});
   if(!on)return;
   river.position.set(0,-.75,-5);river.bed.position.y=-3;
-  extras()};
+  extras();
+  world.children.filter(c=>c.isGroup&&c!==things.rooster&&c!==things.alarm).forEach(c=>TwinTrekCharacter.weld(c))};
 const oldPlatform=platform;
 platform=function(q,T,w){
   const o=oldPlatform(q.t==='h'?Object.assign({},q,{t:'none',key:'a'}):q,T,w);
@@ -386,7 +387,7 @@ connect=function(...a){oldConnect(...a);ws.addEventListener('message',e=>{const 
   if(!mine())return;
   if(m.t==='use'&&host())use(1-me);
   if(m.t==='st'&&!host())S1=m.s;
-  if(m.t==='push'&&m.level===level&&playing&&Math.abs(m.x-P.x)<1)P.x=m.x})};
+  if(m.t==='push'&&m.level===level&&playing&&Math.abs(m.x-P.x)<1.2&&(m.x-P.x)*m.dir>0){P.x=m.x;P.vx=0}})};
 let shaken=0;
 function tasks(dt,t){
   if(host()&&playing){
@@ -495,7 +496,7 @@ gl.render=(s,c)=>{
         item.position.set(h.x,h.y+.09,h.z)}});
     if(!things.paddles)things.paddles=[paddle(),paddle()];
     if(S1.row>rowSeen&&S1.last>=0)strokes[S1.last]=t;rowSeen=S1.row;
-    kids.forEach((kid,i)=>{const p=i===me?P:F,pad=things.paddles[i],sit=aboard(p)&&Math.abs(kid.vx)<.5;pad.visible=sit&&kid.visible;
+    kids.forEach((kid,i)=>{const p=i===me?P:F,pad=things.paddles[i],sit=aboard(p)&&p.y<.15;pad.visible=sit&&kid.visible;
       if(!sit)return;const[l0,l1,a0,a1]=kid.limbs,q=Math.min(1,(t-strokes[i])/.7),w=Math.sin(q*Math.PI*2);
       kid.position.y-=.24;kid.rotation.y=Math.PI/2;kid.body.rotation.set(.08+w*.22,0,0);kid.body.position.z=0;
       [l0,l1].forEach(l=>{l.rotation.set(-1.5,0,0);l.joint.rotation.x=1.35;l.foot.rotation.x=0});
