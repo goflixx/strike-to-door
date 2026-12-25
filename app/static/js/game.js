@@ -327,7 +327,7 @@ $('levels').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){pi
 function lobby(code){let e=$('lobby');if(!e){if(!code)return;e=document.createElement('div');e.id='lobby';document.body.append(e)}
   if(!code&&!e.hidden)$('prof').close();
   e.hidden=!code;if(!code)return;e.dataset.code=code;
-  e.innerHTML=`<p>Room code</p><b>${code}</b><p>Waiting for your friend…</p><div><button>Copy code</button> <button>Cancel</button></div><p>Tap Messages to send the code to a friend</p><button class="lmsg">💬 Messages</button>`;
+  e.innerHTML=`<p>Room code</p><b>${code}</b><p>Waiting for your friend…</p><div><button>Copy code</button> <button>Cancel</button></div><p>Tap the chat button to send the code</p><button class="lmsg" aria-label="Messages"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M4 3h16a2 2 0 012 2v11a2 2 0 01-2 2H10l-6 4v-4a2 2 0 01-2-2V5a2 2 0 012-2z"/></svg></button>`;
   const [copy,cancel,msg]=e.querySelectorAll('button');msg.onclick=()=>openMessages();
   copy.onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(code).then(()=>copy.textContent='Copied');
   cancel.onclick=()=>{lobby();$('back').onclick()}}
@@ -743,6 +743,9 @@ if(matchMedia('(pointer:coarse)').matches){
     else if(k==='✕')t.blur();
     else if(k==='Phone ⌨'){t.blur();t.inputMode='text';t.focus()}
     else if(t.value.length<t.maxLength)t.value+=k==='Space'?' ':k};
+  // shows the typed text above the keys, so the keyboard never hides it
+  const view=el('p');view.id='kbv';kb.append(view);
+  setInterval(()=>{const text=t.value||'Write a message';if(!kb.hidden&&view.textContent!==text){view.textContent=text;view.scrollTop=view.scrollHeight}},100);
   for(const keys of[...'1234567890 qwertyuiop asdfghjkl zxcvbnm,.?'.split(' ').map(s=>[...s]),['Phone ⌨','Space','⌫','Send','✕']]){
     const row=el('div');
     for(const k of keys){const b=el('button',k);b.type='button';b.onpointerdown=e=>{e.preventDefault();press(k)};row.append(b)}
@@ -750,3 +753,7 @@ if(matchMedia('(pointer:coarse)').matches){
   t.addEventListener('focus',()=>{if(t.inputMode==='none'){show(true);setTimeout(()=>t.scrollIntoView({block:'nearest'}),50)}});
   t.addEventListener('blur',()=>{show(false);t.inputMode='none'});
 }
+
+// some phones change the screen size without telling the page: check and redraw
+let lastSize=innerWidth+'x'+innerHeight;
+setInterval(()=>{const size=innerWidth+'x'+innerHeight;if(size!==lastSize){lastSize=size;dispatchEvent(new Event('resize'))}},300);
