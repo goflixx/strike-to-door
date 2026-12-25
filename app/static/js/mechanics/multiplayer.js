@@ -41,20 +41,30 @@ function shareMe(ms){const q=P.on,i=q?plats.indexOf(q):-1,key=(keys.r-keys.l)+'|
   const gap=stalled?500:piling?200:dc&&dc.readyState==='open'?33:50;
   if((ms-sent<gap&&(piling||key===sentKey))||ws.readyState!==1||ws.bufferedAmount>=1024)return;sent=ms;sentKey=key;
   // on a platform, send the place on that platform, so riding it looks exact
-  sendPos({t:'pos',level,d:deaths,at:shared(),ack:posIn,g:gap,p:i,x:i<0?P.x:P.x-q.off,y:i<0?P.y:P.y-q.top,vx:P.vx||0,vy:q?0:P.vy,air:q?0:1,face:P.face});sentAt[posOut%256]=performance.now()}
-function gotPos(m){peerGap=m.g||50;if(m.ack>ackd){ackd=m.ack;if(ackd<=posOut&&posOut-ackd<256){const now=performance.now();rtt=now-sentAt[ackd%256];
+  sendPos({t:'pos',s:Math.round(net),level,d:deaths,at:shared(),ack:posIn,g:gap,p:i,x:i<0?P.x:P.x-q.off,y:i<0?P.y:P.y-q.top,vx:P.vx||0,vy:q?0:P.vy,air:q?0:1,face:P.face});sentAt[posOut%256]=performance.now()}
+function gotPos(m){peerGap=m.g||50;friendNet=m.s||0;if(m.ack>ackd){ackd=m.ack;if(ackd<=posOut&&posOut-ackd<256){const now=performance.now();rtt=now-sentAt[ackd%256];
     best=Math.min(best+(now-bestAt)*.005,rtt);bestAt=now}}   // the usual delay slowly follows a network change
   if(m.level!==level||m.d!==deaths)return;
   if(m.n){if(m.n<=posIn&&posIn-m.n<100)return;posIn=m.n}   // drop late packets
   m.lead=Math.max(0,Math.min(.15,(shared()-m.at)/1000));m.got=performance.now();F.net=m;F.face=m.face}
+// each phone's own delay to the server, so a slow phone can be told apart from a slow friend
+let net=0,friendNet=0,hbs=[],slowSince=0,renewed=-1e9;
+function heartbeat(){if(solo||!room||!ws||ws.readyState!==1||document.hidden){hbs=[];slowSince=0;return}
+  const now=performance.now(),late=hbs.length?now-hbs[0]:0;
+  // a connection can get stuck with old data queued in it. A fresh one starts empty
+  if(Math.max(net,late)>2500&&!gone){slowSince=slowSince||now;
+    if(now-slowSince>=4000&&now-renewed>20000){renewed=now;slowSince=0;hbs=[];net=0;connect(room,true);return}}
+  else slowSince=0;
+  if(hbs.length<30)hbs.push(now);ws.send(JSON.stringify({t:'hb',a:now,ms:Math.round(net)}))}
+setInterval(heartbeat,1000);
 // a small reading of frame rate and delay, to see what each phone is really getting
 const meter=document.createElement('div');meter.style.cssText='position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:5;font:600 11px sans-serif;color:#fff;background:#0008;padding:2px 8px;border-radius:8px;pointer-events:none;white-space:nowrap';document.body.append(meter);
 let shown=0,counted=0;
 function meterTick(ms){meter.hidden=!playing;shown++;if(ms-counted<1000)return;
-  meter.textContent=Math.round(shown*1000/(ms-counted))+' fps'+(solo?'':' · ping '+(rtt?Math.round(rtt)+' ms':'…')+(dc&&dc.readyState==='open'?' · direct':' · server')+(region?' · '+region:''));shown=0;counted=ms}
+  meter.textContent=Math.round(shown*1000/(ms-counted))+' fps'+(solo?'':' · ping '+(rtt?Math.round(rtt)+' ms':'…')+(dc&&dc.readyState==='open'&&ms-dcGot<1000?' · direct':' · server')+(region?' · '+region:'')+' · you '+Math.round(Math.max(net,hbs.length?performance.now()-hbs[0]:0))+' · friend '+friendNet);shown=0;counted=ms}
 // where the friend is NOW: the last report carried forward by its age, then eased into
 function follow(dt){const m=F.net;if(!m)return;
-  const since=(performance.now()-m.got)/1000,most=(m.g||50)/1000+.05,a=m.lead+Math.min(since,most),moving=since<most&&!gone,q=plats[m.p];
+  const since=(performance.now()-m.got)/1000,most=(m.g||50)/1000+.2,a=m.lead+Math.min(since,most),moving=since<most&&!gone,q=plats[m.p];
   const x=m.x+(q?q.off:0)+m.vx*a,from=m.y+(q?q.top:0);let y=from,vy=0;
   if(m.air){y+=m.vy*a-11*a*a;vy=m.vy-22*a;
     if(vy<0)for(const s of plats)if(s.solid&&s.top<=from+.05&&s.top>y&&x>s.a+s.off-.25&&x<s.b+s.off+.25){y=s.top;vy=0}}
@@ -62,13 +72,15 @@ function follow(dt){const m=F.net;if(!m)return;
   if(Math.abs(x-F.x)>3||Math.abs(y-F.y)>3){F.x=F.tx=x;F.y=y;return}   // too far to glide
   if(moving){if(!held)F.x+=m.vx*dt;F.y+=vy*dt}
   if(!held)F.x+=(x-F.x)*k;F.y+=(y-F.y)*k}
-function sendPos(m){m.n=++posOut;
-  if(dc&&dc.readyState==='open'){if(dc.bufferedAmount<1024)dc.send(JSON.stringify(m))}else send(m)}
+let dcGot=0;
+function sendPos(m){m.n=++posOut;const open=dc&&dc.readyState==='open';
+  if(open&&dc.bufferedAmount<1024)dc.send(JSON.stringify(m));
+  if(!open||performance.now()-dcGot>1000)send(m)}   // direct path missing or gone quiet: use the server
 function peerNew(){if(pc)pc.close();dc=null;posIn=0;
   pc=new RTCPeerConnection({iceServers:ice});
   pc.onicecandidate=e=>{if(e.candidate)send({t:'p2p',ice:e.candidate})};
   dc=pc.createDataChannel('pos',{negotiated:true,id:0,ordered:false,maxRetransmits:0});
-  dc.onmessage=e=>gotPos(JSON.parse(e.data))}
+  dc.onmessage=e=>{dcGot=performance.now();gotPos(JSON.parse(e.data))}}
 let signals=Promise.resolve();
 function peerStart(){signals=signals.then(async()=>{peerNew();await pc.setLocalDescription(await pc.createOffer());send({t:'p2p',sdp:pc.localDescription})}).catch(()=>{})}
 function peerSignal(m){signals=signals.then(async()=>{
@@ -92,6 +104,7 @@ function connect(code,again,open){
     else if(m.t==='die'&&m.level===level&&playing){if(m.d>deaths){deaths=m.d;cpi=Math.max(cpi,m.cp);sfx('fall');restart()}if(cpi>m.cp)send({t:'cp',level,i:cpi})}
     else if(m.t==='cp'&&m.level===level&&m.i>cpi){reached(m.i);if(sinceDeath<2)restart(false)}
     else if(m.t==='pos')gotPos(m);
+    else if(m.t==='hb'){net=performance.now()-m.a;hbs=hbs.filter(t=>t>m.a)}
     else if(m.t==='clock')clockMsg(m);
     else if(m.t==='p2p')peerSignal(m);
     else if(m.t==='go')go(m.n);
