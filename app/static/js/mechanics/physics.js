@@ -11,7 +11,7 @@ function step(dt,t){
   const nearer=x=>Math.abs(nx-x)<Math.abs(P.x-x);
   const wall=crates.some(c=>c.by<0&&P.y<c.y+.7&&P.y>c.y-.6&&Math.abs(nx-c.x)<.6&&nearer(c.x));
   const shut=gates.some(g=>g.k<.75&&P.y<g.y+5&&P.y>g.y-1&&Math.abs(nx-g.x)<.45&&nearer(g.x));
-  const far=!gone&&Math.abs(nx-F.tx)>18&&!nearer(F.tx);
+  const far=!gone&&Math.abs(nx-F.tx)>30&&!nearer(F.tx);
   const mate=!gone&&P.on&&Math.abs(P.y-F.y)<.6&&Math.abs(nx-F.x)<.5&&nearer(F.x);
   if(!far&&!wall&&!mate&&!shut&&nx>-5.6&&nx<L.end-.5&&!plats.some(q=>q.t==='g'&&P.y<q.top-.3&&nx>q.a-.25&&nx<q.b+.25&&!(P.x>q.a-.25&&P.x<q.b+.25)))P.x=nx;else P.vx=0;
   P.vy-=22*(Math.abs(P.vy)<2?.7:P.vy<0?1.1:1)*dt;let ny=P.y+P.vy*dt;P.on=null;
@@ -21,6 +21,9 @@ function step(dt,t){
     const give=q.t==='g'?.3:q.dy>0?.2:.06;
     if(P.vy<=0&&P.x>q.a+q.off-.25&&P.x<q.b+q.off+.25&&P.y>=q.top-give&&ny<=q.top){ny=q.top;P.vy=0;P.on=q}}
   P.y=ny;
+  // ladder exits: once lowered, walking into one carries you up, over the wall and down
+  for(const g of gates){const dx=Math.abs(P.x-g.x);if(!g.climb||g.k<.75||dx>=2)continue;const h=g.y+2.27*Math.min(1,(2-dx)/1.5);
+    if(P.y<=h&&P.vy<=0){P.y=h;P.vy=0;P.on={t:'k',d:0,dy:0}}}
   if(P.on){P.coy=.14;P.ground=P.on}else P.coy=(P.coy||0)-dt;
   if(P.buf>0){P.buf-=dt;if(P.coy>0){sfx(kids[me].girl?'girl':'boy');kids[me].squash=-.8;P.vy=8.4;P.on=null;P.coy=P.buf=0}}
   if(solo){rest(dt);trySwap(dt)}
