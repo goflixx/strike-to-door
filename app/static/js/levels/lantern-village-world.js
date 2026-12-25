@@ -386,17 +386,18 @@ const oldConnect=connect;
 connect=function(...a){oldConnect(...a);ws.addEventListener('message',e=>{const m=JSON.parse(e.data);
   if(!mine())return;
   if(m.t==='use'&&host()){use(1-me);heard=m.n||0;lastState=''}
-  if(m.t==='st'&&!host()&&!(m.u<uses&&performance.now()-usedAt<8000)){S1=m.s;const d=performance.now()-m.at,mine=v=>v&&v+d;   // the host's timers, moved to this phone's timer
+  if(m.t==='st'&&!host()&&!(m.u<uses&&performance.now()-usedAt<8000)){const old=S1.fall;S1=m.s;S1.fall.forEach(a=>{const o=old.find(o=>o.x===a.x);if(o&&o.age>a.age)Object.assign(a,o)});const d=performance.now()-m.at,mine=v=>v&&v+d;   // the host's timers, moved to this phone's timer
     S1.lit=S1.lit.map(mine);S1.rang=S1.rang.map(mine);for(const k in S1.picked)S1.picked[k]+=d}
   if(m.t==='push'&&m.level===level&&playing&&Math.abs(m.x-P.x)<1.2&&(m.x-P.x)*m.dir>0){P.x=m.x;P.vx=0}})};
 let shaken=0,lastState='',uses=0,heard=0,usedAt=0;
 function tasks(dt,t){
+  if(playing)for(const a of S1.fall){a.v=Math.min(2.2,a.v+dt*3);a.y=Math.max(.14,a.y-a.v*dt);a.z=Math.min(.2,a.z+dt*1.5);a.age+=dt}
   if(host()&&playing){
     // one shakes, the apple drops from its branch, the other catches it or picks it up, then takes it to the basket
     if(S1.shakes<shaken)shaken=0;
     if(S1.shakes>shaken){shaken=S1.shakes;const now=performance.now(),free=[0,1,2,3].map(i=>S1.tree*4+(i+shaken)%4).find(i=>!(S1.picked[i]>now));
       if(free!==undefined){S1.picked[free]=now+9000;const[dx,y]=SPOTS[free%4];S1.fall.push({x:TREES[S1.tree]+dx,y,v:0,z:-1,by:S1.by,age:0})}}
-    for(const a of S1.fall){a.v=Math.min(2.2,a.v+dt*3);a.y=Math.max(.14,a.y-a.v*dt);a.z=Math.min(.2,a.z+dt*1.5);a.age+=dt;
+    for(const a of S1.fall){
       [me?F:P,me?P:F].forEach((p,i)=>{if(a.y>0&&i!==a.by&&!S1.hold[i]&&a.y<1.7&&near(p,a.x,.65)){a.y=-9;S1.hold[i]=1;sfx('coin')}})}
     S1.fall=S1.fall.filter(a=>a.y>0&&a.age<6);
     [me?F:P,me?P:F].forEach((p,i)=>{if(S1.hold[i]&&near(p,BASKET,.8)){S1.hold[i]=0;S1.apples++;sfx('button')}});
