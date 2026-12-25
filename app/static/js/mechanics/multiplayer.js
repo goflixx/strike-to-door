@@ -16,6 +16,7 @@ function next(n){sfx('win');kids.forEach(k=>k.cheer=performance.now()+2400);
   say(n<LEVELS.length?'🎉 Level complete! +5 coins':'🏆 All levels done! +5 coins');$('menu').classList.add('won');$('nextBtn').onclick=()=>{send({t:'go',n:to});go(to)}}
 const saved=()=>{try{return +localStorage.getItem('adv')||0}catch{return 0}};
 let room='',gone=false,view,px;const turn=[.3,-.3];
+let region='',ice=[{urls:'stun:stun.l.google.com:19302'}];
 const send=m=>{if(m.t==='st'){const now=performance.now();if(now-stAt<(stalled?1000:piling?400:0))return;stAt=now}   // fewer village updates on a slow link
   if(ws&&!solo&&ws.readyState===1)ws.send(JSON.stringify(m))};
 // positions go straight from phone to phone when the networks allow it, otherwise through the server
@@ -50,7 +51,7 @@ function gotPos(m){peerGap=m.g||50;if(m.ack>ackd){ackd=m.ack;if(ackd<=posOut&&po
 const meter=document.createElement('div');meter.style.cssText='position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:5;font:600 11px sans-serif;color:#fff;background:#0008;padding:2px 8px;border-radius:8px;pointer-events:none;white-space:nowrap';document.body.append(meter);
 let shown=0,counted=0;
 function meterTick(ms){meter.hidden=!playing;shown++;if(ms-counted<1000)return;
-  meter.textContent=Math.round(shown*1000/(ms-counted))+' fps'+(solo?'':' · ping '+(rtt?Math.round(rtt)+' ms':'…')+(dc&&dc.readyState==='open'?' · direct':' · server'));shown=0;counted=ms}
+  meter.textContent=Math.round(shown*1000/(ms-counted))+' fps'+(solo?'':' · ping '+(rtt?Math.round(rtt)+' ms':'…')+(dc&&dc.readyState==='open'?' · direct':' · server')+(region?' · '+region:''));shown=0;counted=ms}
 // where the friend is NOW: the last report carried forward by its age, then eased into
 function follow(dt){const m=F.net;if(!m)return;
   const since=(performance.now()-m.got)/1000,most=(m.g||50)/1000+.05,a=m.lead+Math.min(since,most),moving=since<most&&!gone,q=plats[m.p];
@@ -64,7 +65,7 @@ function follow(dt){const m=F.net;if(!m)return;
 function sendPos(m){m.n=++posOut;
   if(dc&&dc.readyState==='open'){if(dc.bufferedAmount<1024)dc.send(JSON.stringify(m))}else send(m)}
 function peerNew(){if(pc)pc.close();dc=null;posIn=0;
-  pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+  pc=new RTCPeerConnection({iceServers:ice});
   pc.onicecandidate=e=>{if(e.candidate)send({t:'p2p',ice:e.candidate})};
   dc=pc.createDataChannel('pos',{negotiated:true,id:0,ordered:false,maxRetransmits:0});
   dc.onmessage=e=>gotPos(JSON.parse(e.data))}
@@ -82,7 +83,7 @@ function connect(code,again,open){
   ws.onopen=()=>ws.send(JSON.stringify(again?{code,me}:{code,public:!!open,map:pick}));
   ws.onclose=()=>{if(room){$('hud').textContent='Reconnecting…';setTimeout(()=>connect(room,true),1500)}else say('Connection lost. Try again.')};
   ws.onmessage=e=>{const m=JSON.parse(e.data);
-    if(m.t==='joined'){me=m.me;room=m.code;if(!again){dress(me,S.look);dress(1-me,{});say(me?'Joined. Starting…':open?'Looking for another player…':`Your room code: ${m.code} — send it to your friend`);if(!me&&!open)lobby(m.code)}}
+    if(m.t==='joined'){me=m.me;room=m.code;region=m.region||'';if(m.ice)ice=m.ice;if(!again){dress(me,S.look);dress(1-me,{});say(me?'Joined. Starting…':open?'Looking for another player…':`Your room code: ${m.code} — send it to your friend`);if(!me&&!open)lobby(m.code)}}
     else if(m.t==='look')dress(1-me,{g:'boy',...m.look});
     else if(m.t==='start'){gone=false;if(!me)peerStart();send({t:'look',look:S.look});clockStart();const n=pick||0;if(!me&&n)send({t:'sync',level:n});go(n)}
     else if(m.t==='away'){gone=true;$('hud').textContent='Friend disconnected. Waiting…'}
