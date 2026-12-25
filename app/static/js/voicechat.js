@@ -19,7 +19,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 @keyframes vcIn{from{opacity:0;transform:translateY(-14px)}}
 </style>`);
 document.body.insertAdjacentHTML('beforeend', `<div id="vc" hidden><button id="vcMic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>Talk</span></button><button id="vcMsg"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg><span>Message</span></button></div>
-<div id="vcBox" hidden><div id="vcLog" role="log"></div><div class="row" id="vcQuick"><button>Wait!</button><button>Jump now</button><button>Come here</button><button>Nice!</button></div>
+<div id="vcBox" hidden><div id="vcLog" role="log"></div><div class="row" id="vcQuick"><button>Wait!</button><button>Jump now</button><button>Come here</button><button>Nice!</button><button>Jump</button><button>Go left</button><button>Go right</button><button>Follow me</button><button>Help me</button><button>I am ready</button><button>Well done</button><button>Sorry</button></div>
 <div class="row"><input id="vcText" maxlength="120" placeholder="Type a message" aria-label="Message"><button id="vcSend">Send</button></div></div>
 <div id="vcPop" role="status" hidden></div><audio id="vcAudio" autoplay></audio>`);
 const el = id => document.getElementById(id);
@@ -60,13 +60,24 @@ function add(who, text) {
   const line = document.createElement('p'); line.textContent = text; line.title = who; if (who === 'You') line.className = 'me';
   el('vcLog').append(line); el('vcLog').scrollTop = 1e6;
 }
-function say(text) { text = text.trim(); if (!text) return; if (gone) return pop('Your friend is not connected'); out({ t: 'say', text }); add('You', text); }
+// quick messages are read aloud in the sender's voice: girl or boy
+function speak(text, i) {
+  const s = window.speechSynthesis;
+  if (!s || S.sound === false || ![...el('vcQuick').children].some(b => b.textContent === text)) return;
+  const girl = !!kids[i]?.girl, u = new SpeechSynthesisUtterance(text);
+  const voice = s.getVoices().find(v => v.lang.startsWith('en') && (girl ? /female/i : /\bmale/i).test(v.name));
+  if (voice) u.voice = voice;
+  u.lang = 'en-IN'; u.pitch = girl ? 1.6 : 0.6;
+  s.cancel(); s.speak(u);
+}
+
+function say(text) { text = text.trim(); if (!text) return; if (gone) return pop('Your friend is not connected'); out({ t: 'say', text }); add('You', text); speak(text, me); }
 
 function receive(e) {
   if (e.target !== sock) return;
   const m = JSON.parse(e.data);
   if (m.t === 'rtc') queue = queue.then(() => signal(m)).catch(err => console.warn(err));
-  else if (m.t === 'say') { const text = String(m.text).slice(0, 120); add('Friend', text); if (el('vcBox').hidden) { pop('Friend: ' + text); el('vcMsg').classList.add('new'); } }
+  else if (m.t === 'say') { const text = String(m.text).slice(0, 120); add('Friend', text); speak(text, 1 - me); if (el('vcBox').hidden) { pop('Friend: ' + text); el('vcMsg').classList.add('new'); } }
   else if (m.t === 'away' || m.t === 'left') drop();
   else if (m.t === 'start' || m.t === 'back') { drop(); if (mic) peer(); }
 }
