@@ -33,7 +33,7 @@ function hangUp() { drop(); if (mic) mic.getTracks().forEach(t => t.stop()); mic
 
 function peer() {
   if (pc) return pc;
-  const p = pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  const p = pc = new RTCPeerConnection({ iceServers: ice });
   p.onicecandidate = e => { if (e.candidate) out({ t: 'rtc', ice: e.candidate }); };
   p.onnegotiationneeded = async () => {
     try { making = true; await p.setLocalDescription(); out({ t: 'rtc', sdp: p.localDescription }); }
