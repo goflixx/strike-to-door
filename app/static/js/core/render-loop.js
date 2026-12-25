@@ -1,5 +1,5 @@
-let lastKey='';
-function tune(gap){if(gap>250)return;spent+=gap;if(++frames<90)return;const avg=spent/frames;spent=frames=0;if(avg<22)return;
+let lastKey='',lastPos='';
+function tune(gap){if(gap>250)return;spent+=gap;if(++frames<45)return;const avg=spent/frames;spent=frames=0;if(avg<20)return;
   if(gl.shadowMap.enabled){gl.shadowMap.enabled=false;scene.traverse(m=>{if(m.material)m.material.needsUpdate=true})}
   else if(ratio>SHARP){ratio=Math.max(SHARP,ratio-.25);gl.setPixelRatio(ratio);gl.setSize(innerWidth,innerHeight)}}
 const mark=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([[0,.24],[0,0],[-.065,.08],[0,0],[.065,.08],[0,0]].map(([x,y])=>new THREE.Vector3(x,y,0))),new THREE.LineBasicMaterial({color:'#fff',fog:false}));mark.visible=false;scene.add(mark);
@@ -39,8 +39,9 @@ function frame(ms){
   leaves.forEach((l,i)=>{l.position.set(wrap(i*1.9+t*.6,34)+Math.sin(t*1.5+i)*.4,8-(t*.7+i*.53)%9,Math.sin(t+i)*2);l.rotation.set(Math.sin(t*2+i)*.9,t*.5+i,Math.sin(t*1.3+i)*.9)});
   // send often, and at once on a jump, landing, start or stop
   const moveKey=(P.on?1:0)+','+(keys.r-keys.l)+','+(P.vy>4?1:0);
-  if(playing&&!solo&&(ms-sent>33||moveKey!==lastKey)&&ws.readyState===1&&ws.bufferedAmount<4096){sent=ms;lastKey=moveKey;
-    ws.send(JSON.stringify({t:'pos',level,d:deaths,x:P.x,y:P.y,face:P.face,ride:P.ride,vx:P.vx||0,vy:P.on?0:P.vy,air:!P.on,boat:P.on&&P.on.t==='h'?P.x-P.on.off:null}))}
+  if(playing&&!solo&&(ms-sent>33||moveKey!==lastKey)&&ws.readyState===1&&ws.bufferedAmount<1024){
+    const r=v=>Math.round(v*100)/100,msg=JSON.stringify({t:'pos',level,d:deaths,x:r(P.x),y:r(P.y),face:P.face,ride:P.ride,vx:r(P.vx||0),vy:P.on?0:r(P.vy),air:!P.on,boat:P.on&&P.on.t==='h'?r(P.x-P.on.off):null});
+    if(msg!==lastPos||ms-sent>250){sent=ms;lastKey=moveKey;lastPos=msg;ws.send(msg)}}
   drops.forEach((d,i)=>d.position.y=8-(t*7+i*1.3)%13);
   // the camera always holds both children: it goes to the middle and pulls back as they part
   const wide=cam.aspect>1,base=wide?9.5:19,both=playing&&!gone,dx=Math.abs(P.x-F.x),dy=Math.abs(P.y-F.y);
