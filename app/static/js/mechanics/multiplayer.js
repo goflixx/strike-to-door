@@ -19,9 +19,33 @@ let room='',gone=false,view,px;const turn=[.3,-.3];
 const send=m=>{if(ws&&!solo&&ws.readyState===1)ws.send(JSON.stringify(m))};
 // positions go straight from phone to phone when the networks allow it, otherwise through the server
 let pc=null,dc=null,posOut=0,posIn=0;
+// one clock for both phones (the host's), so platforms and dangers are in the same place on each
+let clockOff=0,bestTrip=1e9,pinger=0;
+const shared=()=>Date.now()+(solo?0:clockOff);
+function clockStart(){clearInterval(pinger);bestTrip=1e9;const ping=()=>{if(!solo&&me===1)send({t:'clock',a:Date.now()})};
+  for(let i=0;i<5;i++)setTimeout(ping,i*300);pinger=setInterval(ping,5000)}
+function clockMsg(m){if(!me)return send({t:'clock',a:m.a,b:Date.now()});
+  if(m.b===undefined)return;const now=Date.now(),trip=now-m.a;
+  if(trip<=bestTrip*1.2){bestTrip=Math.min(bestTrip,trip);clockOff=m.b-(m.a+now)/2}}
+// send my movement about 30 times a second, and at once when I start, stop, turn or jump
+let sentKey='';
+function shareMe(ms){const q=P.on,i=q?plats.indexOf(q):-1,key=(keys.r-keys.l)+'|'+!q;
+  if((ms-sent<30&&key===sentKey)||ws.readyState!==1||ws.bufferedAmount>=1024)return;sent=ms;sentKey=key;
+  // on a platform, send the place on that platform, so riding it looks exact
+  sendPos({t:'pos',level,d:deaths,at:shared(),p:i,x:i<0?P.x:P.x-q.off,y:i<0?P.y:P.y-q.top,vx:P.vx||0,vy:q?0:P.vy,air:q?0:1,face:P.face})}
 function gotPos(m){if(m.level!==level||m.d!==deaths)return;
   if(m.n){if(m.n<=posIn&&posIn-m.n<100)return;posIn=m.n}   // drop late packets
-  Object.assign(F,{tx:m.x,ty:m.y,face:m.face,ride:m.ride,boat:m.boat})}
+  m.lead=Math.max(0,Math.min(.15,(shared()-m.at)/1000));m.got=performance.now();F.net=m;F.face=m.face}
+// where the friend is NOW: the last report carried forward by its age, then eased into
+function follow(dt){const m=F.net;if(!m)return;
+  const since=(performance.now()-m.got)/1000,a=m.lead+Math.min(since,.1),moving=since<.1&&!gone,q=plats[m.p];
+  const x=m.x+(q?q.off:0)+m.vx*a,from=m.y+(q?q.top:0);let y=from,vy=0;
+  if(m.air){y+=m.vy*a-11*a*a;vy=m.vy-22*a;
+    if(vy<0)for(const s of plats)if(s.solid&&s.top<=from+.05&&s.top>y&&x>s.a+s.off-.25&&x<s.b+s.off+.25){y=s.top;vy=0}}
+  const held=F.held>performance.now(),k=1-Math.exp(-dt*18);F.air=m.air&&moving;F.tx=held?F.x:x;F.ty=y;
+  if(Math.abs(x-F.x)>3||Math.abs(y-F.y)>3){F.x=F.tx=x;F.y=y;return}   // too far to glide
+  if(moving){if(!held)F.x+=m.vx*dt;F.y+=vy*dt}
+  if(!held)F.x+=(x-F.x)*k;F.y+=(y-F.y)*k}
 function sendPos(m){m.n=++posOut;
   if(dc&&dc.readyState==='open'){if(dc.bufferedAmount<1024)dc.send(JSON.stringify(m))}else send(m)}
 function peerNew(){if(pc)pc.close();dc=null;posIn=0;
@@ -45,13 +69,14 @@ function connect(code,again,open){
   ws.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.t==='joined'){me=m.me;room=m.code;if(!again){dress(me,S.look);dress(1-me,{});say(me?'Joined. Starting…':open?'Looking for another player…':`Your room code: ${m.code} — send it to your friend`);if(!me&&!open)lobby(m.code)}}
     else if(m.t==='look')dress(1-me,{g:'boy',...m.look});
-    else if(m.t==='start'){gone=false;if(!me)peerStart();send({t:'look',look:S.look});go(0);if(!me&&pick){send({t:'sync',level:pick});go(pick)}}
+    else if(m.t==='start'){gone=false;if(!me)peerStart();send({t:'look',look:S.look});clockStart();go(0);if(!me&&pick){send({t:'sync',level:pick});go(pick)}}
     else if(m.t==='away'){gone=true;$('hud').textContent='Friend disconnected. Waiting…'}
-    else if(m.t==='back'){gone=false;if(!me)peerStart();send({t:'look',look:S.look});hud();if(!me)send({t:'sync',level,d:deaths,cp:cpi,box:crates.map(c=>[c.x,c.y,c.by])})}
+    else if(m.t==='back'){gone=false;if(!me)peerStart();clockStart();send({t:'look',look:S.look});hud();if(!me)send({t:'sync',level,d:deaths,cp:cpi,box:crates.map(c=>[c.x,c.y,c.by])})}
     else if(m.t==='sync'){if(m.level!==level)go(m.level);else if(m.d!==undefined){const fell=m.d>deaths;deaths=m.d;cpi=Math.max(cpi,m.cp);if(fell)restart();m.box.forEach(([x,y,by],i)=>crates[i]&&Object.assign(crates[i],{x,y,by}));light();hud()}}
     else if(m.t==='die'&&m.level===level&&playing){if(m.d>deaths){deaths=m.d;cpi=Math.max(cpi,m.cp);sfx('fall');restart()}if(cpi>m.cp)send({t:'cp',level,i:cpi})}
     else if(m.t==='cp'&&m.level===level&&m.i>cpi){reached(m.i);if(sinceDeath<2)restart(false)}
     else if(m.t==='pos')gotPos(m);
+    else if(m.t==='clock')clockMsg(m);
     else if(m.t==='p2p')peerSignal(m);
     else if(m.t==='go')go(m.n);
     else if(m.t==='level')next(m.n);
