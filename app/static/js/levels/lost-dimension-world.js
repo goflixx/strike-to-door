@@ -191,7 +191,8 @@ build=function(n){
   leaves.forEach(l=>l.visible=true);oldBuild(n);if(on)river.material=water;flies.forEach(b=>{b.old.forEach(o=>o.visible=!on);b.fly.visible=on});
   if(!on)return;
   river.position.set(0,-.75,-5);river.bed.position.y=-3;
-  extras()};
+  extras();
+  const still=TwinTrekCharacter.weld;world.children.filter(o=>o.isGroup&&o!==things.alarm&&!(things.snakes||[]).includes(o)&&!gates.some(g=>g.door===o)).forEach(o=>still(o));flies.forEach(b=>still(b.fly))};
 const oldPlatform=platform;
 platform=function(q,T,w){
   const o=oldPlatform(q.t==='h'?Object.assign({},q,{t:'none',key:'a'}):q,T,w);
