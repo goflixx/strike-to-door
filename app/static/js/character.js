@@ -22,7 +22,29 @@ function mesh(g,c,x,y,z,parent) {
 let STRAND;   // painted hair strands: [down the head, along a lock]
 const strand=()=>STRAND=STRAND||[0,1].map(h=>canvasTex(256,g=>{g.fillStyle='#cccccc';g.fillRect(0,0,256,256);for(let i=0;i<420;i++){const a=(i*61)%256;g.strokeStyle=['#ffffff','#808080','#eeeeee','#a6a6a6'][i%4];g.lineWidth=1+i%3;g.beginPath();
   if(h){g.moveTo(0,a);g.bezierCurveTo(85,a+5,170,a-5,256,a)}else{g.moveTo(a,0);g.bezierCurveTo(a+5,85,a-5,170,a,256)}g.stroke()}}));
-function createKid(girl,o={},scene){
+// Speed: meshes that move together are merged into one, so the phone draws far fewer pieces.
+// Only the direct mesh children of each group are merged; anything in `keep` stays separate.
+function weld(root,keep=[]){
+  const groups=[];root.traverse(o=>{if(!keep.includes(o))groups.push(o)});
+  for(const g of groups){const sets={};
+    for(const m of g.children){const a=m.material;
+      if(!m.isMesh||m.isInstancedMesh||m.children.length||!m.visible||keep.includes(m)||Array.isArray(a)||a.isShaderMaterial||a.transparent)continue;
+      const id=[a.type,a.emissive&&a.emissive.getHex(),a.map&&a.map.uuid,a.shininess,a.specular&&a.specular.getHex(),a.side,m.castShadow,m.receiveShadow,m.userData.part].join();
+      (sets[id]||(sets[id]=[])).push(m)}
+    for(const list of Object.values(sets)){if(list.length<2)continue;
+      const pos=[],nor=[],uv=[],col=[],ix=[];
+      for(const m of list){m.updateMatrix();const q=m.geometry.clone().applyMatrix4(m.matrix),p=q.attributes.position,n=q.attributes.normal,t=q.attributes.uv,base=pos.length/3,c=m.material.color;
+        for(let i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));nor.push(n.getX(i),n.getY(i),n.getZ(i));uv.push(t?t.getX(i):0,t?t.getY(i):0);col.push(c.r,c.g,c.b)}
+        if(q.index)for(let i=0;i<q.index.count;i++)ix.push(base+q.index.getX(i));else for(let i=0;i<p.count;i++)ix.push(base+i);
+        q.dispose()}
+      const geo=new THREE.BufferGeometry();
+      for(const [name,data,size] of [['position',pos,3],['normal',nor,3],['uv',uv,2],['color',col,3]])geo.setAttribute(name,new THREE.Float32BufferAttribute(data,size));
+      geo.setIndex(ix);
+      const first=list[0],mat=first.material.clone();mat.color.set('#fff');mat.vertexColors=true;
+      const one=new THREE.Mesh(geo,mat);one.castShadow=first.castShadow;one.receiveShadow=first.receiveShadow;one.userData.part=first.userData.part;
+      list.forEach(m=>g.remove(m));g.add(one)}}
+  return root}
+function createKid(girl,o={},scene,loose){
   const style=girl?TwinTrekFemaleCharacter:TwinTrekMaleCharacter;
   const k=new THREE.Group(),body=new THREE.Group(),skin='#e8ad80',shirt=o.shirt||style.shirt,hair=style.hair,low=o.pants||style.pants,shin=o.pants||style.shin;k.add(body);
   let part='';const add=(g,c,x,y,z,p=body)=>{const m=mesh(g,c,x,y,z,p);m.userData.part=part;return m},joint=(p,x,y)=>{const g=new THREE.Group();g.position.set(x,y,0);p.add(g);return g};
@@ -135,6 +157,7 @@ function createKid(girl,o={},scene){
   k.traverse(m=>{if(m.isMesh){const o=m.material;if(m.isInstancedMesh)return;m.material=new THREE.MeshPhongMaterial({color:o.color,emissive:o.emissive,transparent:o.transparent,opacity:o.opacity,shininess:14,specular:'#1c1c1c'})}});
   k.traverse(m=>{if(m.userData.hair!==undefined){const h=m.material;h.map=strand()[m.userData.hair];h.color.multiplyScalar(1.3);h.shininess=55;h.specular.set('#6a4a32')}});
   Object.assign(k,{limbs:[...legs,...arms],body,idle:0,joy:0,cheer:0,ly:0,phase:0,squash:0,lx:0,vx:0,was:false,dust:[0,1,2,3,4].map(()=>{const d=mesh(ball(.09),'#d9c9a0',0,-20,0,scene);d.castShadow=false;return d})});
+  if(!loose)weld(k,[...k.brows,k.mouth,k.flat]);   // shop icons show single pieces, so they stay loose
   scene.add(k);return k}
 
 function poseKid(k,i,ms,run,air,carry,s,c,y,playing){
@@ -166,5 +189,5 @@ function poseKid(k,i,ms,run,air,carry,s,c,y,playing){
   const open=falling?1.25:rising?.8:cheer?1:0,effort=carry&&!open;
   k.mouth.visible=false;k.mouth.scale.set(.7+open*.3,open*.9,.35);k.flat.visible=false;k.smile.visible=true;k.smile.scale.setScalar(happy?1.15:1);
   k.brows.forEach((w,n)=>{const d=n?1:-1;w.position.y=.375+(falling?.055:rising||happy?.03:0);w.rotation.z=falling?-d*.35:run||carry?d*.25:0})}
-window.TwinTrekCharacter = { createKid, pose: poseKid };
+window.TwinTrekCharacter = { createKid, pose: poseKid, weld };
 })();
