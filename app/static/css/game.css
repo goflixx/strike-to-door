@@ -114,8 +114,17 @@ html{background:#12372a}
 #kb{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);width:min(440px,96vw);padding:4px;border-radius:12px;background:#152833f2;z-index:30}
 #kb div{display:flex;gap:4px;margin:3px 0}
 #prof #kb button{flex:1;min-width:0;padding:6px 0}
-#prof.kb{margin-top:4px;max-height:calc(100% - 185px)}
+#prof.kb{margin-top:4px;max-height:calc(100% - 225px)}
 #update{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:30;display:flex;gap:10px;align-items:center;white-space:nowrap;padding:8px 8px 8px 16px;border-radius:10px;background:#1c1f24;color:#f2f2f2;border:1px solid #ffffff1f;box-shadow:0 6px 20px #0006;font:500 14px Outfit,sans-serif}
 #update[hidden]{display:none!important}
 #update button{all:unset;cursor:pointer;padding:7px 14px;border-radius:7px;font:600 13px Outfit,sans-serif;color:#b8bec6}
 #update #up-now{background:#f2f2f2;color:#111}
+#kbv{margin:0 0 3px;padding:6px 10px;border-radius:8px;background:#0a151c;color:#fff;font:15px Outfit,sans-serif;max-height:2.6em;overflow:auto;overflow-wrap:anywhere}
+#lobby button:not(.lmsg){background:#1c1f24;color:#f2f2f2;border:1px solid #ffffff33;border-radius:8px;box-shadow:none;padding:9px 18px;font:600 14px Outfit,sans-serif}
+#lobby .lmsg{display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%;background:linear-gradient(#ffb93c,#e8860f);color:#4a1f05;border:3px solid #6b3305}
+/* smaller in-game mic, chat and sound buttons that do not overlap */
+html #vc{right:56px;top:10px;gap:6px}
+html #vc button{font-size:0;gap:0;justify-content:center;width:36px;height:36px;padding:0;border-radius:10px}
+html #vc svg{width:18px;height:18px}
+html #snd{right:12px;top:10px;width:36px;height:36px;font-size:14px;border-radius:10px}
+html #sndbox{top:52px;z-index:9}
