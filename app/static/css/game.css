@@ -142,3 +142,13 @@ html #sndbox button{all:unset;cursor:pointer;min-width:130px;padding:10px 14px;b
 #sure form{display:flex;gap:10px;justify-content:center}
 #sure button{all:unset;cursor:pointer;min-width:80px;padding:9px 0;border-radius:8px;background:#ffffff14;font-weight:600}
 #sure button[value=yes]{background:#f2f2f2;color:#111}
+/* private room, public waiting room and friend request: one button size and style */
+#lobby button:not(.lmsg),#waiting button,#frq button{box-sizing:border-box;min-width:150px;height:44px;margin:0;padding:0 18px;border-radius:12px;border:1px solid #ffffff30;background:#132a36;color:#f4f7f5;box-shadow:0 3px 8px #0006;text-shadow:none;font:600 15px Outfit,sans-serif;cursor:pointer}
+#lobby button.go,#waiting button.go{background:#f2a93b;border-color:#f2a93b;color:#241602;font-weight:800}
+.btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.btns:empty{display:none}
+#waiting h2,#waiting p{margin:0}#waiting>*{flex-shrink:0}#waiting{justify-content:safe center!important;padding:12px 0;box-sizing:border-box}#waiting p+.btns{margin-top:10px}
+#frq button{margin:4px}
+.mtag{display:flex;align-items:center;gap:10px;padding:6px 16px 6px 6px;border-radius:14px;border:1px solid #ffffff30;background:#0d1e27;text-align:left;font:700 15px Outfit,sans-serif}
+.mtag img{width:72px;height:44px;object-fit:cover;border-radius:9px}.mtag small{display:block;font-size:11px;font-weight:400;color:#a9bfb8}
+/* the short landscape phone has little height for the private room */
+#lobby .mtag+b{font-size:48px}
