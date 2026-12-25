@@ -1,8 +1,8 @@
 const hash=k=>{const v=Math.sin(k)*43758.5453;return v-Math.floor(v)};  // own random numbers, so other scenery does not move
 const deep=c=>'#'+new THREE.Color(c).multiplyScalar(.72).getHexString();  // shaded inside of a crown
-function crown(x,y,z,r,color,count){for(let i=0;i<count*(LOW?.7:1);i++){const k=x*12.9898+y*78.233+i*37.719,u=hash(k)*6.283,v=.1+hash(k+1)*.9,w=Math.sqrt(1-v*v),d=Math.max(0,w*r*1.05-.28);
+function crown(x,y,z,r,color,count){for(let i=0;i<count*(LOW?.55:1);i++){const k=x*12.9898+y*78.233+i*37.719,u=hash(k)*6.283,v=.1+hash(k+1)*.9,w=Math.sqrt(1-v*v),d=Math.max(0,w*r*1.05-.28);
   foliage.push({x:x+Math.cos(u)*d,y:y+Math.sin(u)*d*.8,z:z+v*r*1.02,roll:u-1.571+hash(k+4)*1.2-.6,lit:1.22+.3*Math.sin(u),color,kind:0,k})}}
-function tier(x,y,z,r,h,color,count){for(let i=0;i<count*(LOW?.7:1);i++){const k=x*12.9898+y*78.233+i*37.719,u=hash(k)*3.1416,up=hash(k+1)*hash(k+7),d=r*(1-up)*.9;
+function tier(x,y,z,r,h,color,count){for(let i=0;i<count*(LOW?.55:1);i++){const k=x*12.9898+y*78.233+i*37.719,u=hash(k)*3.1416,up=hash(k+1)*hash(k+7),d=r*(1-up)*.9;
   foliage.push({x:x+Math.cos(u)*d,y:y+h*(up-.32),z:z+Math.sin(u)*d+.05,roll:3.1416+Math.cos(u)+hash(k+4)*.5-.25,lit:1.05+.4*up,color,kind:1,k})}}
 function sprout(world){const parts={},o=new THREE.Object3D(),c=new THREE.Color();
   for(const f of foliage){const key=f.kind+':'+Math.floor(f.x/20);(parts[key]||(parts[key]=[])).push(f)}
@@ -27,13 +27,14 @@ function weld(w){for(const s of Object.values(slices)){const g=new THREE.BufferG
   g.setAttribute('position',new THREE.Float32BufferAttribute(s.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(s.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(s.u,2));
   const m=new THREE.Mesh(g,s.material);m.castShadow=m.receiveShadow=!s.far;w.add(m)}slices={}}
 // an uneven, natural looking lump
-function lump(r,detail,rough,k=1){const g=new THREE.IcosahedronGeometry(r,detail),p=g.attributes.position;
+function lump(r,detail,rough,k=1){if(LOW&&detail===2)detail=1;   // fewer triangles on phones
+  const g=new THREE.IcosahedronGeometry(r,detail),p=g.attributes.position;
   for(let i=0;i<p.count;i++){V.fromBufferAttribute(p,i);const h=Math.sin(V.x*91.7/r+k)*Math.sin(V.y*77.3/r+k*2)*Math.sin(V.z*63.1/r+k*3);V.multiplyScalar(1+h*rough);p.setXYZ(i,V.x,V.y,V.z)}
   g.computeVertexNormals();return g}
 const GEO={};const geo=(id,make)=>GEO[id]||(GEO[id]=make());
 
 // ---------- nature, sized against the children (about 1.35 units tall) ----------
-function grass(a,b,top,w,color){const n=Math.round((b-a)*26),g=geo('blade',()=>new THREE.ConeGeometry(.028,.24,3).translate(0,.12,0));
+function grass(a,b,top,w,color){const n=Math.round((b-a)*(LOW?18:26)),g=geo('blade',()=>new THREE.ConeGeometry(.028,.24,3).translate(0,.12,0));
   const m=new THREE.MeshLambertMaterial({color});
   m.onBeforeCompile=sh=>{sh.uniforms.uT=wind;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x+=sin(uT*2.2+instanceMatrix[3][0]*1.7+instanceMatrix[3][2])*position.y*.45;')};
   const im=new THREE.InstancedMesh(g.clone(),m,n),o=new THREE.Object3D(),c=new THREE.Color();
