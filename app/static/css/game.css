@@ -1,4 +1,7 @@
-body{margin:0;overflow:hidden;font:700 16px sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;background:#9fd8ff}
+/* no blue tap flash, long-press menu or image dragging */
+*{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+img,svg,a{-webkit-user-drag:none}
+body{margin:0;overflow:hidden;font:700 16px sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;background:#12372a}
 button,input{font:inherit;border:0;border-radius:30px;padding:12px 20px;background:#f4dfae;color:#5a2a08;box-shadow:0 4px #8a5a1c}
 input{width:110px;text-transform:uppercase}[hidden]{display:none!important}
 .pad{position:fixed;bottom:18px;width:80px;height:80px;border-radius:50%;font-size:30px;opacity:.85;padding:0}
@@ -105,3 +108,47 @@ body:not(.playing) :is(#toast,#flash){display:none}
 #lobby p{margin:4px}
 
 body.playing #update{visibility:hidden}
+
+html{background:#12372a}
+#lobby .lmsg{z-index:1;position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px))}
+#kb{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);width:min(440px,96vw);padding:4px;border-radius:12px;background:#152833f2;z-index:30}
+#kb div{display:flex;gap:4px;margin:3px 0}
+#prof #kb button{flex:1;min-width:0;padding:6px 0}
+#prof.kb{margin-top:4px;max-height:calc(100% - 225px)}
+#update{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:30;display:flex;gap:10px;align-items:center;white-space:nowrap;padding:8px 8px 8px 16px;border-radius:10px;background:#1c1f24;color:#f2f2f2;border:1px solid #ffffff1f;box-shadow:0 6px 20px #0006;font:500 14px Outfit,sans-serif}
+#update[hidden]{display:none!important}
+#update button{all:unset;cursor:pointer;padding:7px 14px;border-radius:7px;font:600 13px Outfit,sans-serif;color:#b8bec6}
+#update #up-now{background:#f2f2f2;color:#111}
+#kbv{margin:0 0 3px;padding:6px 10px;border-radius:8px;background:#0a151c;color:#fff;font:15px Outfit,sans-serif;max-height:2.6em;overflow:auto;overflow-wrap:anywhere}
+#lobby button:not(.lmsg){background:#1c1f24;color:#f2f2f2;border:1px solid #ffffff33;border-radius:8px;box-shadow:none;padding:9px 18px;font:600 14px Outfit,sans-serif}
+#lobby .lmsg{display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%;background:linear-gradient(#ffb93c,#e8860f);color:#4a1f05;border:3px solid #6b3305}
+/* smaller in-game mic, chat and sound buttons that do not overlap */
+html #vc{right:56px;top:10px;gap:6px}
+html #vc button{font-size:0;gap:0;justify-content:center;width:36px;height:36px;padding:0;border-radius:10px}
+html #vc svg{width:18px;height:18px}
+html #snd{right:12px;top:10px;width:36px;height:36px;font-size:14px;border-radius:10px}
+html #sndbox{top:52px;z-index:9}
+/* in-game top bar: leave, sound and chat side by side */
+html #home{right:12px;top:10px;width:36px;height:36px;border-radius:10px;font-size:15px}
+body.playing #snd{right:56px}
+html #vc{right:100px}
+html #sndbox{right:12px;padding:6px;border-radius:12px;background:#1c1f24;border:1px solid #ffffff26;box-shadow:0 8px 24px #0007}
+html #sndbox[hidden]{display:none!important}
+html #sndbox button{all:unset;cursor:pointer;min-width:130px;padding:10px 14px;border-radius:8px;background:#ffffff12;color:#f2f2f2;font:600 13px Outfit,sans-serif}
+#vcQuick{display:flex;flex-wrap:wrap;gap:6px;max-height:112px;overflow:auto}
+#sure{border:1px solid #ffffff26;border-radius:14px;padding:18px 20px;background:#1c1f24;color:#f2f2f2;font:500 15px Outfit,sans-serif;text-align:center}
+#sure::backdrop{background:#0009}
+#sure p{margin:0 0 14px}
+#sure form{display:flex;gap:10px;justify-content:center}
+#sure button{all:unset;cursor:pointer;min-width:80px;padding:9px 0;border-radius:8px;background:#ffffff14;font-weight:600}
+#sure button[value=yes]{background:#f2f2f2;color:#111}
+/* private room, public waiting room and friend request: one button size and style */
+#lobby button:not(.lmsg),#waiting button,#frq button{box-sizing:border-box;min-width:150px;height:44px;margin:0;padding:0 18px;border-radius:12px;border:1px solid #ffffff30;background:#132a36;color:#f4f7f5;box-shadow:0 3px 8px #0006;text-shadow:none;font:600 15px Outfit,sans-serif;cursor:pointer}
+#lobby button.go,#waiting button.go{background:#f2a93b;border-color:#f2a93b;color:#241602;font-weight:800}
+.btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.btns:empty{display:none}
+#waiting h2,#waiting p{margin:0}#waiting>*{flex-shrink:0}#waiting{justify-content:safe center!important;padding:12px 0;box-sizing:border-box}#waiting p+.btns{margin-top:10px}
+#frq button{margin:4px}
+.mtag{display:flex;align-items:center;gap:10px;padding:6px 16px 6px 6px;border-radius:14px;border:1px solid #ffffff30;background:#0d1e27;text-align:left;font:700 15px Outfit,sans-serif}
+.mtag img{width:72px;height:44px;object-fit:cover;border-radius:9px}.mtag small{display:block;font-size:11px;font-weight:400;color:#a9bfb8}
+/* the short landscape phone has little height for the private room */
+#lobby .mtag+b{font-size:48px}

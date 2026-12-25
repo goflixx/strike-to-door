@@ -277,9 +277,8 @@ function firPic(v){
   return firPics[v]=c.toDataURL();
 }
 const fir=(x,y,v)=>`<image href="${firPic(v)}" x="${x-40}" y="${y-92}" width="80" height="108"/>`;
-const BOY=`<svg class="av" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#4aa3d8" stroke="#e9a033" stroke-width="6"/><path d="M22 92q28-30 56 0z" fill="#2f4a2a"/><circle cx="50" cy="53" r="25" fill="#f2bd91"/><path d="M23 52Q18 20 52 20q30 0 26 34-6-20-16-18-12 12-39 16z" fill="#5a3119"/><g fill="#3a1e0e"><circle cx="41" cy="55" r="3.500"/><circle cx="61" cy="55" r="3.500"/></g><path d="M42 66q9 8 18 0" stroke="#7a3020" stroke-width="3" fill="none"/><path d="M60 18l5-16 8 10 10-9 2 21z" fill="#ffd33c" stroke="#8a5a10" stroke-width="2"/></svg>`;
-const GIRL=`<svg class="av" id="aGirl" hidden viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#4aa3d8" stroke="#e9a033" stroke-width="6"/><path d="M22 92q28-30 56 0z" fill="#ee2f63"/><path d="M20 80Q10 18 50 18t30 62q-12-4-14-14H34q-2 10-14 14z" fill="#43200f"/><circle cx="50" cy="53" r="23" fill="#f2bd91"/><path d="M26 52Q24 26 50 26t24 26Q62 48 56 36 46 50 26 52z" fill="#43200f"/><g fill="#3a1e0e"><circle cx="41" cy="55" r="3.500"/><circle cx="60" cy="55" r="3.500"/></g><path d="M42 66q8 7 16 0" stroke="#c4455f" stroke-width="3.500" fill="none"/><circle cx="70" cy="30" r="6" fill="#ff4f9a"/></svg>`;
-const FACE={aProf:`<i class="plate wd"></i>${BOY.replace('<svg ','<svg id="aBoy" ')}${GIRL}<b id="aNew" hidden></b><i class="bar"></i><i class="st">${STAR}</i>`,
+const AVATAR=`<i class="av"><img id="aFace" alt=""></i><svg class="crn" viewBox="0 0 36 30"><path d="M3 27L1 5l10 9 7-12 7 12 10-9-2 22z" fill="#ffd33c" stroke="#8a5a10" stroke-width="2.500" stroke-linejoin="round"/></svg>`;
+const FACE={aMsg:`<svg class="mi" viewBox="0 0 24 24" fill="currentColor"><path d="M4 3h16a2 2 0 012 2v11a2 2 0 01-2 2H10l-6 4v-4a2 2 0 01-2-2V5a2 2 0 012-2z"/></svg><b id="aMsgNew" hidden></b>`,aStore:`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 8V7a5 5 0 0110 0v1h3l1 14H3L4 8zm2.5 0h5V7a2.500 2.500 0 00-5 0z"/></svg>Shop`,aProf:`<i class="plate wd"></i>${AVATAR}<b id="aNew" hidden></b><i class="bar"></i><i class="st">${STAR}</i>`,
 aShop:'<i class="coin">★</i><i class="slot"></i>',aPlus:'+',
 aShare:ico('M18 2a3 3 0 11-2.400 4.800l-7 3.700v3l7 3.700a3 3 0 11-.9 1.800l-7-3.700a3 3 0 110-6.600l7-3.700A3 3 0 0118 2z'),aGear:GEAR,
 aPlay:leaves('l')+ico('M5 3l16 9-16 9z')+'Play'+leaves('r'),aSet:GEAR+'Settings',
@@ -289,7 +288,7 @@ const grd=(id,...c)=>`<linearGradient id="${id}" x1="0" y1="115" x2="0" y2="225"
 const depth3d=word(22,'fill="#000" stroke="#000" stroke-width="20" opacity=".3"')+word(15,'fill="#2a1204" stroke="#2a1204" stroke-width="20"')+
   Array.from({length:14},(_,i)=>word(14-i,`fill="hsl(27,72%,${17+i*1.6}%)" stroke="hsl(27,72%,${17+i*1.6}%)" stroke-width="7"`)).join('')+
   word(-1.500,'fill="#fff" stroke="#4a2208" stroke-width="9"')+word(1,'fill="url(#gTwin)"');
-const TITLE=`<svg id="aTitle" overflow="visible" style="${pos(466,40,740,345)}" viewBox="0 0 740 345" font-family="'Baloo 2',sans-serif" font-weight="800" text-anchor="middle">
+const TITLE=`<svg id="aTitle" overflow="visible" style="${pos(466,145,740,345)}" viewBox="0 0 740 345" font-family="'Baloo 2',sans-serif" font-weight="800" text-anchor="middle">
 ${[[165,75],[215,55],[525,55],[580,80]].map(([x,y],i)=>fir(x,y,i)).join('')}
 <g transform="translate(100 138) rotate(24)">${sprig()}</g><g transform="translate(100 234) rotate(-22)">${sprig()}</g>
 <g transform="translate(640 138) scale(-1 1) rotate(24)">${sprig()}</g><g transform="translate(640 234) scale(-1 1) rotate(-22)">${sprig()}</g>
@@ -307,11 +306,13 @@ ${B}.w{display:flex;align-items:center;justify-content:center;gap:.7cqw;border-r
 ${B} svg{width:2.700cqw;height:2.700cqw;flex:none}
 ${B}#aPlay{font-size:6cqw;gap:1.800cqw;border-width:.5cqw;border-radius:2cqw}${B}#aPlay>svg{width:5.500cqw;height:5.500cqw}
 ${B}#aPlay>svg.lf{position:absolute;top:50%;margin-top:-3.900cqw;width:6.200cqw;height:7.800cqw}${B} .lf.l{right:98.500%}${B} .lf.r{left:98.500%;transform:scaleX(-1)}
-${B}#aShare,${B}#aGear{border-radius:50%}
+${B}#aMsg,${B}#aShare,${B}#aGear{border-radius:50%}
 ${B}#aPlus{border-radius:50%;background:linear-gradient(#9be33c,#3f9410);color:#fff;font-size:3.200cqw}
 ${B}#aProf{background:none;border:0;box-shadow:none}
 #aProf i{position:absolute}#aNew{position:absolute;right:0;top:0;padding:.2cqw .8cqw;border-radius:2cqw;background:#e0343f;color:#fff;border:.2cqw solid #fff;font:800 1.4cqw 'Baloo 2',sans-serif}#aProf .plate{left:16%;right:5%;top:9%;bottom:11%;border-radius:1.300cqw}
-${B} .av{position:absolute;left:0;top:4%;width:35%;height:92%}
+#aProf .av{left:0;top:2%;height:96%;aspect-ratio:1;box-sizing:border-box;border-radius:50%;overflow:hidden;border:.45cqw solid #e9a033;background:radial-gradient(circle at 50% 35%,#bfe6fa,#4aa3d8 60%,#27648f);box-shadow:0 0 0 .18cqw #6b3410,0 .5cqw .8cqw #0008}
+#aProf .av img{display:block;width:100%;height:100%}
+${B} svg.crn{position:absolute;left:25%;top:-6%;width:2.800cqw;height:2.300cqw;rotate:14deg}
 #aProf .bar{left:44%;width:43%;top:58%;height:21%;border-radius:1cqw;background:#5a2a0c}
 #aProf .st{left:37%;top:53%;color:#ffd33c;filter:drop-shadow(0 .1cqw 0 #7a4408)}
 #aShop i{position:absolute;font-style:normal}#aShop .coin{left:-.3cqw;width:3.600cqw;height:3.600cqw;line-height:3.600cqw;border-radius:50%;background:#ffc526;border:.25cqw solid #9a6208;color:#a86c00;font-size:2cqw}
@@ -350,22 +351,22 @@ for (let i = 0; i < 16; i++) fx += `<i class="spark" style="left:${(i * 37) % 96
 
 menu.insertAdjacentHTML('beforeend', `<div id="art"><div id="scene">${fx}<i id="sh1" class="shade" style="${pos(60, 645, 140, 36)}"></i><i id="sh2" class="shade" style="${pos(280, 655, 140, 36)}"></i><canvas id="aKids" aria-label="Drag a character to turn it, tap to jump" style="${pos(20, 270, 440, 420)}"></canvas>
 ${TITLE}<span id="aVer" class="ver wd" style="${pos(34,828,250,82)};font-size:1.45cqw">🏆 Version 1.0.7</span>
-${btn('aProf', 'My profile', 32, 28, 380, 140)}${btn('aShop', 'Dress shop', 1192, 40, 180, 62)}${btn('aPlus', 'Free coins', 1374, 40, 62, 62)}
-${btn('aShare', 'Share', 1462, 32, 78, 78)}${btn('aGear', 'Settings', 1560, 32, 80, 78)}${btn('aPlay', 'Play', 524, 432, 624, 170, 6)}
-${btn('aSet', 'Settings', 575, 621, 246, 94)}${btn('aAbout', 'About', 852, 621, 248, 94)}${btn('aRate', 'Rate it', 1383, 822, 254, 94)}
+${btn('aProf', 'My profile', 32, 28, 380, 140)}${btn('aMsg', 'Messages', 412, 52, 92, 92)}${btn('aShop', 'Dress shop', 1192, 40, 180, 62)}${btn('aPlus', 'Free coins', 1374, 40, 62, 62)}
+${btn('aShare', 'Share', 1462, 32, 78, 78)}${btn('aGear', 'Settings', 1560, 32, 80, 78)}${btn('aPlay', 'Play', 524, 537, 624, 170, 6)}
+${btn('aStore', 'Shop', 524, 726, 196, 94)}${btn('aSet', 'Settings', 738, 726, 196, 94)}${btn('aAbout', 'About', 952, 726, 196, 94)}${btn('aRate', 'Rate it', 1383, 822, 254, 94)}
 ${txt('aName', 172, 55, 216, 44, 1.95, 'color:#3d1c06;text-shadow:none')}${txt('aLv', 228, 109, 118, 30, 1.3)}${txt('aCoin', 1262, 48, 108, 48, 2.1)}
 </div></div>`);
 const sky=document.createElement('canvas'),flow=document.createElement('canvas');sky.id='sky';flow.id='flow';$('art').prepend(sky,flow);
 let view2={};
 // upright phone: [parts, centre x, centre y, width in the wide layout] then screen x, y, width
-const GROUPS=[['aProf aName aLv',222,98,380,.29,.065,.52],['aShop aPlus aCoin',1314,71,244,.77,.04,.4],['aShare aGear',1551,71,178,.83,.115,.26],['aTitle',836,212,740,.5,.235,.96],['aKids sh1 sh2',240,480,440,.4,.53,.64],['aPlay',836,517,624,.5,.705,.72],['aSet aAbout',837,668,525,.5,.795,.76],['aVer',159,869,250,.26,.92,.4],['aRate',1510,869,254,.74,.92,.4]];
-function repaint(){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight,tall=h>w,f=Math.min(1,h/w/2.1),wide=Math.min(w/W,h/H),k=tall?w/900:wide;
+const GROUPS=[['aProf aName aLv aMsg',268,98,472,.29,.065,.54],['aShop aPlus aCoin',1314,71,244,.77,.04,.4],['aShare aGear',1551,71,178,.83,.115,.26],['aTitle',836,317,740,.5,.235,.96],['aKids sh1 sh2',240,480,440,.4,.53,.64],['aPlay',836,622,624,.5,.705,.72],['aStore aSet aAbout',836,773,624,.5,.795,.82],['aVer',159,869,250,.26,.92,.4],['aRate',1510,869,254,.74,.92,.4]];
+function repaint(paint=true){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight,tall=h>w,f=Math.min(1,h/w/2.1),wide=Math.min(w/W,h/H),k=tall?w/900:wide;
   const ox=tall?0:(w-W*k)/2,oy=tall?h*.5+w*.262*f+h*.03-668*k:(h-H*k)/2,q=tall?-731:0;
-  sky.width=flow.width=w*d;sky.height=flow.height=h*d;paintHome(sky,k*d,ox*d,oy*d,q);view2={k:k*d,ox:ox*d,oy:oy*d,q};
+  if(paint){sky.width=flow.width=w*d;sky.height=flow.height=h*d;paintHome(sky,k*d,ox*d,oy*d,q);view2={k:k*d,ox:ox*d,oy:oy*d,q}}
   for(const [ids,gx,gy,gw,fx,fy,fw] of GROUPS)for(const el of ids.split(' ').map($)){el.style.translate=el.style.scale='';if(!tall)continue;
     const s=el.style,cx=(parseFloat(s.left)+parseFloat(s.width)/2)/100*W*wide,cy=(parseFloat(s.top)+parseFloat(s.height)/2)/100*H*wide,m=fw*f*W/gw;
     s.translate=`${fx*w+(cx-gx*wide)*m-cx-(w-W*wide)/2}px ${fy*h+(cy-gy*wide)*m-cy-(h-H*wide)/2}px`;s.scale=m}
-  if(!tall){const mx=(w-W*k)/2,my=(h-H*k)/2;for(const [ids,sx,sy] of [['aProf aName aLv',-1,-1],['aShop aPlus aCoin aShare aGear',1,-1],['aVer',-1,1],['aRate',1,1],['aKids sh1 sh2',-.5,0]])for(const id of ids.split(' '))$(id).style.translate=`${sx*mx}px ${sy*my}px`}}
+  if(!tall){const mx=(w-W*k)/2,my=(h-H*k)/2;for(const [ids,sx,sy] of [['aProf aName aLv aMsg',-1,-1],['aShop aPlus aCoin aShare aGear',1,-1],['aVer',-1,1],['aRate',1,1],['aKids sh1 sh2',-.5,0]])for(const id of ids.split(' '))$(id).style.translate=`${sx*mx}px ${sy*my}px`}}
 const drops=Array.from({length:240},()=>[Math.random(),Math.random(),Math.random()]),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // a trout painted once, facing right; the jump bends this picture slice by slice
 const fishArt=(()=>{const c=Object.assign(document.createElement('canvas'),{width:400,height:180}),g=c.getContext('2d');
@@ -431,7 +432,7 @@ function stream(ms){requestAnimationFrame(stream);if(!flow.getClientRects().leng
     if(!(x>1468&&x<1550&&j>4))seg(x,y,x+(bx-ax)*.1,y+(by-ay)*.1,1.6,.75)}
   for(const x of [1454,1564])dot(x,375,9+2*Math.sin(t*13+x)+Math.sin(t*29),'rgba(255,170,60,.35)');
   for(let i=0;i<7;i++){const p=(t*.12+i/7)%1;dot(1202+p*34,630-p*80,4+p*15,`rgba(222,216,212,${.4*(1-p)})`)}}
-let again;repaint();requestAnimationFrame(stream);addEventListener('resize',()=>{clearTimeout(again);again=setTimeout(repaint,250)});
+let again;repaint();requestAnimationFrame(stream);addEventListener('resize',()=>{repaint(false);clearTimeout(again);again=setTimeout(repaint,100)});
 document.body.insertAdjacentHTML('beforeend', '<dialog id="info"><p></p><form method="dialog"><button>OK</button></form></dialog>');
 document.body.insertAdjacentHTML('beforeend', `<dialog id="set">Settings<button id="sMus"></button><button id="sFx"></button><button id="sPads">Customise controls</button><button id="sAuth"></button><button id="sInst">Install app</button><button id="sDel">Delete account</button><form method="dialog"><button>Close</button></form></dialog>`);
 $('mid').querySelector('.lead').insertAdjacentHTML('beforeend', '<button id="aHome">Home</button>');
@@ -439,7 +440,13 @@ $('mid').querySelector('.lead').insertAdjacentHTML('beforeend', '<button id="aHo
 const tell = text => { $('info').querySelector('p').textContent = text; $('info').showModal(); };
 const RATE_URL = ''; // put your store or feedback link here
 $('aProf').onclick = openProfile;
-$('aShop').onclick = openShop;
+$('aMsg').onclick = openMessages;
+$('aShop').onclick = $('aStore').onclick = openShop;
+// tapping the dark area around Settings or About closes it
+for (const d of [$('set'), $('info')]) d.addEventListener('click', e => {
+  const r = d.getBoundingClientRect();
+  if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close();
+});
 $('aPlus').onclick = async () => { const m = await claim(); if (m) tell(m); };
 $('aPlay').onclick = openPlay;
 const sync2 = () => {
@@ -537,6 +544,7 @@ const live = ms => {
   ren.render(sc, cam);
 };
 requestAnimationFrame(live);
+addEventListener('appinstalled', () => tell('Installed. Close Chrome and open TwinTrek from your home screen.'));
 $('aAbout').onclick = () => tell('TwinTrek: two friends, one forest. Reach the gate together.');
 $('aRate').onclick = () => RATE_URL ? open(RATE_URL) : tell('Rating is coming soon.');
 $('aShare').onclick = async () => {
@@ -547,7 +555,7 @@ $('aShare').onclick = async () => {
 };
 const fill = () => {
   const girl = S.look.g === 'girl';
-  $('aBoy').toggleAttribute('hidden', girl); $('aGirl').toggleAttribute('hidden', !girl); badge(fresh);
+  const pic = portrait(S.look, girl); if ($('aFace').src !== pic) $('aFace').src = pic; badge(fresh);
   $('aName').textContent = user || 'Guest';
   $('aLv').textContent = 'Level ' + Math.min(saved() + 1, LEVELS.length);
   $('aCoin').textContent = S.coins;

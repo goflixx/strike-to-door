@@ -1,3 +1,7 @@
+/* no blue tap flash, long-press menu or image dragging */
+*{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+img,svg,a{-webkit-user-drag:none}
+body{-webkit-user-select:none;user-select:none}input{-webkit-user-select:text;user-select:text}
 
     *{box-sizing:border-box}
     :root{color-scheme:dark;font-family:Outfit,system-ui,sans-serif}

@@ -1,9 +1,10 @@
 <!doctype html>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#1d1250">
+<meta name="theme-color" content="#000000">
 <title>TwinTrek</title>
+<script>for(const e of['pointerup','touchend','click','keydown'])addEventListener(e,()=>{window.ac0=window.ac0||new(window.AudioContext||window.webkitAudioContext)();window.ac0.resume()},{capture:true,once:true})</script>
 <link rel="icon" href="/logo-192.png">
 <link rel="stylesheet" href="/static/css/game.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@900&family=Outfit:wght@400;600;800&display=swap">
@@ -30,21 +31,26 @@
 <div id="social"><h4>Find a friend</h4><div class="find"><input id="pq" placeholder="Name or user ID"><button id="pfind">Search</button></div><div id="found"></div>
 <div id="reqbox" hidden><h4>Friend requests</h4><div id="reqs"></div></div>
 <h4>My friends</h4><div id="flist"></div></div>
+<div id="chats"><h4>Messages</h4><div id="clist"></div></div>
 <div id="chat" hidden><div class="head"><button id="cback" type="button">Back</button><h4 id="cname"></h4></div><div id="clog" aria-live="polite"></div>
-<div class="find"><input id="ctext" maxlength="200" placeholder="Write a message"><button id="csend">Send</button></div></div></div>
+<div id="emo" hidden></div><div class="find"><button id="emob" type="button" aria-label="Emoji">😊</button><input id="ctext" maxlength="200" placeholder="Write a message" autocomplete="off" enterkeyhint="send"><button id="csend">Send</button></div></div></div>
 <h4>Purchased items</h4><p id="pown"></p><p id="pmsg" role="alert"></p></section></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="/static/js/characters/female.js"></script>
 <script src="/static/js/characters/male.js"></script>
 <script src="/static/js/character.js"></script>
 <script src="/static/js/levels/course.js"></script>
-<script src="/static/js/levels/waterfall-forest.js"></script>
+<script src="/static/js/levels/lost-dimension.js"></script>
 <script src="/static/js/levels/swinging-branches.js"></script>
 <script src="/static/js/levels/lantern-lake.js"></script>
 <script src="/static/js/game.js"></script>
-<div id="update" hidden style="position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:8;display:flex;gap:10px;align-items:center;white-space:nowrap;padding:8px 14px;border-radius:30px;background:#12372a;color:#fff;border:3px solid #ffd45a">
-New version available <button id="up-now">Update</button><button id="up-later">Later</button></div>
+<script src="/static/js/levels/lost-dimension-world.js"></script>
+<script src="/static/js/voicechat.js"></script>
+<link rel="stylesheet" href="/static/css/polish.css">
+<div id="update" hidden>
+A new version is ready <button id="up-now">Update</button><button id="up-later">Later</button></div>
 
 <script src="/static/js/version.js"></script>
 
 <script src="/static/js/home.js"></script>
+<script src="/static/js/match.js"></script>

@@ -1,11 +1,15 @@
 """Accounts in MongoDB. Set MONGODB_URI; without it only guest play is offered."""
-import hashlib, hmac, os, re, secrets, smtplib, time
+import hashlib, hmac, json, os, re, secrets, smtplib, ssl, time
+import urllib.error, urllib.request
+from contextlib import contextmanager
+from email.utils import parseaddr
 from email.message import EmailMessage
 from datetime import datetime, timedelta, timezone
 from bson import ObjectId
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 from pymongo import MongoClient
 from pymongo.errors import DuplicateKeyError, PyMongoError
+from .wordfilter import clean
 
 URI = os.getenv("MONGODB_URI")
 router = APIRouter(prefix="/api")
@@ -185,7 +189,18 @@ def current(request):
     u = name and db().users.find_one({"name": name})
     if not u:
         raise HTTPException(401, "Sign in first.")
+    db().users.update_one({"_id": u["_id"]}, {"$set": {"seen": datetime.now(timezone.utc)}})
     return u
+
+
+def utc(t):   # MongoDB hands back UTC times without a zone
+    return t.replace(tzinfo=timezone.utc) if t and not t.tzinfo else t
+
+
+def presence(f):
+    t = utc(f.get("seen"))
+    online = bool(t) and datetime.now(timezone.utc) - t < timedelta(seconds=45)
+    return {"online": online, "seen": t.isoformat() if t else None}
 
 
 def public(users):   # other players only ever see a name (the id is for buttons, never shown)
@@ -213,7 +228,8 @@ def card(request: Request):
     for f in db().users.find({"_id": {"$in": u.get("friends", [])}}):
         mutual = u["_id"] in f.get("friends", [])
         unread = db().messages.count_documents({"to": u["_id"], "from": f["_id"], "read": False})
-        friends.append({"id": str(f["_id"]), "name": f["name"], "mutual": mutual, "unread": unread})
+        friends.append({"id": str(f["_id"]), "name": f["name"], "mutual": mutual, "unread": unread,
+                        **(presence(f) if mutual else {})})
     return {"age": u.get("age"), "friends": friends, "requests": public(requests_for(u))}
 
 
@@ -221,7 +237,20 @@ def card(request: Request):
 def inbox(request: Request):
     u = current(request)
     unread = db().messages.count_documents({"to": u["_id"], "read": False})
-    return {"new": unread + len(requests_for(u))}
+    return {"new": unread, "requests": len(requests_for(u))}
+
+
+@router.get("/chats")
+def chats(request: Request):
+    u, out = current(request), []
+    for f in db().users.find({"_id": {"$in": u.get("friends", [])}, "friends": u["_id"]}):
+        m = db().messages.find_one({"$or": [{"from": u["_id"], "to": f["_id"]},
+                                            {"from": f["_id"], "to": u["_id"]}]}, sort=[("at", -1)])
+        out.append({"id": str(f["_id"]), "name": f["name"], **presence(f),
+                    "text": clean(m["text"]) if m else "", "mine": bool(m) and m["from"] == u["_id"],
+                    "at": utc(m["at"]).isoformat() if m else "",
+                    "unread": db().messages.count_documents({"to": u["_id"], "from": f["_id"], "read": False})})
+    return sorted(out, key=lambda c: c["at"], reverse=True)
 
 
 @router.get("/messages")
@@ -230,9 +259,12 @@ def messages(request: Request, friend: str = ""):
     f = friend_of(u, friend)
     found = db().messages.find({"$or": [{"from": u["_id"], "to": f["_id"]},
                                         {"from": f["_id"], "to": u["_id"]}]}).sort("at", -1).limit(50)
-    rows = [{"mine": m["from"] == u["_id"], "text": m["text"]} for m in found]
+    seen = utc(f.get("seen"))
+    rows = [{"mine": m["from"] == u["_id"], "text": clean(m["text"]), "at": utc(m["at"]).isoformat(),
+             "state": "seen" if m["read"] else "delivered" if seen and seen >= utc(m["at"]) else "sent"}
+            for m in found]
     db().messages.update_many({"to": u["_id"], "from": f["_id"], "read": False}, {"$set": {"read": True}})
-    return {"name": f["name"], "messages": rows[::-1]}
+    return {"name": f["name"], "messages": rows[::-1], **presence(f)}
 
 
 @router.post("/message")
@@ -243,9 +275,9 @@ def send_message(body: dict, request: Request):
     if not 1 <= len(text) <= 200:
         raise HTTPException(400, "Write 1 to 200 characters.")
     now = datetime.now(timezone.utc)
-    if db().messages.count_documents({"from": u["_id"], "at": {"$gt": now - timedelta(minutes=1)}}) >= 10:
+    if db().messages.count_documents({"from": u["_id"], "at": {"$gt": now - timedelta(minutes=1)}}) >= 30:
         raise HTTPException(429, "Too many messages. Wait a minute.")
-    db().messages.insert_one({"from": u["_id"], "to": f["_id"], "text": text, "at": now, "read": False})
+    db().messages.insert_one({"from": u["_id"], "to": f["_id"], "text": clean(text), "at": now, "read": False})
     return {}
 
 
@@ -305,30 +337,97 @@ def logout(request: Request, response: Response):
     return {}
 
 
-SMTP_USER, SMTP_PASS = os.getenv("SMTP_USER"), os.getenv("SMTP_PASS")
+SMTP_USER = (os.getenv("SMTP_USER") or "").strip()
+SMTP_PASS = "".join((os.getenv("SMTP_PASS") or "").split())
 
 
-def send_code(email, code):
+CODE_SECONDS = 300
+
+
+def mail_server():
+    """Signed-in mail connection. Port 587 by default; 465 also works."""
+    host, port = os.getenv("SMTP_HOST", "smtp.gmail.com"), int(os.getenv("SMTP_PORT", "587"))
+    s = (smtplib.SMTP_SSL if port == 465 else smtplib.SMTP)(host, port, timeout=15)
+    if port != 465:
+        s.starttls(context=ssl.create_default_context())
+    s.login(SMTP_USER, SMTP_PASS)
+    return s
+
+
+def code_message(email, code):
     m = EmailMessage()
-    m["From"], m["To"], m["Subject"] = SMTP_USER, email, "TwinTrek password code"
-    m.set_content(f"Your TwinTrek code is {code}. It expires in 10 minutes.")
-    with smtplib.SMTP_SSL(os.getenv("SMTP_HOST", "smtp.gmail.com"), 465, timeout=15) as s:
-        s.login(SMTP_USER, SMTP_PASS)
-        s.send_message(m)
+    m["From"], m["To"], m["Subject"] = os.getenv("SMTP_FROM") or SMTP_USER, email, "TwinTrek password code"
+    m.set_content(f"Your TwinTrek code is {code}\n\nEnter it in the game within 5 minutes.\n"
+                  "If you did not ask for it, ignore this email.")
+    return m
+
+
+# Brevo sends over HTTPS, for hosts where the mail ports are cut off
+BREVO_KEY = (os.getenv("BREVO_API_KEY") or "").strip()
+
+
+def brevo(path, payload=None):
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/" + path, data=json.dumps(payload).encode() if payload else None,
+        headers={"api-key": BREVO_KEY, "content-type": "application/json", "accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        r.read()
+
+
+def sender():
+    return parseaddr(os.getenv("SMTP_FROM") or SMTP_USER)
+
+
+@contextmanager
+def mailer():
+    """Checks the mail service first, then hands back a function that sends one code."""
+    if BREVO_KEY:
+        brevo("account")
+        name, address = sender()
+        yield lambda email, code: brevo("smtp/email", {
+            "sender": {"name": name or "TwinTrek", "email": address}, "to": [{"email": email}],
+            "subject": "TwinTrek password code", "textContent": code_message(email, code).get_content()})
+    else:
+        with mail_server() as s:
+            yield lambda email, code: s.send_message(code_message(email, code))
 
 
 @router.post("/forgot")
-def forgot(body: dict, tasks: BackgroundTasks):
+def forgot(body: dict):
     email = str(body.get("email") or "").strip().lower()
-    if not (SMTP_USER and SMTP_PASS):
+    if not ((BREVO_KEY and sender()[1]) or (SMTP_USER and SMTP_PASS)):
         raise HTTPException(503, "Password email is not set up yet.")
     limit("forgot:" + email)
     code = f"{secrets.randbelow(10**6):06d}"
-    found = db().users.update_one({"email": email}, {"$set": {"reset": {
-        "hash": sid_hash(code), "until": time.time() + 600, "left": 5}}}).matched_count
-    if found:
-        tasks.add_task(send_code, email, code)
-    return {"msg": "If that email is registered, a code is on its way."}
+    try:
+        # connect before looking the player up, so a mail fault looks the same for every address
+        with mailer() as send:
+            if db().users.update_one({"email": email}, {"$set": {"reset": {
+                    "hash": sid_hash(code), "until": time.time() + CODE_SECONDS, "left": 5}}}).matched_count:
+                send(email, code)
+    except Exception as e:
+        detail = e.read().decode(errors="replace")[:300] if isinstance(e, urllib.error.HTTPError) else ""
+        print("Password email failed:", repr(e), detail, flush=True)
+        # the error type only (no addresses or passwords); 503 so the host does not swap in its own error page
+        raise HTTPException(503, f"Could not send the email ({type(e).__name__} {getattr(e, 'code', '')}).")
+    return {"msg": "If that email is registered, a code is on its way. Check spam too."}
+
+
+def check_code(email, code):
+    limit("reset:" + email)
+    # each try uses up one of the 5 attempts before the code is checked
+    u = db().users.find_one_and_update(
+        {"email": email, "reset.until": {"$gt": time.time()}, "reset.left": {"$gt": 0}},
+        {"$inc": {"reset.left": -1}})
+    if not u or not hmac.compare_digest(u["reset"]["hash"], sid_hash(code.strip())):
+        raise HTTPException(400, "Wrong or expired code.")
+    return u
+
+
+@router.post("/check-code")
+def verify(body: dict):
+    check_code(str(body.get("email") or "").strip().lower(), str(body.get("code") or ""))
+    return {"msg": "Code accepted. Choose a new password."}
 
 
 @router.post("/reset")
@@ -337,13 +436,7 @@ def reset(body: dict):
     email = email.strip().lower()
     if not 8 <= len(pw) <= 128:
         raise HTTPException(400, "Password: at least 8 characters.")
-    limit("reset:" + email)
-    # each try uses up one of the 5 attempts before the code is checked
-    u = db().users.find_one_and_update(
-        {"email": email, "reset.until": {"$gt": time.time()}, "reset.left": {"$gt": 0}},
-        {"$inc": {"reset.left": -1}})
-    if not u or not hmac.compare_digest(u["reset"]["hash"], sid_hash(code.strip())):
-        raise HTTPException(400, "Wrong or expired code.")
+    u = check_code(email, code)
     salt = secrets.token_bytes(16)
     db().users.update_one({"_id": u["_id"]}, {"$set": {"salt": salt, "hash": digest(pw, salt)},
                                               "$unset": {"reset": ""}})

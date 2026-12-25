@@ -9,7 +9,7 @@ const THEMES={
 const scene=new THREE.Scene();scene.fog=new THREE.Fog('#c4e0ee',22,95);
 const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,220);
 const LOW=matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4;
-let ratio=Math.min(devicePixelRatio,2),spent=0,frames=0;const SHARP=Math.min(devicePixelRatio,1.5);
+let ratio=Math.min(devicePixelRatio,2),spent=0,frames=0;const SHARP=Math.min(devicePixelRatio,1.25);
 const gl=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});gl.setPixelRatio(ratio);gl.setSize(innerWidth,innerHeight);gl.shadowMap.enabled=!LOW;document.body.prepend(gl.domElement);
 const sun=new THREE.DirectionalLight('#fff3d0',.8);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-18,right:18,top:16,bottom:-16});
 const hemi=new THREE.HemisphereLight('#fff','#3f6b2f',.7);scene.add(hemi,sun,sun.target);
@@ -18,7 +18,7 @@ const wind={value:0};
 const disc=new THREE.Mesh(new THREE.SphereGeometry(2.2,24,16),new THREE.MeshBasicMaterial({color:'#fff2b0',fog:false}));scene.add(disc);
 function mesh(g,c,x,y,z,parent){const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m}
 const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d),ball=r=>new THREE.SphereGeometry(r,14,10),tube=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,14),rock=r=>new THREE.DodecahedronGeometry(r);
-const clouds=Array.from({length:7},()=>{const c=new THREE.Group();[[0,0,1.4],[1.4,-.2,1.05],[-1.4,-.3,.95],[.6,.5,.9],[-.7,.3,.8]].forEach(([x,y,r])=>{const m=mesh(ball(r),'#fff',x,y,0,c);m.castShadow=m.receiveShadow=false;m.material.emissive.set('#555');m.scale.y=.7});scene.add(c);return c});
+const clouds=Array.from({length:7},()=>{const c=new THREE.Group();[[0,0,1.4],[1.4,-.2,1.05],[-1.4,-.3,.95],[.6,.5,.9],[-.7,.3,.8]].forEach(([x,y,r])=>{const m=mesh(ball(r),'#fff',x,y,0,c);m.castShadow=m.receiveShadow=false;m.material.emissive.set('#555');m.scale.y=.7});scene.add(c);return TwinTrekCharacter.weld(c)});
 // flat shapes cut out of a painted picture, for leaves and wings
 function cutout(w,h,tex,parent){const m=mesh(new THREE.PlaneGeometry(w,h),'#fff',0,0,0,parent);Object.assign(m.material,{map:tex,alphaTest:.5,side:THREE.DoubleSide});m.material.emissive.set('#222');m.castShadow=m.receiveShadow=false;return m}
 const leafArt=[['#a6d13f','#3f6f1c'],['#ffc23a','#b4510f'],['#cf7a30','#63300f']].map(([a,b])=>canvasTex(128,g=>{const q=g.createLinearGradient(20,0,108,128);q.addColorStop(0,a);q.addColorStop(1,b);g.fillStyle=q;
@@ -154,7 +154,7 @@ function horizon(end,T){
   for(let x=-30,i=0;x<end+40;x+=5.5,i++){
     put(geo('mound',()=>lump(1,2,.12,4)),mat(T.near,'leaf'),x,-6+(i%3),-22-(i%2)*3,{sx:6,sy:4+(i%4),sz:3});
     for(let k=0;k<4;k++)put(geo('farpine',()=>new THREE.ConeGeometry(.8,3,7)),mat(T.near),x+k*1.4-2,-.6+((i*3+k)%4)*.7,-19.5-(k%2))}}
-const kid=(girl,o={})=>TwinTrekCharacter.createKid(girl,o,scene);
+const kid=(girl,o={},loose)=>TwinTrekCharacter.createKid(girl,o,scene,loose);
 const wingArt=['#ffa51a','#ff5c9a','#3fa0ff'].map(col=>canvasTex(128,g=>{g.fillStyle=col;g.strokeStyle='#1d120c';g.lineWidth=8;
   g.beginPath();g.moveTo(4,62);g.bezierCurveTo(28,6,96,-4,122,18);g.bezierCurveTo(122,52,70,66,4,62);g.fill();g.stroke();
   g.beginPath();g.moveTo(4,66);g.bezierCurveTo(60,60,112,80,96,108);g.bezierCurveTo(72,134,24,108,4,66);g.fill();g.stroke();
@@ -285,7 +285,7 @@ function build(n){
 // ---------- checkpoints and the shared fall ----------
 function restart(show=true){
   const L=LEVELS[level],c=L.checks[cpi],at=i=>c.x+(i?-.65:.65);
-  Object.assign(P,{x:at(me),y:c.y,vy:0,vx:0,buf:0,coy:0,on:null,face:1});Object.assign(F,{x:at(1-me),y:c.y,tx:at(1-me),ty:c.y,face:1});Object.assign(lastF,{x:F.x,y:F.y});
+  Object.assign(P,{x:at(me),y:c.y,vy:0,vx:0,buf:0,coy:0,on:null,face:1,ride:null});Object.assign(F,{ride:null,x:at(1-me),y:c.y,tx:at(1-me),ty:c.y,face:1});Object.assign(lastF,{x:F.x,y:F.y});
   crates.forEach(b=>{if(b.by>=0||b.home.x>c.x-1)Object.assign(b,{x:b.home.x,y:b.home.y,by:-1})});
   gates.forEach(g=>{if(g.x>c.x){g.open=false;g.k=0}});plats.forEach(q=>{q.fell=0;q.timer=0});
   reach=[c.x,c.x];freeze=.7;sinceDeath=0;light();hud();if(show)flash()}
@@ -324,10 +324,15 @@ const state=(i,done)=>i<done?'Cleared':i>done?'Locked':'Ready to play';
 function cards(){const open=Math.min(saved(),LEVELS.length-1);$('done').textContent=`Cleared ${Math.min(saved(),LEVELS.length)} of ${LEVELS.length} maps`;if(pick===null)pick=open;
   $('levels').innerHTML=LEVELS.map((L,i)=>`<button class="lv${i===pick?' sel':''}" data-i="${i}"${i>open?' disabled':''}>${thumb(i)}<b>${L.name}</b><small>${state(i,saved())}</small></button>`).join('')+`<button class="lv soon" disabled>${thumb(3)}<b>Next map</b><small>Coming soon</small></button>`}
 $('levels').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){pick=+b.dataset.i;cards()}};
+// picture and name of the selected map, shown on the room screens
+const mapTag=i=>{const e=el('div','','mtag');e.innerHTML=`${thumb(i)}<span><small>Map ${i+1}</small>${LEVELS[i].name}</span>`;return e};
+const otherMap=i=>`That room is playing Map ${i+1}, ${LEVELS[i].name}. `+(i>saved()?'Clear the maps before it to unlock it.':'Select that map, then tap Join friend.');
 function lobby(code){let e=$('lobby');if(!e){if(!code)return;e=document.createElement('div');e.id='lobby';document.body.append(e)}
-  e.hidden=!code;if(!code)return;
-  e.innerHTML=`<p>Room code</p><b>${code}</b><p>Waiting for your friend…</p><div><button>Copy code</button> <button>Cancel</button></div>`;
-  const [copy,cancel]=e.querySelectorAll('button');
+  if(!code&&!e.hidden)$('prof').close();
+  e.hidden=!code;if(!code)return;e.dataset.code=code;
+  e.innerHTML=`<p>Room code</p><b>${code}</b><p>Waiting for your friend…</p><div class="btns"><button class="go">Copy code</button><button>Cancel</button></div><p>Tap the chat button to send the code</p><button class="lmsg" aria-label="Messages"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M4 3h16a2 2 0 012 2v11a2 2 0 01-2 2H10l-6 4v-4a2 2 0 01-2-2V5a2 2 0 012-2z"/></svg></button>`;
+  e.querySelector('b').before(mapTag(pick));
+  const [copy,cancel,msg]=e.querySelectorAll('button');msg.onclick=()=>openMessages();
   copy.onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(code).then(()=>copy.textContent='Copied');
   cancel.onclick=()=>{lobby();$('back').onclick()}}
 function say(text){lobby();$('menu').classList.remove('won');document.body.classList.remove('playing');$('msg').textContent=text;$('menu').hidden=false}
@@ -346,23 +351,23 @@ function connect(code,again,open){
   if(ws){ws.onclose=null;ws.close()}
   if(!again)room='';solo=false;
   ws=new WebSocket(location.origin.replace('http','ws')+'/adv');
-  ws.onopen=()=>ws.send(JSON.stringify(again?{code,me}:{code,public:!!open}));
+  ws.onopen=()=>ws.send(JSON.stringify(again?{code,me}:{code,public:!!open,map:pick}));
   ws.onclose=()=>{if(room){$('hud').textContent='Reconnecting…';setTimeout(()=>connect(room,true),1500)}else say('Connection lost. Try again.')};
   ws.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.t==='joined'){me=m.me;room=m.code;if(!again){dress(me,S.look);dress(1-me,{});say(me?'Joined. Starting…':open?'Looking for another player…':`Your room code: ${m.code} — send it to your friend`);if(!me&&!open)lobby(m.code)}}
-    else if(m.t==='look')dress(1-me,m.look);
+    else if(m.t==='look')dress(1-me,{g:'boy',...m.look});
     else if(m.t==='start'){gone=false;send({t:'look',look:S.look});go(0);if(!me&&pick){send({t:'sync',level:pick});go(pick)}}
     else if(m.t==='away'){gone=true;$('hud').textContent='Friend disconnected. Waiting…'}
     else if(m.t==='back'){gone=false;send({t:'look',look:S.look});hud();if(!me)send({t:'sync',level,d:deaths,cp:cpi,box:crates.map(c=>[c.x,c.y,c.by])})}
     else if(m.t==='sync'){if(m.level!==level)go(m.level);else if(m.d!==undefined){const fell=m.d>deaths;deaths=m.d;cpi=Math.max(cpi,m.cp);if(fell)restart();m.box.forEach(([x,y,by],i)=>crates[i]&&Object.assign(crates[i],{x,y,by}));light();hud()}}
     else if(m.t==='die'&&m.level===level&&playing){if(m.d>deaths){deaths=m.d;cpi=Math.max(cpi,m.cp);sfx('fall');restart()}if(cpi>m.cp)send({t:'cp',level,i:cpi})}
     else if(m.t==='cp'&&m.level===level&&m.i>cpi){reached(m.i);if(sinceDeath<2)restart(false)}
-    else if(m.t==='pos'&&m.level===level&&m.d===deaths)Object.assign(F,{tx:m.x,ty:m.y,face:m.face});
+    else if(m.t==='pos'&&m.level===level&&m.d===deaths)Object.assign(F,{tx:m.x,ty:m.y,face:m.face,ride:m.ride});
     else if(m.t==='go')go(m.n);
     else if(m.t==='level')next(m.n);
     else if(m.t==='box'&&m.level===level&&crates[m.i])Object.assign(crates[m.i],{x:m.x,y:m.y,by:m.by});
     else if(m.t==='left'){gone=true;room='';playing=false;say('Your friend left the game.')}
-    else if(m.t==='error'){room='';playing=false;say(m.msg)}}}
+    else if(m.t==='error'){ws.onclose=null;room='';playing=false;say(m.map===undefined?m.msg:otherMap(m.map))}}}
 $('create').onclick=()=>connect('');$('join').onclick=()=>$('code').value.trim()?connect($('code').value.trim()):say('Type the room code.');
 $('solo').onclick=()=>{room='';if(ws){ws.onclose=null;ws.close()}solo=true;gone=false;me=0;go(pick)};
 const heightAt=x=>(LEVELS[level].p.find(q=>q.t==='g'&&x>=q.a&&x<=q.b)||{}).top;
@@ -373,9 +378,12 @@ function act(){
     Object.assign(c,y===undefined?c.home:{x,y:q?y+.2:y},{by:-1});if(Math.abs(P.x-c.x)<.65&&Math.abs(P.y-c.y)<.5)P.x=c.x-P.face*.66}
   else{i=crates.findIndex(c=>c.by<0&&Math.abs(c.x-P.x)<1.3&&Math.abs(c.y-P.y)<1.2);if(i<0)return;crates[i].by=me}
   const c=crates[i];sfx('box');send({t:'box',level,i,x:c.x,y:c.y,by:c.by})}
-async function immersive(){try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch{}}
+// the installed app is already full screen; asking again makes Chrome show the site address
+const inApp=()=>matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches;
+async function immersive(){try{if(!inApp()&&!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}catch{}}
 for(const id of['create','join','solo'])$(id).addEventListener('click',immersive);
-function jump(){if(playing)P.buf=.14}
+function jump(){if(playing)P.buf=.18}
+addEventListener('blur',()=>{keys.l=keys.r=0});
 for(const k of['l','r']){const b=$(k);b.onpointerdown=()=>keys[k]=1;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=0}
 // a press is remembered for a moment, so tapping in mid-jump switches on landing
 let wantSwap=0;
@@ -391,6 +399,8 @@ function rest(dt){let top=-99,on=null;
   F.tx=F.x;F.ty=F.y}
 $('sw').onpointerdown=swap;addEventListener('keydown',e=>{if(e.key==='s')swap()});
 $('j').onpointerdown=jump;$('a').onpointerdown=act;
+// holding a control must not trigger Android's long-press buzz; pointer events still fire
+addEventListener('touchstart',e=>{if(e.target.closest?.('.pad,#kb'))e.preventDefault()},{passive:false});
 onkeydown=e=>{if(e.key==='ArrowLeft')keys.l=1;if(e.key==='ArrowRight')keys.r=1;if(e.key===' ')jump();if(e.key==='e')act()};
 onkeyup=e=>{if(e.key==='ArrowLeft')keys.l=0;if(e.key==='ArrowRight')keys.r=0};
 oncontextmenu=e=>e.preventDefault();
@@ -430,14 +440,14 @@ function step(dt,t){
   if(!playing)return;
   sinceDeath+=dt;
   if(freeze>0){freeze-=dt;P.buf=0;return}
-  if(P.on){if(P.on.t==='m'){P.x+=F.x-lastF.x;P.y+=F.y-lastF.y}else{P.x+=P.on.d;P.y+=P.on.dy}}
+  if(P.on){if(P.on.t==='m'){P.y+=F.y-lastF.y}else{P.x+=P.on.d;P.y+=P.on.dy}}
   Object.assign(lastF,{x:F.x,y:F.y});
   const dir=keys.r-keys.l;P.vx=(P.vx||0)+(dir*(P.on?5:3.6)-(P.vx||0))*(1-Math.exp(-dt*(!P.on?10:dir*(P.vx||0)>=0&&dir?11:17)));const nx=P.x+P.vx*dt;if(dir)P.face=dir;
   const nearer=x=>Math.abs(nx-x)<Math.abs(P.x-x);
   const wall=crates.some(c=>c.by<0&&P.y<c.y+.7&&P.y>c.y-.6&&Math.abs(nx-c.x)<.6&&nearer(c.x));
   const shut=gates.some(g=>g.k<.75&&P.y<g.y+5&&P.y>g.y-1&&Math.abs(nx-g.x)<.45&&nearer(g.x));
   const far=!gone&&Math.abs(nx-F.tx)>18&&!nearer(F.tx);
-  const mate=!gone&&P.y<F.y+.9&&P.y>F.y-.9&&Math.abs(nx-F.x)<.5&&nearer(F.x);
+  const mate=!gone&&P.on&&Math.abs(P.y-F.y)<.6&&Math.abs(nx-F.x)<.5&&nearer(F.x);
   if(!far&&!wall&&!mate&&!shut&&nx>-5.6&&nx<L.end-.5&&!plats.some(q=>q.t==='g'&&P.y<q.top-.3&&nx>q.a-.25&&nx<q.b+.25&&!(P.x>q.a-.25&&P.x<q.b+.25)))P.x=nx;else P.vx=0;
   P.vy-=22*(Math.abs(P.vy)<2?.7:P.vy<0?1.1:1)*dt;let ny=P.y+P.vy*dt;P.on=null;
   const extra=crates.filter(c=>c.by<0).map(c=>({a:c.x-.38,b:c.x+.38,top:c.y+.76,off:0,d:0,dy:0,t:'k',solid:true}));
@@ -446,8 +456,8 @@ function step(dt,t){
     const give=q.t==='g'?.3:q.dy>0?.2:.06;
     if(P.vy<=0&&P.x>q.a+q.off-.25&&P.x<q.b+q.off+.25&&P.y>=q.top-give&&ny<=q.top){ny=q.top;P.vy=0;P.on=q}}
   P.y=ny;
-  if(P.on){P.coy=.1;P.ground=P.on}else P.coy=(P.coy||0)-dt;
-  if(P.buf>0){P.buf-=dt;if(P.coy>0){sfx(kids[me].girl?'girl':'boy');if(S.sound!==false)footfall(P.ground&&P.ground.t,1.1);kids[me].squash=-.8;P.vy=8.4;P.on=null;P.coy=P.buf=0}}
+  if(P.on){P.coy=.14;P.ground=P.on}else P.coy=(P.coy||0)-dt;
+  if(P.buf>0){P.buf-=dt;if(P.coy>0){sfx(kids[me].girl?'girl':'boy');kids[me].squash=-.8;P.vy=8.4;P.on=null;P.coy=P.buf=0}}
   if(solo){rest(dt);trySwap(dt)}
   if(P.y<-4.6||hurts(P)||(solo&&(F.y<-4.6||hurts(F))))return die();
   if(solo||!me){
@@ -456,7 +466,7 @@ function step(dt,t){
     const next=L.checks[cpi+1];
     if(next&&Math.min(...reach)>=next.x-.8&&P.on&&P.y>next.y-.7&&F.y>next.y-.7){reached(cpi+1);send({t:'cp',level,i:cpi})}
     const top=L.p[L.p.length-1].top;
-    if(Math.abs(P.x-L.door)<1.5&&P.on&&Math.abs(P.y-top)<.3&&Math.abs(F.x-L.door)<1.5&&Math.abs(F.y-top)<.3){playing=false;finish(level+1)}}}
+    if(Math.abs(P.x-L.door)<1.5&&P.on&&Math.abs(F.x-L.door)<1.5&&Math.abs(Math.min(P.y,F.y)-top)<.3&&(Math.abs(P.y-F.y)<.3||Math.abs(Math.abs(P.y-F.y)-1.3)<.1)){playing=false;finish(level+1)}}}
 // movement and expression for one kid
 const pose=(k,i,ms,run,air,carry,s,c,y)=>TwinTrekCharacter.pose(k,i,ms,run,air,carry,s,c,y,playing);
 let zoom=0,last=0,sent=0,lead=0,camY=0;
@@ -465,10 +475,12 @@ function tune(gap){if(gap>250)return;spent+=gap;if(++frames<90)return;const avg=
   if(gl.shadowMap.enabled){gl.shadowMap.enabled=false;scene.traverse(m=>{if(m.material)m.material.needsUpdate=true})}
   else if(ratio>SHARP){ratio=Math.max(SHARP,ratio-.25);gl.setPixelRatio(ratio);gl.setSize(innerWidth,innerHeight)}}
 const mark=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([[0,.24],[0,0],[-.065,.08],[0,0],[.065,.08],[0,0]].map(([x,y])=>new THREE.Vector3(x,y,0))),new THREE.LineBasicMaterial({color:'#fff',fog:false}));mark.visible=false;scene.add(mark);
+// a clock that moves evenly with the screen, so moving platforms do not stutter
+let skew=0;const steady=ms=>{const d=Date.now()-ms;if(Math.abs(d-skew)>100)skew=d;return(ms+skew)/1000};
 function frame(ms){
   mark.visible=playing&&solo;mark.position.set(P.x,P.y+1.6+Math.sin(ms*.006)*.05,me?.4:-.2);
   if(playing)tune(ms-last);
-  const real=Math.max(0,Math.min((ms-last)/1000,.1)),dt=Math.min(real,.04),t=Date.now()/1000;last=ms;
+  const real=Math.max(0,Math.min((ms-last)/1000,.1)),dt=Math.min(real,.04),t=steady(ms);last=ms;
   // small equal steps, so a slow phone does not play in slow motion
   const n=Math.max(1,Math.ceil(real*60-.1));for(let i=0;i<n;i++)step(real/n,t);
   const fe=1-Math.exp(-dt*16);F.x+=(F.tx-F.x)*fe;F.y+=(F.ty-F.y)*fe;
@@ -492,7 +504,7 @@ function frame(ms){
   wind.value=ms/1000;
   clouds.forEach((c,i)=>c.position.set(camX-34+(i*11+t*.6)%70,10+i%3*1.6,-34));
   leaves.forEach((l,i)=>{l.position.set(wrap(i*1.9+t*.6,34)+Math.sin(t*1.5+i)*.4,8-(t*.7+i*.53)%9,Math.sin(t+i)*2);l.rotation.set(Math.sin(t*2+i)*.9,t*.5+i,Math.sin(t*1.3+i)*.9)});
-  if(playing&&!solo&&ms-sent>45&&ws.readyState===1&&ws.bufferedAmount<1024){sent=ms;ws.send(JSON.stringify({t:'pos',level,d:deaths,x:P.x,y:P.y,face:P.face}))}
+  if(playing&&!solo&&ms-sent>45&&ws.readyState===1&&ws.bufferedAmount<1024){sent=ms;ws.send(JSON.stringify({t:'pos',level,d:deaths,x:P.x,y:P.y,face:P.face,ride:P.ride}))}
   drops.forEach((d,i)=>d.position.y=8-(t*7+i*1.3)%13);
   // the camera always holds both children: it goes to the middle and pulls back as they part
   const wide=cam.aspect>1,base=wide?9.5:19,both=playing&&!gone,dx=Math.abs(P.x-F.x),dy=Math.abs(P.y-F.y);
@@ -507,6 +519,8 @@ function frame(ms){
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();gl.setSize(innerWidth,innerHeight)});
 // music and effects are generated in the browser, so there are no audio files
 let ac,beat=0,when=0,hiss,wasOn=false;
+// try to start music as soon as the game opens; browsers that block this start it on the first tap
+try{ac=window.ac0||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
 function tone(f,d,type,vol,to,at=0){if(!ac||ac.state!=='running')return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
@@ -531,7 +545,15 @@ function yeah(p,k){if(!ac||ac.state!=='running')return;const t=ac.currentTime,o=
 function noise(d,vol,cut,at){if(!hiss){hiss=ac.createBuffer(1,ac.sampleRate/4,ac.sampleRate);const a=hiss.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
   const t=ac.currentTime+at,n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=hiss;f.type='highpass';f.frequency.value=cut;
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(f).connect(g).connect(ac.destination);n.start(t);n.stop(t+d)}
-const FX={boy:()=>yeah(190,1),girl:()=>yeah(330,1.15),coin:()=>{tone(988,.08,'sine',.2);tone(1319,.25,'sine',.2,0,.08)},
+// short "haa!" when jumping: a breathy "h", then an open "ah" voice. p = pitch, k = mouth size
+function ha(p,k){if(!ac||ac.state!=='running')return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+  p*=.96+Math.random()*.08;
+  grit(.09,.22,'bandpass',1200*k,1.2);
+  o.type='sawtooth';o.frequency.setValueAtTime(p*1.05,t+.04);o.frequency.linearRampToValueAtTime(p*1.2,t+.1);o.frequency.linearRampToValueAtTime(p*.9,t+.3);
+  g.gain.setValueAtTime(.001,t);g.gain.setValueAtTime(.001,t+.04);g.gain.exponentialRampToValueAtTime(.7,t+.08);g.gain.setValueAtTime(.7,t+.17);g.gain.exponentialRampToValueAtTime(.001,t+.32);
+  for(const[hz,q,v]of[[800,7,1],[1200,9,.6],[2800,12,.2]]){const f=ac.createBiquadFilter(),l=ac.createGain();f.type='bandpass';f.frequency.value=hz*k;f.Q.value=q;l.gain.value=v;o.connect(f).connect(l).connect(g)}
+  g.connect(ac.destination);o.start(t+.04);o.stop(t+.34)}
+const FX={boy:()=>ha(150,1),girl:()=>ha(320,1.18),coin:()=>{tone(988,.08,'sine',.2);tone(1319,.25,'sine',.2,0,.08)},
   box:()=>tone(140,.15,'triangle',.3,80),button:()=>tone(440,.25,'triangle',.2,660),fall:()=>{tone(400,.35,'sine',.1,90);grit(.6,.6,'lowpass',2800,.7,.25,250);for(let i=0;i<8;i++)tone(500+Math.random()*700,.07,'sine',.07,1400,.4+Math.random()*.4)},
   win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.35,'triangle',.2,0,i*.14))};
 const sfx=n=>{if(S.sound!==false)FX[n]()};
@@ -542,13 +564,14 @@ const TUNE=[69,0,72,76,0,74,72,69, 65,69,72,0,77,0,76,72, 76,0,0,72,74,76,79,0, 
 setInterval(()=>{if(S.music===false||!ac||ac.state!=='running')return;
   if(when<ac.currentTime)when=ac.currentTime+.05;
   for(;when<ac.currentTime+.25;when+=.22,beat++){const i=beat%64,k=i%8,at=when-ac.currentTime,r=ROOTS[i>>3],n=TUNE[i];
-    if(n){tone(hz(n),.3,'square',.025,0,at);tone(hz(n),.42,'triangle',.06,0,at)}
-    tone(hz(r+(k%4===2?12:0)),.18,'triangle',.11,0,at);
-    if(k%2)tone(hz(r+24+[0,r===45?3:4,7,12][k>>1]),.16,'sine',.04,0,at);
-    if(k===0||k===4||k===5)tone(130,.16,'sine',.25,45,at);
-    if(k===2||k===6)noise(.14,.09,1500,at);
-    noise(.04,.025,7000,at)}},50);
-for(const e of['pointerdown','keydown'])addEventListener(e,()=>{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()},true);
+    if(n){tone(hz(n),.3,'square',0.045,0,at);tone(hz(n),.42,'triangle',0.108,0,at)}
+    tone(hz(r+(k%4===2?12:0)),.18,'triangle',0.198,0,at);
+    if(k%2)tone(hz(r+24+[0,r===45?3:4,7,12][k>>1]),.16,'sine',0.072,0,at);
+    if(k===0||k===4||k===5)tone(130,.16,'sine',0.450,45,at);
+    if(k===2||k===6)noise(.14,0.162,1500,at);
+    noise(.04,0.045,7000,at)}},50);
+// phones only unlock audio when a tap ends (pointerup/touchend/click), not when it starts
+for(const e of['pointerdown','pointerup','touchend','click','keydown'])addEventListener(e,()=>{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()},true);
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
 function labels(){$('mus').textContent='🎵 Music: '+(S.music===false?'Off':'On');$('fx').textContent='🔔 Sound: '+(S.sound===false?'Off':'On')}
 $('snd').onclick=()=>{$('sndbox').hidden=!$('sndbox').hidden;labels()};
@@ -563,7 +586,7 @@ let claiming=false;
 async function claim(){const had='You already claimed your coins today.';if(claiming)return;if(S.daily===today())return had;claiming=true;let ok=true;
   if(user){try{const r=await fetch('/api/daily',{method:'POST'});if(!r.ok)throw 0;ok=(await r.json()).ok}catch{claiming=false;return 'Could not claim. Try again.'}}
   if(ok){S.coins+=5;if(!user)S.add+=5;sfx('coin')}S.daily=today();keep();claiming=false;return ok?'5 coins added!':had}
-function dress(i,look){scene.remove(kids[i]);kids[i].dust.forEach(d=>scene.remove(d));const g=look&&look.g?look.g==='girl':i===1;kids[i]=kid(g,look);kids[i].girl=g}
+function dress(i,look){scene.remove(kids[i]);kids[i].dust.forEach(d=>scene.remove(d));const g=look&&look.g?look.g==='girl':look!==S.look&&i===1;kids[i]=kid(g,look);kids[i].girl=g}
 const C=(v,name,price)=>[v,name,price*2.5];
 const ITEMS={shirt:[C('','Classic',0),C('#2f7de1','Striped tee',20),C('#2f9e44','Hoodie',20),C('#f08c00','Sports jersey',20),C('#222222','Biker jacket',20),C('#8e44ad','Royal coat',40)],
  pants:[C('','Classic',0),C('#2f7de1','Denim jeans',20),C('#2f9e44','Cargo',20),C('#f08c00','Track',20),C('#222222','Knee armour',20),C('#f4f4f4','Royal',40)],
@@ -575,11 +598,19 @@ function picture(look,back,girl){const id=JSON.stringify(look)+back+girl;if(pics
   if(!pr){const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(2);r.setSize(200,260);const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(36,200/260,.1,20);
     sc.add(new THREE.HemisphereLight('#fff','#776655',1.15));c.position.set(0,1.3,4.1);c.lookAt(0,1.17,0);pr={r,sc,c}}
   const k=kid(!!girl,look);scene.remove(k);k.dust.forEach(d=>scene.remove(d));k.rotation.y=back?2.5:.3;pr.sc.add(k);pr.r.render(pr.sc,pr.c);const url=pr.r.domElement.toDataURL();pr.sc.remove(k);return pics[id]=url}
+// head-and-shoulders photo of the player's own 3D character, for the home screen badge
+let fr;const faces={};
+function portrait(look,girl){const id=JSON.stringify(look)+girl;if(faces[id])return faces[id];
+  if(!fr){const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setSize(384,384);const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(24,1,.1,20),
+      key=new THREE.DirectionalLight('#ffe6c4',.6),rim=new THREE.DirectionalLight('#bfe3ff',.55);key.position.set(2,3,4);rim.position.set(-3,2,-2);
+    sc.add(new THREE.HemisphereLight('#eef6ff','#7a604c',.8),key,rim);c.position.set(0,1.82,3.45);c.lookAt(0,1.77,0);fr={r,sc,c}}
+  const k=kid(girl,look);scene.remove(k);k.dust.forEach(d=>scene.remove(d));k.rotation.y=.22;k.eyes.forEach(e=>e.scale.set(1.16,1.18,1));
+  fr.sc.add(k);fr.r.render(fr.sc,fr.c);const url=fr.r.domElement.toDataURL();fr.sc.remove(k);return faces[id]=url}
 let trial=null,tr,ang=.35,drag=null,seen=0;
 let tp;const shots={};
 function shot(t,v){const girl=S.look.g==='girl',id=t+v+girl;if(shots[id])return shots[id];
   if(!tp){const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(2);r.setSize(240,240);const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(30,1,.05,20),l=new THREE.DirectionalLight('#fff',.55);l.position.set(2,3,4);sc.add(new THREE.HemisphereLight('#fff','#55483c',.85),l);tp={r,sc,c}}
-  const k=kid(girl,{[t]:v});scene.remove(k);k.dust.forEach(d=>scene.remove(d));k.rotation.y=t==='bag'?2.75:.55;tp.sc.add(k);k.updateMatrixWorld(true);const box3=new THREE.Box3();
+  const k=kid(girl,{[t]:v},true);scene.remove(k);k.dust.forEach(d=>scene.remove(d));k.rotation.y=t==='bag'?2.75:.55;tp.sc.add(k);k.updateMatrixWorld(true);const box3=new THREE.Box3();
   k.traverse(m=>{if(m.isMesh){m.visible=m.userData.part===t;if(m.visible)box3.expandByObject(m)}});
   const mid=box3.getCenter(new THREE.Vector3()),z=box3.getSize(new THREE.Vector3()),dist=Math.max(z.x,z.y)*1.7+z.z/2;tp.c.position.set(mid.x,mid.y+dist*.18,mid.z+dist);tp.c.lookAt(mid);tp.r.render(tp.sc,tp.c);tp.sc.remove(k);return shots[id]=tp.r.domElement.toDataURL()}
 const icon=(t,v)=>t==='cap'&&!v?'<i>∅</i>':`<img alt="" src="${shot(t,v)}">`;
@@ -634,7 +665,11 @@ setInterval(()=>{if(!playing&&!document.hidden)sync()},15000);
 async function signInOut(){if(!user)return location.href='/login';await sync();await fetch('/api/logout',{method:'POST'});
   if(S.who&&!S.add)try{localStorage.removeItem('tt');localStorage.removeItem('adv')}catch{}location.reload()}
 // Chrome tab: first tap hides the address bar; Install appears when Chrome allows it
-addEventListener('pointerup',()=>{if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement)immersive()});
+addEventListener('pointerup',()=>{if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement&&!matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches)immersive()});
+// the installed app may turn to landscape by itself, without a tap
+const landscape=()=>screen.orientation?.lock?.('landscape').catch(()=>{});
+landscape();document.addEventListener('visibilitychange',()=>{if(!document.hidden)landscape()});
+navigator.serviceWorker?.register('/sw.js').catch(()=>{});
 let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
 function install(){if(ask)ask.prompt();ask=null}
 const api=async(path,body)=>{const r=await fetch('/api/'+path,body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:'Something went wrong.');return d};
@@ -644,32 +679,51 @@ const post=(path,id)=>api(path,{id}).then(card).catch(oops);
 function row(name,note,actions){const p=el('p',''),who=el('span',name,'who'),acts=el('span','','acts');if(note)who.append(el('small',note));
   for(const [label,fn,cls] of actions){const b=el('button',label,cls);b.type='button';b.onclick=()=>fn(b);acts.append(b)}p.append(who,acts);return p}
 // the "1 new" tag on the profile button
-let fresh=0;
-function badge(n){fresh=n;const b=$('aNew');if(b){b.textContent=n+' new';b.hidden=!n}}
-const inbox=()=>user&&api('inbox').then(d=>badge(d.new)).catch(()=>{});
+let fresh={new:0,requests:0};
+function badge(n){fresh=n;for(const [id,v,t] of [['aNew',n.requests,' new'],['aMsgNew',n.new,'']]){const b=$(id);if(b){b.textContent=v+t;b.hidden=!v}}}
+const inbox=()=>user&&api('inbox').then(badge).catch(()=>{});
 async function card(){const d=await api('card');$('pa').value=d.age||'';$('sage').textContent=d.age||'–';
   $('reqbox').hidden=!d.requests.length;
-  $('reqs').replaceChildren(...d.requests.map(f=>row(f.name,'wants to be your friend',[['Accept',()=>post('friend',f.id),'go'],['Ignore',()=>post('unfriend',f.id)]])));
+  $('reqs').replaceChildren(...d.requests.map(f=>row(f.name,'wants to be your friend',[['Accept',()=>post('friend',f.id),'go'],['Decline',()=>post('unfriend',f.id)]])));
   $('flist').replaceChildren(...d.friends.map(f=>{const acts=[['Remove',b=>{if(b.textContent==='Remove')b.textContent='Confirm remove';else post('unfriend',f.id)},'quiet']];
-    if(f.mutual)acts.unshift(['Message',()=>openChat(f.id),'go']);
-    const p=row(f.name,f.mutual?'':'waiting for them to add you',acts);if(f.unread)p.querySelector('.who').append(el('b',f.unread+' new','new'));return p}));
+    const p=row(f.name,f.mutual?status(f):'waiting for them to add you',acts);if(f.mutual)p.classList.add(f.online?'on':'off');return p}));
   if(!d.friends.length)$('flist').replaceChildren(el('p','No friends yet. Search by name or user ID.','empty'));
   inbox()}
 let chat=null,chatSeen='';
-async function loadChat(){const id=chat;if(!id)return;const d=await api('messages?friend='+id);if(chat!==id)return;$('cname').textContent=d.name;
+const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+function status(f){if(f.online)return 'Online';if(!f.seen)return 'Offline';
+  const m=Math.max(1,Math.floor((Date.now()-new Date(f.seen))/60000));
+  return m<60?m+' min ago':'Long time ago'}
+async function loadChat(){const id=chat;if(!id)return;const d=await api('messages?friend='+id);if(chat!==id)return;
+  $('cname').replaceChildren(el('span',d.name),el('small',status(d),d.online?'on':'off'));
   const key=JSON.stringify(d.messages);if(key===chatSeen)return;chatSeen=key;
-  $('clog').replaceChildren(...d.messages.map(m=>{const p=el('p','',m.mine?'mine':'');p.append(el('small',m.mine?'You':d.name),el('span',m.text));return p}));
-  if(!d.messages.length)$('clog').replaceChildren(el('p','No messages yet. Say hello.','empty'));$('clog').scrollTop=$('clog').scrollHeight;inbox()}
-function showChat(id){chat=id;chatSeen='';$('chat').hidden=!id;$('social').hidden=!!id;$('pmsg').textContent='';$('clog').replaceChildren();$('cname').textContent=$('ctext').value=''}
+  $('clog').replaceChildren(...d.messages.map(m=>{const p=el('p','',m.mine?'mine':''),meta=el('small',clock(m.at));
+    if(m.mine){const t=el('i',m.state==='sent'?'✓':'✓✓',m.state);t.title=m.state;meta.append(t)}p.append(el('span',m.text),meta);return p}));
+  if(!d.messages.length)$('clog').replaceChildren(el('p','No messages yet. Say hello 👋','empty'));$('clog').scrollTop=$('clog').scrollHeight;inbox()}
+function showChat(id){chat=id;chatSeen='';$('chat').hidden=!id;$('social').hidden=$('chats').hidden=!!id;$('pmsg').textContent='';$('clog').replaceChildren();$('cname').textContent='';const l=$('lobby');$('ctext').value=id&&l&&!l.hidden?'Join my private room. Code: '+l.dataset.code:''}
 const openChat=id=>{showChat(id);loadChat().then(()=>$('chat').scrollIntoView({block:'nearest'})).catch(oops)};
-$('cback').onclick=()=>{showChat(null);card().catch(oops)};
-$('csend').onclick=()=>{const text=$('ctext').value.trim(),b=$('csend');if(!text||b.disabled)return;b.disabled=true;
-  api('message',{id:chat,text}).then(()=>{$('ctext').value='';$('pmsg').textContent='';return loadChat()}).catch(oops).finally(()=>b.disabled=false)};
+for(const e of '😀 😂 🤣 😊 😍 🥰 😘 😎 🤔 😴 😢 😭 😡 😱 🤯 🥳 👍 👎 👏 🙏 💪 👋 ❤️ 💔 🔥 🎉 ⭐ 🎲 🏆 🌳 🚪 😜'.split(' ')){const b=el('button',e);b.type='button';b.onclick=()=>{$('emo').hidden=true;sendChat(e)};$('emo').append(b)}
+$('emob').onclick=()=>$('emo').hidden=!$('emo').hidden;
+// faster refresh while a chat is open, and an online heartbeat during play
+setInterval(()=>{if(!playing&&!document.hidden&&$('prof').open&&chat)loadChat().catch(oops)},3000);
+setInterval(()=>{if(playing&&!document.hidden)inbox()},20000);
+$('cback').onclick=()=>{showChat(null);($('prof').classList.contains('msgs')?loadChats():card()).catch(oops)};
+function sendChat(text,typed){const b=$('csend');if(!text||b.disabled)return;b.disabled=true;
+  api('message',{id:chat,text}).then(()=>{if(typed)$('ctext').value='';$('pmsg').textContent='';return loadChat()}).catch(oops).finally(()=>b.disabled=false)}
+$('csend').onclick=()=>sendChat($('ctext').value.trim(),true);
+$('csend').onpointerdown=e=>e.preventDefault(); // keeps the phone keyboard open
+async function loadChats(){const d=await api('chats');
+  $('clist').replaceChildren(...d.map(f=>{const p=el('button','',f.online?'on':'off'),who=el('span',f.name,'who');p.type='button';
+    who.append(el('small',f.text?(f.mine?'You: ':'')+f.text:'Say hello 👋'));p.append(who,el('small',f.at?clock(f.at):''));
+    if(f.unread)p.append(el('b',f.unread));p.onclick=()=>openChat(f.id);return p}));
+  if(!d.length)$('clist').replaceChildren(el('p','No chats yet. Add friends from My profile.','empty'));inbox()}
+function openMessages(){$('prof').classList.add('msgs');showChat(null);$('acc').hidden=!user;$('clist').replaceChildren();
+  $('pmsg').textContent=user?'':'Sign in to send messages.';$('prof').showModal();if(user)loadChats().catch(oops)}
 $('ctext').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')$('csend').click()};
-setInterval(()=>{if(playing||document.hidden)return;if($('prof').open&&chat)loadChat().catch(oops);else inbox()},8000);
+setInterval(()=>{if(playing||document.hidden)return;if($('prof').open&&chat)loadChat().catch(oops);else if($('prof').open&&user&&$('prof').classList.contains('msgs'))loadChats().catch(oops);else inbox()},8000);
 const face=()=>{const girl=S.look.g==='girl';$('pface').src=picture(S.look,false,girl);
   for(const b of $('pg').children)b.setAttribute('aria-pressed',(b.dataset.g==='girl')===girl)};
-function openProfile(){$('pmsg').textContent='';$('found').replaceChildren();showChat(null);
+function openProfile(){$('prof').classList.remove('msgs');$('pmsg').textContent='';$('found').replaceChildren();showChat(null);
   $('pid').textContent=user?'ID: '+utag:'Sign in to get a user ID, change your name and add friends.';$('acc').hidden=!user;$('pn').value=user||'';
   $('pname').textContent=user||'Guest explorer';face();$('sage').textContent='–';$('smaps').textContent=Math.min(saved(),LEVELS.length)+'/'+LEVELS.length;$('scoin').textContent=S.coins;$('sfit').textContent=S.own.length;
   $('pown').textContent=Object.entries(ITEMS).flatMap(([t,l])=>l.filter(x=>x[2]&&S.own.includes(t+x[0])).map(x=>`${x[1]} (${t})`)).join(', ')||'Nothing yet.';
@@ -681,3 +735,36 @@ $('pfind').onclick=()=>api('search?q='+encodeURIComponent($('pq').value.trim()))
   $('found').replaceChildren(...d.map(f=>row(f.name,'',[['Add',b=>api('friend',{id:f.id}).then(card).then(()=>{b.textContent='Added';b.disabled=true}).catch(oops),'go']])));
   $('pmsg').textContent=d.length?'':'No player found.'}).catch(oops);
 save();dress(0,S.look);cards();build(0);requestAnimationFrame(frame);
+
+// refit after screen off or app switch
+const refit=()=>{if(!document.hidden)for(const ms of[100,600,1500])setTimeout(()=>dispatchEvent(new Event('resize')),ms)};
+document.addEventListener('visibilitychange',refit);addEventListener('focus',refit);
+// small floating chat keyboard in place of the big phone keyboard
+if(matchMedia('(pointer:coarse)').matches){
+  const t=$('ctext'),kb=el('div');kb.id='kb';kb.hidden=true;$('prof').append(kb);t.inputMode='none';
+  const show=on=>{kb.hidden=!on;$('prof').classList.toggle('kb',on)};
+  const press=k=>{
+    if(k==='⌫')t.value=Array.from(t.value).slice(0,-1).join('');
+    else if(k==='Send')$('csend').click();
+    else if(k==='✕')t.blur();
+    else if(k==='Phone ⌨'){t.blur();t.inputMode='text';t.focus()}
+    else if(t.value.length<t.maxLength)t.value+=k==='Space'?' ':k};
+  // shows the typed text above the keys, so the keyboard never hides it
+  const view=el('p');view.id='kbv';kb.append(view);
+  setInterval(()=>{const text=t.value||'Write a message';if(!kb.hidden&&view.textContent!==text){view.textContent=text;view.scrollTop=view.scrollHeight}},100);
+  for(const keys of[...'1234567890 qwertyuiop asdfghjkl zxcvbnm,.?'.split(' ').map(s=>[...s]),['Phone ⌨','Space','⌫','Send','✕']]){
+    const row=el('div');
+    for(const k of keys){const b=el('button',k);b.type='button';b.onpointerdown=e=>{e.preventDefault();press(k)};row.append(b)}
+    kb.append(row)}
+  t.addEventListener('focus',()=>{if(t.inputMode==='none'){show(true);setTimeout(()=>t.scrollIntoView({block:'nearest'}),50)}});
+  t.addEventListener('blur',()=>{show(false);t.inputMode='none'});
+}
+
+// some phones change the screen size without telling the page: check and redraw
+let lastSize=innerWidth+'x'+innerHeight;
+setInterval(()=>{const size=innerWidth+'x'+innerHeight;if(size!==lastSize){lastSize=size;dispatchEvent(new Event('resize'))}},300);
+
+// ask before leaving a game (own box, because confirm() would show the site address)
+document.body.insertAdjacentHTML('beforeend','<dialog id="sure"><p>Are you sure you want to leave the game?</p><form method="dialog"><button value="no">No</button><button value="yes">Yes</button></form></dialog>');
+$('home').onclick=()=>{$('sure').returnValue='';$('sure').showModal()};
+$('sure').onclose=()=>{if($('sure').returnValue==='yes')quit()};
