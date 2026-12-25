@@ -324,10 +324,14 @@ const state=(i,done)=>i<done?'Cleared':i>done?'Locked':'Ready to play';
 function cards(){const open=Math.min(saved(),LEVELS.length-1);$('done').textContent=`Cleared ${Math.min(saved(),LEVELS.length)} of ${LEVELS.length} maps`;if(pick===null)pick=open;
   $('levels').innerHTML=LEVELS.map((L,i)=>`<button class="lv${i===pick?' sel':''}" data-i="${i}"${i>open?' disabled':''}>${thumb(i)}<b>${L.name}</b><small>${state(i,saved())}</small></button>`).join('')+`<button class="lv soon" disabled>${thumb(3)}<b>Next map</b><small>Coming soon</small></button>`}
 $('levels').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){pick=+b.dataset.i;cards()}};
+// picture and name of the selected map, shown on the room screens
+const mapTag=i=>{const e=el('div','','mtag');e.innerHTML=`${thumb(i)}<span><small>Map ${i+1}</small>${LEVELS[i].name}</span>`;return e};
+const otherMap=i=>`That room is playing Map ${i+1}, ${LEVELS[i].name}. `+(i>saved()?'Clear the maps before it to unlock it.':'Select that map, then tap Join friend.');
 function lobby(code){let e=$('lobby');if(!e){if(!code)return;e=document.createElement('div');e.id='lobby';document.body.append(e)}
   if(!code&&!e.hidden)$('prof').close();
   e.hidden=!code;if(!code)return;e.dataset.code=code;
-  e.innerHTML=`<p>Room code</p><b>${code}</b><p>Waiting for your friend…</p><div><button>Copy code</button> <button>Cancel</button></div><p>Tap the chat button to send the code</p><button class="lmsg" aria-label="Messages"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M4 3h16a2 2 0 012 2v11a2 2 0 01-2 2H10l-6 4v-4a2 2 0 01-2-2V5a2 2 0 012-2z"/></svg></button>`;
+  e.innerHTML=`<p>Room code</p><b>${code}</b><p>Waiting for your friend…</p><div class="btns"><button class="go">Copy code</button><button>Cancel</button></div><p>Tap the chat button to send the code</p><button class="lmsg" aria-label="Messages"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M4 3h16a2 2 0 012 2v11a2 2 0 01-2 2H10l-6 4v-4a2 2 0 01-2-2V5a2 2 0 012-2z"/></svg></button>`;
+  e.querySelector('b').before(mapTag(pick));
   const [copy,cancel,msg]=e.querySelectorAll('button');msg.onclick=()=>openMessages();
   copy.onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(code).then(()=>copy.textContent='Copied');
   cancel.onclick=()=>{lobby();$('back').onclick()}}
@@ -347,7 +351,7 @@ function connect(code,again,open){
   if(ws){ws.onclose=null;ws.close()}
   if(!again)room='';solo=false;
   ws=new WebSocket(location.origin.replace('http','ws')+'/adv');
-  ws.onopen=()=>ws.send(JSON.stringify(again?{code,me}:{code,public:!!open}));
+  ws.onopen=()=>ws.send(JSON.stringify(again?{code,me}:{code,public:!!open,map:pick}));
   ws.onclose=()=>{if(room){$('hud').textContent='Reconnecting…';setTimeout(()=>connect(room,true),1500)}else say('Connection lost. Try again.')};
   ws.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.t==='joined'){me=m.me;room=m.code;if(!again){dress(me,S.look);dress(1-me,{});say(me?'Joined. Starting…':open?'Looking for another player…':`Your room code: ${m.code} — send it to your friend`);if(!me&&!open)lobby(m.code)}}
@@ -363,7 +367,7 @@ function connect(code,again,open){
     else if(m.t==='level')next(m.n);
     else if(m.t==='box'&&m.level===level&&crates[m.i])Object.assign(crates[m.i],{x:m.x,y:m.y,by:m.by});
     else if(m.t==='left'){gone=true;room='';playing=false;say('Your friend left the game.')}
-    else if(m.t==='error'){room='';playing=false;say(m.msg)}}}
+    else if(m.t==='error'){ws.onclose=null;room='';playing=false;say(m.map===undefined?m.msg:otherMap(m.map))}}}
 $('create').onclick=()=>connect('');$('join').onclick=()=>$('code').value.trim()?connect($('code').value.trim()):say('Type the room code.');
 $('solo').onclick=()=>{room='';if(ws){ws.onclose=null;ws.close()}solo=true;gone=false;me=0;go(pick)};
 const heightAt=x=>(LEVELS[level].p.find(q=>q.t==='g'&&x>=q.a&&x<=q.b)||{}).top;
