@@ -22,7 +22,7 @@ $('pub').onclick=()=>{
   const tx=m=>lws.send(JSON.stringify(m));
   lws.onclose=()=>{note.textContent='Connection lost. Press Cancel and try again.';list.replaceChildren();ask.replaceChildren()};
   lws.onmessage=e=>{const m=JSON.parse(e.data);
-    if(m.t==='players'){note.textContent=m.list.length?'Select a player to start the match':'No one else has selected '+name+' yet. Waiting…';
+    if(m.t==='players'){note.textContent=(m.list.length?'Select a player to start the match':'No one else has selected '+name+' yet. Waiting…')+(m.region?' (server: '+m.region+')':'');
       list.replaceChildren(...m.list.map(p=>el('button',p.name,()=>{tx({t:'invite',id:p.id});note.textContent='Waiting for '+p.name+' to accept…'})))}
     else if(m.t==='invite'){const row=el('div','');row.className='btns';
       row.append(go2('Accept',()=>tx({t:'accept',id:m.id})),el('button','Decline',()=>{tx({t:'decline',id:m.id});ask.replaceChildren()}));
