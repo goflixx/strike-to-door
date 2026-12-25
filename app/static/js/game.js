@@ -757,3 +757,8 @@ if(matchMedia('(pointer:coarse)').matches){
 // some phones change the screen size without telling the page: check and redraw
 let lastSize=innerWidth+'x'+innerHeight;
 setInterval(()=>{const size=innerWidth+'x'+innerHeight;if(size!==lastSize){lastSize=size;dispatchEvent(new Event('resize'))}},300);
+
+// ask before leaving a game (own box, because confirm() would show the site address)
+document.body.insertAdjacentHTML('beforeend','<dialog id="sure"><p>Are you sure you want to leave the game?</p><form method="dialog"><button value="no">No</button><button value="yes">Yes</button></form></dialog>');
+$('home').onclick=()=>{$('sure').returnValue='';$('sure').showModal()};
+$('sure').onclose=()=>{if($('sure').returnValue==='yes')quit()};
