@@ -7,7 +7,7 @@ function step(dt,t){
   if(freeze>0){freeze-=dt;P.buf=0;return}
   if(P.on){if(P.on.t==='m'){P.y+=F.y-lastF.y}else{P.x+=P.on.d;P.y+=P.on.dy}}
   Object.assign(lastF,{x:F.x,y:F.y});
-  const dir=keys.r-keys.l;P.vx=(P.vx||0)+(dir*(P.on?5:3.6)-(P.vx||0))*(1-Math.exp(-dt*(!P.on?10:dir*(P.vx||0)>=0&&dir?11:17)));if(P.ladder)P.vx=Math.max(-.55,Math.min(.55,P.vx));const nx=P.x+P.vx*dt;if(dir)P.face=dir;
+  const dir=keys.r-keys.l;P.vx=(P.vx||0)+(dir*(P.on?5:3.6)-(P.vx||0))*(1-Math.exp(-dt*(!P.on?10:dir*(P.vx||0)>=0&&dir?11:17)));if(P.ladder)P.vx=Math.max(-.55,Math.min(.55,P.vx));if(P.pushing)P.vx=Math.max(-1.1,Math.min(1.1,P.vx));P.pushing=false;const nx=P.x+P.vx*dt;if(dir)P.face=dir;
   const nearer=x=>Math.abs(nx-x)<Math.abs(P.x-x);
   const wall=crates.some(c=>c.by<0&&P.y<c.y+.7&&P.y>c.y-.6&&Math.abs(nx-c.x)<.6&&nearer(c.x));
   const shut=gates.some(g=>(g.clear??g.k)<.75&&P.y<g.y+5&&P.y>g.y-1&&Math.abs(nx-g.x)<.45&&nearer(g.x));
@@ -16,7 +16,7 @@ function step(dt,t){
   // village: walking into your friend pushes them along, if there is ground and no closed exit ahead
   if(mate&&dir&&L.theme==='village'&&!P.ladder){const x=nx+dir*.5;
     if(x>-5.6&&x<L.end-.5&&!gates.some(g=>(g.clear??g.k)<.75&&Math.abs(x-g.x)<.45)&&plats.some(q=>q.solid&&Math.abs(q.top-F.y)<.3&&x>q.a+q.off-.25&&x<q.b+q.off+.25)){
-      F.x=F.tx=x;mate=false;if(!solo)send({t:'push',level,x})}}
+      F.x=F.tx=x;F.held=performance.now()+300;P.pushing=true;mate=false;if(!solo)send({t:'push',level,x,dir})}}
   if(!far&&!wall&&!mate&&!shut&&nx>-5.6&&nx<L.end-.5&&!plats.some(q=>q.t==='g'&&P.y<q.top-.3&&nx>q.a-.25&&nx<q.b+.25&&!(P.x>q.a-.25&&P.x<q.b+.25)))P.x=nx;else P.vx=0;
   P.vy-=22*(Math.abs(P.vy)<2?.7:P.vy<0?1.1:1)*dt;let ny=P.y+P.vy*dt;P.on=null;
   const extra=crates.filter(c=>c.by<0).map(c=>({a:c.x-.38,b:c.x+.38,top:c.y+.76,off:0,d:0,dy:0,t:'k',solid:true}));
