@@ -128,3 +128,17 @@ html #vc button{font-size:0;gap:0;justify-content:center;width:36px;height:36px;
 html #vc svg{width:18px;height:18px}
 html #snd{right:12px;top:10px;width:36px;height:36px;font-size:14px;border-radius:10px}
 html #sndbox{top:52px;z-index:9}
+/* in-game top bar: leave, sound and chat side by side */
+html #home{right:12px;top:10px;width:36px;height:36px;border-radius:10px;font-size:15px}
+body.playing #snd{right:56px}
+html #vc{right:100px}
+html #sndbox{right:12px;padding:6px;border-radius:12px;background:#1c1f24;border:1px solid #ffffff26;box-shadow:0 8px 24px #0007}
+html #sndbox[hidden]{display:none!important}
+html #sndbox button{all:unset;cursor:pointer;min-width:130px;padding:10px 14px;border-radius:8px;background:#ffffff12;color:#f2f2f2;font:600 13px Outfit,sans-serif}
+#vcQuick{display:flex;flex-wrap:wrap;gap:6px;max-height:112px;overflow:auto}
+#sure{border:1px solid #ffffff26;border-radius:14px;padding:18px 20px;background:#1c1f24;color:#f2f2f2;font:500 15px Outfit,sans-serif;text-align:center}
+#sure::backdrop{background:#0009}
+#sure p{margin:0 0 14px}
+#sure form{display:flex;gap:10px;justify-content:center}
+#sure button{all:unset;cursor:pointer;min-width:80px;padding:9px 0;border-radius:8px;background:#ffffff14;font-weight:600}
+#sure button[value=yes]{background:#f2f2f2;color:#111}
