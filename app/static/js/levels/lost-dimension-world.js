@@ -1,115 +1,110 @@
-// Map 1 only. Loaded after game.js; every wrapper does nothing special on other maps.
+// Map 1 only: realm swapping, puppet stones, sky rivers and the Eye. Loaded after game.js.
 (()=>{
-const lost=()=>LEVELS[level].theme==='lost',SEALS=['u','v','w'];
-THEMES.lost={top:'#0b0524',low:'#5b2f8f',fog:'#2c1a55',sun:'#d9c2ff',power:.8,hemi:.75,under:'#1d4a7a',hill:'#3b2a68',near:'#2a1d4f',water:'#1a0b3a',deep:'#0b0524',leaf:['#4b2c86','#6a3fb0','#2f6fb5'],grass:'#6650a8'};
-LEVELS[0].theme='lost';   // 'night' until now, so game.js can do its first build
-Object.assign(KEYCOL,{u:'#ffc94a',v:'#4ac8ff',w:'#c46bff'});
-const rock='#6a5f8c',gold=()=>mat('#ffd36a',null,'#b87a10'),blue=()=>mat('#7fd8ff',null,'#1676b0'),violet=()=>mat('#c58bff',null,'#6a22b0');
-const shard=()=>geo('ld-shard',()=>new THREE.OctahedronGeometry(1));
-const cone=()=>geo('ld-under',()=>new THREE.ConeGeometry(1,1,7,3).rotateX(Math.PI));
-function island(x,y,z,r,depth){
-  put(cone(),mat(rock,'stone'),x,y-depth/2,z,{sx:r,sy:depth,sz:r*.7,ry:x});
-  put(geo('ld-cap',()=>new THREE.CylinderGeometry(1,1,.3,9)),mat('#6650a8','grass'),x,y,z,{sx:r,sz:r*.7})}
-
-const oldLand=land;
-land=function(a,b,top,T,w){
-  if(T!==THEMES.lost)return oldLand(a,b,top,T,w);
-  const wide=b-a,c=(a+b)/2;
-  // the top slab is exactly as wide as the collision, so what you see is what you stand on
-  put(new THREE.BoxGeometry(wide,.3,4),mat('#6650a8','grass'),c,top-.15,0);
-  put(new THREE.BoxGeometry(wide,.9,3.9),mat(rock,'stone'),c,top-.75,0);
-  put(new THREE.BoxGeometry(wide,.07,.05),violet(),c,top-.45,1.98);
-  const n=Math.max(1,Math.round(wide/4)),s=wide/n;
-  for(let i=0;i<n;i++){const x=a+s*(i+.5),d=2.2+hash(x)*2.8;
-    put(cone(),mat(rock,'stone'),x,top-1.1-d/2,0,{sx:s*.56,sy:d,sz:1.9,ry:x});
-    put(geo('ld-rune',()=>new THREE.TorusGeometry(.2,.035,6,3+3)),gold(),x,top-.8,1.97,{rz:x});
-    put(shard(),i%2?blue():violet(),x+s*.3,top+.5,-1.7,{sx:.16,sy:.55,sz:.16,rz:hash(x+1)-.5});
-    if(hash(x+2)<.5){put(box(.45,2+hash(x+3)*2,.45),mat('#8b80ad','stone'),x-s*.2,top+1.2,-1.75,{rz:(hash(x+4)-.5)*.25});
-      put(box(.62,.16,.62),gold(),x-s*.2,top+2.6+hash(x+3),-1.75,{ry:x})}}};
-
+const mine=()=>LEVELS[level].theme==='eclipse';
+LEVELS[0].theme='eclipse';
+THEMES.eclipse={top:'#000',low:'#000',fog:'#f2b48a',sun:'#fff0d0',power:.85,hemi:.75,under:'#5a3050',hill:'#000',near:'#000',water:'#000',deep:'#000',leaf:['#000','#000','#000'],grass:'#000'};
+const REALM=[{sky:['#2b6f9e','#f2b48a','#ffe3b0'],fog:'#f2b48a',glow:'#ffb020',sun:'#fff0d0'},
+             {sky:['#01060f','#06343f','#0d5a5c'],fog:'#06343f',glow:'#38ffd8',sun:'#8fd8ff'}];
+const skies=REALM.map((r,n)=>{const t=canvasTex(512,(g,s)=>{const q=g.createLinearGradient(0,0,0,s);r.sky.forEach((c,i)=>q.addColorStop(i/2,c));g.fillStyle=q;g.fillRect(0,0,s,s);
+  g.fillStyle=n?'#dffcff':'#fff4c0';g.beginPath();g.arc(380,110,44,0,7);g.fill();
+  if(n){g.fillStyle=r.sky[0];g.beginPath();g.arc(398,98,40,0,7);g.fill();g.fillStyle='#fff';for(let i=0;i<220;i++)g.fillRect(hash(i)*s,hash(i+.5)*s*.7,1.5,1.5)}});t.dispose=()=>{};return t});
+let shifts=0,cool=0,rings=[],motes=[],arrows=[],cine=0,pending=null,timer=0;
+const realm=()=>shifts%2;
+const basic=(c,o=1)=>new THREE.MeshBasicMaterial({color:c,transparent:o<1,opacity:o});
+const add=(geom,m,x,y,z,parent=world)=>{const e=new THREE.Mesh(geom,m);e.position.set(x,y,z);parent.add(e);return e};
+const hex=(r1,r2,h)=>new THREE.CylinderGeometry(r1,r2,h,6);
+function apply(){
+  const r=REALM[realm()];scene.background=skies[realm()];scene.fog.color.set(r.fog);sun.color.set(r.sun);
+  plats.forEach(q=>{if(q.realm===undefined)return;q.solid=q.realm===realm();q.fade.forEach(m=>m.opacity=q.solid?1:.16)})}
+// every piece of this map is built from hexagonal monoliths
+const oldPlatform=platform;
+platform=function(q,T,w){
+  if(T!==THEMES.eclipse)return oldPlatform(q,T,w);
+  const m=new THREE.Group(),wide=q.b-q.a,c=(q.a+q.b)/2,o=Object.assign({amp:0,vy:0,ph:0},q,{m,base:q.top,off:0,d:0,dy:0,fell:0,solid:true,timer:0,fade:[],p:0,dy0:q.dy});w.add(m);
+  const tint=q.ferry?'#ff5fa2':q.realm===0?'#ffb020':q.realm===1?'#38ffd8':'#e8dccb';
+  const lam=col=>{const k=new THREE.MeshLambertMaterial({color:col,transparent:true});o.fade.push(k);return k};
+  if(q.t==='g'){
+    const n=Math.ceil(wide/2.2),s=wide/n;
+    add(new THREE.BoxGeometry(wide,.3,3.4),lam(tint),c,q.top-.15,0,m);
+    for(let i=0;i<n;i++){const x=q.a+s*(i+.5),h=1.5+hash(x)*4;
+      add(hex(s*.58,s*.3,h),lam(i%2?'#8c5a78':'#74486a'),x,q.top-.3-h/2,0,m);
+      add(new THREE.OctahedronGeometry(.22),basic('#fff2c8'),x,q.top-.7-h,0,m)}}
+  else{
+    add(hex(wide/2,wide/2,.28),lam(tint),c,q.top-.14,0,m);
+    add(hex(wide/2.3,.05,1.3),lam(tint),c,q.top-.93,0,m);
+    const ring=add(new THREE.TorusGeometry(wide/2+.18,.035,6,6),basic(tint),c,q.top-.5,0,m);ring.rotation.x=Math.PI/2;o.fade.push(ring.material);ring.material.transparent=true}
+  return o}
 const oldHorizon=horizon;
 horizon=function(end,T){
-  if(T!==THEMES.lost)return oldHorizon(end,T);
-  for(let x=-30,i=0;x<end+40;x+=13,i++){
-    const y=-3+(i*7)%11,z=-18-(i%3)*9,r=2+i%3;
-    island(x,y,z,r,4+i%4);
-    for(let j=0;j<4;j++)put(box(.9,.35,1),mat('#8b80ad','stone'),x-1.5+j*.8,y+.5+j*.55,z,{ry:j*.3});   // stairs to nowhere
-    put(box(.7,3+i%4,.7),mat('#4d3d7d','stone'),x+r*.5,y+2,z-1,{rz:(i%2?.2:-.2)});
-    put(shard(),[gold(),blue(),violet()][i%3],x-r*.4,y+5,z,{sx:.4,sy:1.1,sz:.4});
-    if(i%3===1){put(geo('ld-ring',()=>new THREE.TorusGeometry(6,.45,8,40)),mat('#4d3d7d','stone'),x,8,-46,{ry:.4,rz:i});
-      put(geo('ld-ring2',()=>new THREE.TorusGeometry(4.8,.08,6,40)),violet(),x,8,-46,{ry:-.5})}}};
-
-const sky=canvasTex(512,(g,s)=>{const q=g.createLinearGradient(0,0,0,s);q.addColorStop(0,'#070318');q.addColorStop(.6,'#3a1c6e');q.addColorStop(1,'#2c1a55');g.fillStyle=q;g.fillRect(0,0,s,s);
-  for(const[x,y,r,c]of[[130,150,170,'#8a3cc866'],[390,100,140,'#2a78d066'],[330,270,110,'#e0a03a40']]){const n=g.createRadialGradient(x,y,0,x,y,r);n.addColorStop(0,c);n.addColorStop(1,'#0000');g.fillStyle=n;g.fillRect(0,0,s,s)}
-  for(let i=0;i<260;i++){g.globalAlpha=.2+hash(i)*.8;g.fillStyle='#fff';g.fillRect(hash(i+.3)*s,hash(i+.7)*s*.75,1.5,1.5)}g.globalAlpha=1});
-// the world beyond the last door: a glimpse only
-const beyond=canvasTex(256,(g,s)=>{const q=g.createLinearGradient(0,0,0,s);q.addColorStop(0,'#0f8f8a');q.addColorStop(.6,'#ffd9a0');q.addColorStop(.62,'#0c5560');q.addColorStop(1,'#04222c');g.fillStyle=q;g.fillRect(0,0,s,s);
-  g.fillStyle='#fff6dc';for(const[x,y,r]of[[80,60,30],[178,92,12]]){g.beginPath();g.arc(x,y,r,0,7);g.fill()}
-  g.fillStyle='#123a44';for(const[x,h]of[[40,50],[105,90],[130,120],[158,70],[215,45]]){g.beginPath();g.moveTo(x-9,158);g.lineTo(x,158-h);g.lineTo(x+9,158);g.fill();g.fillRect(x-.5,162,1,h/3)}});
-
-let fx=null,cine=0,pending=null,timer=0,sealed={};
-function extras(){
-  const L=LEVELS[level],D=L.door,y=L.p[L.p.length-1].top;
-  fx={D,y,crystals:[],orbs:[],doors:[],sealAt:[]};
-  const add=(geom,color,x,yy,z,basic)=>{const m=new THREE.Mesh(geom,basic?new THREE.MeshBasicMaterial({color}):new THREE.MeshLambertMaterial({color}));m.position.set(x,yy,z);world.add(m);return m};
-  for(let x=4,i=0;x<L.end;x+=9,i++){const c=add(shard(),['#ffd36a','#7fd8ff','#c58bff'][i%3],x,6+i%4,-5-i%3,true);c.scale.set(.3,.8,.3);fx.crystals.push(c)}
-  // a rune on each fork stone, so it vanishes together with the stone
-  plats.forEach(q=>{if(!q.rune)return;q.hit=0;const t=canvasTex(128,g=>{g.font='900 88px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=q.rune==='◯'?'#ffd36a':'#8fd8ff';g.fillText(q.rune,64,70)});
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(.8,.8),new THREE.MeshBasicMaterial({map:t,transparent:true}));m.position.set((q.a+q.b)/2,q.top-.5,1.15);q.m.add(m)});
-  // the three seals glow where you find them
-  plates.filter(p=>SEALS.includes(p.key)).forEach(p=>{const c=add(shard(),'#55506a',p.x,p.y+2.3,-.6,true);c.scale.set(.25,.6,.25);fx.sealAt.push({key:p.key,m:c})});
-  // the giant door stands just in front of the engine's small arch
-  add(new THREE.PlaneGeometry(4.6,6.4),'#fff',D,y+3.2,-.83,true).material.map=beyond;
-  for(const d of[-1,1]){const s=add(box(2.3,6.4,.14),'#2d2150',D+d*1.15,y+3.2,-.72);const r=new THREE.Mesh(new THREE.TorusGeometry(.6,.07,6,6),gold());r.position.set(-d*.3,0,.09);s.add(r);fx.doors.push({m:s,x:D+d*1.15,d});
-    add(box(.8,7.4,.8),'#8b80ad',D+d*2.75,y+3.7,-.9)}
-  add(box(6.3,.8,.9),'#8b80ad',D,y+7,-.9);
-  SEALS.forEach((k,i)=>fx.orbs.push(add(ball(.28),'#3a3358',D+(i-1)*1.4,y+7.8,-.7,true)))}
-
+  if(T!==THEMES.eclipse)return oldHorizon(end,T);
+  for(let x=-30,i=0;x<end+40;x+=7,i++){const h=5+hash(i)*14;
+    put(hex(1.6,.2,h),mat(i%2?'#4a3560':'#365068'),x,-9+h/2+hash(i+2)*5,-24-(i%3)*8,{ry:i});
+    if(i%4===0)put(new THREE.TorusGeometry(5,.3,6,6),mat('#e8b978',null,'#503018'),x,9,-44,{rz:i})}};
+const oldPut=put;let door=null;
+put=function(g,m,x,y,z,o){if(door!==null&&z<=-1&&Math.abs(x-door)<2)return;oldPut(g,m,x,y,z,o)};   // leave out the old exit arch
 const oldBuild=build;
 build=function(n){
   if(pending)pending();
-  cine=0;sealed={};fx=null;
-  oldBuild(n);
-  const on=lost();
-  [...flies,...leaves].forEach(o=>on?scene.remove(o):scene.add(o));
-  if(on){scene.background=sky;river.visible=river.bed.visible=false;clouds.forEach(c=>c.visible=false);disc.material.color.set('#c9a8ff');extras()}};
-// skyTex results are disposed on rebuild; keep ours alive for the next visit
-sky.dispose=()=>{};
-
+  shifts=0;cine=0;rings=[];motes=[];arrows=[];door=LEVELS[n].theme==='eclipse'?LEVELS[n].door:null;
+  oldBuild(n);door=null;
+  [...flies,...leaves].forEach(o=>mine()?scene.remove(o):scene.add(o));
+  $('a').innerHTML=mine()?'◐':$('a').dataset.old;$('a').style.fontSize=mine()?'38px':'';
+  if(!mine())return;
+  river.visible=river.bed.visible=disc.visible=false;clouds.forEach(c=>c.visible=false);
+  const L=LEVELS[n];
+  for(const d of L.dials){const w=d.b-d.a;
+    add(new THREE.BoxGeometry(w,.05,1.5),basic('#ff5fa2',.55),(d.a+d.b)/2,d.y+.04,0);
+    for(let i=0;i<=4;i++)add(new THREE.BoxGeometry(.07,.07,1.6),basic('#fff'),d.a+w*i/4,d.y+.07,0);
+    arrows.push({d,m:add(new THREE.OctahedronGeometry(.25),basic('#ff5fa2'),d.a,d.y+2.4,-.6)})}
+  for(const v of L.winds)for(let i=0;i<40;i++)motes.push({v,i,m:add(new THREE.OctahedronGeometry(.09),basic(REALM[v.realm].glow,.9),v.a+hash(i+v.a)*(v.b-v.a),0,hash(i*3+v.a)*2-1)});
+  const top=L.p[L.p.length-1].top;
+  for(let i=0;i<4;i++)rings.push(add(new THREE.TorusGeometry(3.4-i*.6,.16,8,i%2?6:40),basic(['#ffb020','#38ffd8','#ff5fa2','#fff'][i]),L.door,top+3.2,-1.3-i*.05));
+  rings.iris=add(new THREE.CircleGeometry(1.5,40),basic('#05010c'),L.door,top+3.2,-1.6);rings.y=top+3.2;rings.x=L.door;
+  apply()};
+// the ◐ button (or E) swaps the sky for both players
+function swapSky(n){shifts=n;apply();sfx('button');tone(realm()?220:440,.35,'sine',.12,realm()?110:880)}
+const oldAct=act;
+act=function(){
+  if(!mine())return oldAct();
+  if(!playing||freeze>0||performance.now()<cool)return;cool=performance.now()+300;
+  swapSky(shifts+1);send({t:'sky',n:shifts})};
+$('a').dataset.old=$('a').innerHTML;$('a').onpointerdown=()=>act();
+const oldConnect=connect;
+connect=function(...a){oldConnect(...a);ws.addEventListener('message',e=>{const m=JSON.parse(e.data);
+  if(m.t==='sky'&&mine()&&m.n>shifts)swapSky(m.n);
+  if(m.t==='back'&&mine())send({t:'sky',n:shifts})})};
 const oldMove=moveWorld;
 moveWorld=function(dt,t){
   oldMove(dt,t);
-  if(!lost())return;
-  for(const q of plats){if(!q.rune||q.rune==='◯')continue;
-    if(!q.hit&&playing&&[P,F].some(p=>p.x>q.a-.25&&p.x<q.b+.25&&Math.abs(p.y-q.top)<.08)){q.hit=t;sfx('fall')}
-    const e=q.hit?t-q.hit:0;if(e>3)q.hit=0;q.solid=!(q.hit&&e>.2&&e<=3);q.m.visible=q.solid}
-  for(const p of plates)if(SEALS.includes(p.key)&&p.on&&playing&&!sealed[p.key]){sealed[p.key]=true;tone(520,.8,'sine',.15,1040);toast(`Ancient seal awakened (${Object.keys(sealed).length}/3)`)}
-  if(SEALS.every(k=>sealed[k]))gates.forEach(g=>{if(g.keys.includes('u'))g.open=true})};
-
-// ---------- ending: seals light one by one, the door parts, then the level completes ----------
-const oldNext=next;
+  if(!mine())return;
+  const L=LEVELS[level],two=[P,F],on=(p,d)=>p.x>=d.a-.1&&p.x<=d.b+.1&&Math.abs(p.y-d.y)<.25;
+  for(const q of plats){if(!q.ferry)continue;
+    // whoever stands on a matching dial steers: left end is home, right end is the far side
+    for(const d of L.dials)if(d.key===q.key)for(const p of two)if(on(p,d))q.goal=Math.max(0,Math.min(1,(p.x-d.a-.5)/(d.b-d.a-1)));
+    const step=dt*2.4/(q.dx||q.dy0);q.p+=Math.max(-step,Math.min(step,(q.goal||0)-q.p));
+    if(q.dx){const off=q.p*q.dx;q.d=off-q.off;q.off=off;q.m.position.x=off}
+    else{const y=q.base+q.p*q.dy0;q.dy=y-q.top;q.top=y;q.m.position.y=y-q.base}}
+  for(const v of L.winds)if(v.realm===realm())for(const p of two)if(p.x>v.a-.2&&p.x<v.b+.2&&p.y<v.top&&p.y>-4)p.vy=Math.max(p.vy||0,p.y>v.top-1?2:5.5)};
+// ---------- ending: the rings of the Eye line up and it opens onto another world ----------
+const next0=next;
 next=function(n){
-  if(n!==1||!lost()||!fx)return oldNext(n);
+  if(n!==1||!mine()||!rings.length)return next0(n);
   playing=false;cine=performance.now();
-  [0,1,2].forEach(i=>tone(262*(1+i*.25),1.4,'triangle',.14,0,i*.8));tone(60,3,'sawtooth',.08,180,2.4);
-  pending=()=>{pending=null;clearTimeout(timer);oldNext(n)};
-  timer=setTimeout(()=>pending&&pending(),7000)};
-
+  [0,1,2,3].forEach(i=>tone(196*(1+i*.33),2,'triangle',.12,0,i*.7));
+  pending=()=>{pending=null;clearTimeout(timer);next0(n)};timer=setTimeout(()=>pending&&pending(),7000)};
+const world2=canvasTex(256,(g,s)=>{const q=g.createLinearGradient(0,0,0,s);q.addColorStop(0,'#ff4f7a');q.addColorStop(1,'#2a0a4a');g.fillStyle=q;g.fillRect(0,0,s,s);
+  g.fillStyle='#ffe9a0';g.beginPath();g.arc(128,120,52,0,7);g.fill();g.strokeStyle='#14042a';g.lineWidth=7;for(let i=0;i<7;i++){g.beginPath();g.ellipse(128,250-i*3,20+i*22,8+i*9,0,3.14,6.28);g.stroke()}});
 const render=gl.render.bind(gl);
 gl.render=(s,c)=>{
-  if(fx&&s===scene){const t=performance.now()/1000,k=cine?(performance.now()-cine)/1000:0;
-    fx.crystals.forEach((m,i)=>{m.rotation.y=t+i;m.position.y=6+i%4+Math.sin(t+i)*.5});
-    fx.sealAt.forEach(o=>{o.m.rotation.y=t;o.m.material.color.set(sealed[o.key]?KEYCOL[o.key]:'#55506a')});
-    fx.orbs.forEach((m,i)=>{const lit=cine?k>i*.8:sealed[SEALS[i]];m.material.color.set(lit?KEYCOL[SEALS[i]]:'#3a3358');m.scale.setScalar(cine&&lit?1.3+Math.sin(t*6+i)*.15:1)});
-    const open=Math.max(0,Math.min(1,(k-2.6)/3));
-    fx.doors.forEach(o=>{o.m.position.x=o.x+o.d*open*2.2});
-    if(cine){hemi.intensity=.75+open*.8;const e=Math.min(1,k/2);
-      c.position.lerp(V.set(fx.D,fx.y+3.6,c.aspect>1?12-open*3:20-open*3),e*.9);c.lookAt(fx.D,fx.y+3.4,0)}}
+  if(s===scene&&mine()&&rings.length){const t=performance.now()/1000,k=cine?(performance.now()-cine)/1000:0,open=Math.max(0,Math.min(1,(k-2.5)/2.5));
+    rings.forEach((r,i)=>{r.rotation.z=t*(i%2?-1:1)*(.3+i*.15)*(1-Math.min(1,k/2.5));r.rotation.y=Math.sin(t+i)*.5*(1-Math.min(1,k/2))});
+    const iris=rings.iris;iris.scale.setScalar(1+open*.9);if(open>0&&!iris.material.map){iris.material.map=world2;iris.material.color.set('#fff');iris.material.needsUpdate=true}
+    for(const a of arrows){const q=plats.find(q=>q.key===a.d.key);a.m.position.x=a.d.a+.5+(q.goal||0)*(a.d.b-a.d.a-1);a.m.rotation.y=t*2}
+    for(const o of motes){const h=(t*(o.v.realm===realm()?3:.3)+o.i*.7)%(o.v.top+3);o.m.position.y=h-3;o.m.visible=o.v.realm===realm()||o.i%5===0}
+    if(cine)c.position.lerp(V.set(rings.x,rings.y,c.aspect>1?11:20),Math.min(.9,k/2.5)),c.lookAt(rings.x,rings.y,0)}
   render(s,c)};
-
-const pic=canvasTex(480,(g,s)=>{g.drawImage(sky.image,0,0,s,s);
-  for(const[x,y,w]of[[90,330,150],[300,260,190],[210,150,80]]){g.fillStyle='#4a3d70';g.beginPath();g.moveTo(x-w/2,y);g.lineTo(x+w/2,y);g.lineTo(x,y+w*.7);g.fill();g.fillStyle='#8a6fd0';g.fillRect(x-w/2,y-8,w,12)}
-  g.drawImage(beyond.image,268,150,64,105);g.strokeStyle='#ffd36a';g.lineWidth=7;g.strokeRect(268,150,64,105)});
+const pic=canvasTex(480,(g,s)=>{g.drawImage(skies[1].image,0,0,s,s);g.drawImage(skies[0].image,0,0,256,512,0,0,s/2,s);
+  g.lineWidth=12;['#ffb020','#38ffd8','#ff5fa2'].forEach((c,i)=>{g.strokeStyle=c;g.beginPath();g.arc(240,220,120-i*30,0,7);g.stroke()})});
 art[0]=pic.image.toDataURL('image/jpeg',.88);
 build(0);cards();
 })();
