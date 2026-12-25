@@ -388,7 +388,7 @@ connect=function(...a){oldConnect(...a);ws.addEventListener('message',e=>{const 
   if(m.t==='use'&&host())use(1-me);
   if(m.t==='st'&&!host())S1=m.s;
   if(m.t==='push'&&m.level===level&&playing&&Math.abs(m.x-P.x)<1.2&&(m.x-P.x)*m.dir>0){P.x=m.x;P.vx=0}})};
-let shaken=0;
+let shaken=0,lastState='';
 function tasks(dt,t){
   if(host()&&playing){
     // one shakes, the apple drops from its branch, the other catches it or picks it up, then takes it to the basket
@@ -409,7 +409,7 @@ function tasks(dt,t){
     // festival: both lanterns lit within a few seconds of each other
     const now=performance.now(),win=solo?8000:2500;
     if(!S1.done&&S1.lit.every(v=>v&&now-v<win)){S1.done=true;finish(level+1)}
-    if(now-sent1>100){sent1=now;send({t:'st',s:S1})}}
+    const state=JSON.stringify(S1);if(now-sent1>500||(now-sent1>50&&state!==lastState)){sent1=now;lastState=state;send({t:'st',s:S1})}}
   const home=S1.ducks.filter(x=>x===DUCK_HOME).length;
   gates.forEach(g=>{const k=g.keys[0];g.open=k==='o'?S1.apples>=5:k==='q'?S1.ducks.every(x=>x===DUCK_HOME):k==='r'?S1.bell>=3:k==='s'?S1.full:S1.eggs>=2});
   if(boat){const goal=S1.row*SAIL,off=boat.off+Math.max(-dt*2,Math.min(dt*2,goal-boat.off));boat.d=off-boat.off;if(Math.abs(boat.d)>.5)boat.d=0;boat.off=off;boat.m.position.x=off}}
@@ -486,7 +486,7 @@ gl.render=(s,c)=>{
     things.clutch.forEach((m,i)=>m.visible=i<2-S1.eggs-S1.egg[0]-S1.egg[1]);things.laid.forEach((m,i)=>m.visible=i<S1.eggs);
     kids.forEach((kid,i)=>{const p=i===me?P:F,[l0,l1,a0,a1]=kid.limbs,item=S1.egg[i]?things.carry[i]:S1.hold[i]?things.held[i]:null;
       things.carry[i].position.y=things.held[i].position.y=-9;
-      const lad=gates.find(g=>{const d=Math.abs(p.x-g.x);return g.climb&&g.clear>=.75&&d>.45&&d<1&&p.y>g.y+.03});
+      const lad=gates.find(g=>{const d=Math.abs(p.x-g.x);return g.climb&&g.clear>=.75&&d>.38&&d<1&&p.y>g.y+.03});
       if(lad){const q=(p.y-lad.y)/.3*Math.PI/2;kid.rotation.y=p.x<lad.x?Math.PI/2:-Math.PI/2;
         [a0,a1].forEach((a,n)=>{const r=Math.sin(q+n*Math.PI);a.rotation.set(-2.05-r*.5,0,0);a.joint.rotation.x=-.25-Math.max(0,-r)*1.1;a.fingers.rotation.x=-1.6});
         [l0,l1].forEach((l,n)=>{const r=Math.max(0,Math.sin(q+n*Math.PI+Math.PI));l.rotation.set(-.15-r*1.15,0,0);l.joint.rotation.x=.25+r*1.6;l.foot.rotation.x=-.1});
