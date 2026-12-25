@@ -325,9 +325,10 @@ function cards(){const open=Math.min(saved(),LEVELS.length-1);$('done').textCont
   $('levels').innerHTML=LEVELS.map((L,i)=>`<button class="lv${i===pick?' sel':''}" data-i="${i}"${i>open?' disabled':''}>${thumb(i)}<b>${L.name}</b><small>${state(i,saved())}</small></button>`).join('')+`<button class="lv soon" disabled>${thumb(3)}<b>Next map</b><small>Coming soon</small></button>`}
 $('levels').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){pick=+b.dataset.i;cards()}};
 function lobby(code){let e=$('lobby');if(!e){if(!code)return;e=document.createElement('div');e.id='lobby';document.body.append(e)}
-  e.hidden=!code;if(!code)return;
-  e.innerHTML=`<p>Room code</p><b>${code}</b><p>Waiting for your friend…</p><div><button>Copy code</button> <button>Cancel</button></div>`;
-  const [copy,cancel]=e.querySelectorAll('button');
+  if(!code&&!e.hidden)$('prof').close();
+  e.hidden=!code;if(!code)return;e.dataset.code=code;
+  e.innerHTML=`<p>Room code</p><b>${code}</b><p>Waiting for your friend…</p><div><button>Copy code</button> <button>Cancel</button></div><p>Tap Messages to send the code to a friend</p><button class="lmsg">💬 Messages</button>`;
+  const [copy,cancel,msg]=e.querySelectorAll('button');msg.onclick=()=>openMessages();
   copy.onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(code).then(()=>copy.textContent='Copied');
   cancel.onclick=()=>{lobby();$('back').onclick()}}
 function say(text){lobby();$('menu').classList.remove('won');document.body.classList.remove('playing');$('msg').textContent=text;$('menu').hidden=false}
@@ -395,7 +396,7 @@ function rest(dt){let top=-99,on=null;
 $('sw').onpointerdown=swap;addEventListener('keydown',e=>{if(e.key==='s')swap()});
 $('j').onpointerdown=jump;$('a').onpointerdown=act;
 // holding a control must not trigger Android's long-press buzz; pointer events still fire
-addEventListener('touchstart',e=>{if(e.target.closest?.('.pad'))e.preventDefault()},{passive:false});
+addEventListener('touchstart',e=>{if(e.target.closest?.('.pad,#kb'))e.preventDefault()},{passive:false});
 onkeydown=e=>{if(e.key==='ArrowLeft')keys.l=1;if(e.key==='ArrowRight')keys.r=1;if(e.key===' ')jump();if(e.key==='e')act()};
 onkeyup=e=>{if(e.key==='ArrowLeft')keys.l=0;if(e.key==='ArrowRight')keys.r=0};
 oncontextmenu=e=>e.preventDefault();
@@ -686,14 +687,14 @@ let chat=null,chatSeen='';
 const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 function status(f){if(f.online)return 'Online';if(!f.seen)return 'Offline';
   const m=Math.max(1,Math.floor((Date.now()-new Date(f.seen))/60000));
-  return m<60?m+' min ago':m<1440?Math.floor(m/60)+' hr ago':Math.floor(m/1440)+' days ago'}
+  return m<60?m+' min ago':'Long time ago'}
 async function loadChat(){const id=chat;if(!id)return;const d=await api('messages?friend='+id);if(chat!==id)return;
   $('cname').replaceChildren(el('span',d.name),el('small',status(d),d.online?'on':'off'));
   const key=JSON.stringify(d.messages);if(key===chatSeen)return;chatSeen=key;
   $('clog').replaceChildren(...d.messages.map(m=>{const p=el('p','',m.mine?'mine':''),meta=el('small',clock(m.at));
     if(m.mine){const t=el('i',m.state==='sent'?'✓':'✓✓',m.state);t.title=m.state;meta.append(t)}p.append(el('span',m.text),meta);return p}));
   if(!d.messages.length)$('clog').replaceChildren(el('p','No messages yet. Say hello 👋','empty'));$('clog').scrollTop=$('clog').scrollHeight;inbox()}
-function showChat(id){chat=id;chatSeen='';$('chat').hidden=!id;$('social').hidden=$('chats').hidden=!!id;$('pmsg').textContent='';$('clog').replaceChildren();$('cname').textContent=$('ctext').value=''}
+function showChat(id){chat=id;chatSeen='';$('chat').hidden=!id;$('social').hidden=$('chats').hidden=!!id;$('pmsg').textContent='';$('clog').replaceChildren();$('cname').textContent='';const l=$('lobby');$('ctext').value=id&&l&&!l.hidden?'Join my private room. Code: '+l.dataset.code:''}
 const openChat=id=>{showChat(id);loadChat().then(()=>$('chat').scrollIntoView({block:'nearest'})).catch(oops)};
 for(const e of '😀 😂 🤣 😊 😍 🥰 😘 😎 🤔 😴 😢 😭 😡 😱 🤯 🥳 👍 👎 👏 🙏 💪 👋 ❤️ 💔 🔥 🎉 ⭐ 🎲 🏆 🌳 🚪 😜'.split(' ')){const b=el('button',e);b.type='button';b.onclick=()=>{$('emo').hidden=true;sendChat(e)};$('emo').append(b)}
 $('emob').onclick=()=>$('emo').hidden=!$('emo').hidden;
@@ -728,3 +729,24 @@ $('pfind').onclick=()=>api('search?q='+encodeURIComponent($('pq').value.trim()))
   $('found').replaceChildren(...d.map(f=>row(f.name,'',[['Add',b=>api('friend',{id:f.id}).then(card).then(()=>{b.textContent='Added';b.disabled=true}).catch(oops),'go']])));
   $('pmsg').textContent=d.length?'':'No player found.'}).catch(oops);
 save();dress(0,S.look);cards();build(0);requestAnimationFrame(frame);
+
+// refit after screen off or app switch
+const refit=()=>{if(!document.hidden)for(const ms of[100,600,1500])setTimeout(()=>dispatchEvent(new Event('resize')),ms)};
+document.addEventListener('visibilitychange',refit);addEventListener('focus',refit);
+// small floating chat keyboard in place of the big phone keyboard
+if(matchMedia('(pointer:coarse)').matches){
+  const t=$('ctext'),kb=el('div');kb.id='kb';kb.hidden=true;$('prof').append(kb);t.inputMode='none';
+  const show=on=>{kb.hidden=!on;$('prof').classList.toggle('kb',on)};
+  const press=k=>{
+    if(k==='⌫')t.value=Array.from(t.value).slice(0,-1).join('');
+    else if(k==='Send')$('csend').click();
+    else if(k==='✕')t.blur();
+    else if(k==='Phone ⌨'){t.blur();t.inputMode='text';t.focus()}
+    else if(t.value.length<t.maxLength)t.value+=k==='Space'?' ':k};
+  for(const keys of[...'1234567890 qwertyuiop asdfghjkl zxcvbnm,.?'.split(' ').map(s=>[...s]),['Phone ⌨','Space','⌫','Send','✕']]){
+    const row=el('div');
+    for(const k of keys){const b=el('button',k);b.type='button';b.onpointerdown=e=>{e.preventDefault();press(k)};row.append(b)}
+    kb.append(row)}
+  t.addEventListener('focus',()=>{if(t.inputMode==='none'){show(true);setTimeout(()=>t.scrollIntoView({block:'nearest'}),50)}});
+  t.addEventListener('blur',()=>{show(false);t.inputMode='none'});
+}
