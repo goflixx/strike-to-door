@@ -7,7 +7,7 @@ function step(dt,t){
   if(freeze>0){freeze-=dt;P.buf=0;return}
   if(P.on){if(P.on.t==='m'){P.y+=F.y-lastF.y}else{P.x+=P.on.d;P.y+=P.on.dy}}
   Object.assign(lastF,{x:F.x,y:F.y});
-  const dir=keys.r-keys.l;P.vx=(P.vx||0)+(dir*(P.on?5:3.6)-(P.vx||0))*(1-Math.exp(-dt*(!P.on?10:dir*(P.vx||0)>=0&&dir?11:17)));const nx=P.x+P.vx*dt;if(dir)P.face=dir;
+  const dir=keys.r-keys.l;P.vx=(P.vx||0)+(dir*(P.on?5:3.6)-(P.vx||0))*(1-Math.exp(-dt*(!P.on?10:dir*(P.vx||0)>=0&&dir?11:17)));if(P.ladder)P.vx=Math.max(-.55,Math.min(.55,P.vx));const nx=P.x+P.vx*dt;if(dir)P.face=dir;
   const nearer=x=>Math.abs(nx-x)<Math.abs(P.x-x);
   const wall=crates.some(c=>c.by<0&&P.y<c.y+.7&&P.y>c.y-.6&&Math.abs(nx-c.x)<.6&&nearer(c.x));
   const shut=gates.some(g=>(g.clear??g.k)<.75&&P.y<g.y+5&&P.y>g.y-1&&Math.abs(nx-g.x)<.45&&nearer(g.x));
@@ -21,9 +21,10 @@ function step(dt,t){
     const give=q.t==='g'?.3:q.dy>0?.2:.06;
     if(P.vy<=0&&P.x>q.a+q.off-.25&&P.x<q.b+q.off+.25&&P.y>=q.top-give&&ny<=q.top){ny=q.top;P.vy=0;P.on=q}}
   P.y=ny;
-  // ladder exits: once lowered, walking into one carries you up, over the wall and down
-  for(const g of gates){const dx=Math.abs(P.x-g.x);if(!g.climb||(g.clear??g.k)<.75||dx>=2)continue;const h=g.y+2.27*Math.min(1,(2-dx)/1.5);
-    if(P.y<=h&&P.vy<=0){P.y=h;P.vy=0;P.on={t:'k',d:0,dy:0}}}
+  // ladder exits: once lowered, climb one rung at a time, cross the wall and climb down
+  const was=P.ladder;P.ladder=false;
+  for(const g of gates){const dx=Math.abs(P.x-g.x);if(!g.climb||(g.clear??g.k)<.75||dx>=1)continue;const h=g.y+2.27*Math.min(1,(1-dx)/.55);
+    if(P.vy<=0&&(P.y<=h||(was&&P.y-h<.3))){P.y=h;P.vy=0;P.on={t:'k',d:0,dy:0};P.ladder=dx>.45}}
   if(P.on){P.coy=.14;P.ground=P.on}else P.coy=(P.coy||0)-dt;
   if(P.buf>0){P.buf-=dt;if(P.coy>0){sfx(kids[me].girl?'girl':'boy');kids[me].squash=-.8;P.vy=8.4;P.on=null;P.coy=P.buf=0}}
   if(solo){rest(dt);trySwap(dt)}
