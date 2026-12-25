@@ -1,16 +1,21 @@
-function tune(gap){if(gap>250)return;spent+=gap;if(++frames<60)return;const avg=spent/frames;spent=frames=0;if(avg<22)return;
+// only when a device cannot keep up: try a less sharp picture, and put it back if that did not help
+let warm=0,full=0,slow=0,settled=false;
+const sharpness=v=>{ratio=v;gl.setPixelRatio(v);gl.setSize(innerWidth,innerHeight)};
+function tune(gap){if(settled||gap>250||(warm+=gap)<5000)return;spent+=gap;if(++frames<90)return;const avg=spent/frames;spent=frames=0;   // the first 5 s are loading
+  if(slow){if(avg>slow*.9)sharpness(full);settled=true;return}
+  if(avg<25)return;
   if(gl.shadowMap.enabled){gl.shadowMap.enabled=false;scene.traverse(m=>{if(m.material)m.material.needsUpdate=true})}
-  else if(ratio>SHARP){ratio=Math.max(SHARP,ratio-.25);gl.setPixelRatio(ratio);gl.setSize(innerWidth,innerHeight)}}
+  else if(ratio>SHARP){slow=avg;full=ratio;sharpness(SHARP)}}
 const mark=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([[0,.24],[0,0],[-.065,.08],[0,0],[.065,.08],[0,0]].map(([x,y])=>new THREE.Vector3(x,y,0))),new THREE.LineBasicMaterial({color:'#fff',fog:false}));mark.visible=false;scene.add(mark);
 // a clock that moves evenly with the screen, so moving platforms do not stutter
 let skew=0;const steady=ms=>{const d=shared()-ms;skew=Math.abs(d-skew)>100?d:skew+(d-skew)*.03;return(ms+skew)/1000};
 function frame(ms){
   mark.visible=playing&&solo;mark.position.set(P.x,P.y+1.6+Math.sin(ms*.006)*.05,me?.4:-.2);
-  if(playing)tune(ms-last);
+  if(playing)tune(ms-last);meterTick(ms);
   const real=Math.max(0,Math.min((ms-last)/1000,.1)),dt=Math.min(real,.04),t=steady(ms);last=ms;
   // small equal steps, so a slow phone does not play in slow motion
   const n=Math.max(1,Math.ceil(real*60-.1));for(let i=0;i<n;i++)step(real/n,t);
-  if(!solo&&playing)follow(dt);
+  if(!solo&&playing)follow(real);
   kids.forEach((k,i)=>{const p=i===me?P:F,air=playing&&(i===me?!P.on:!!F.air),dx=p.x-k.lx;k.lx=p.x;
     k.vx+=((dt>0&&Math.abs(dx)<1?dx/dt:0)-k.vx)*(1-Math.exp(-dt*18));const run=!air&&Math.abs(k.vx)>.4;k.phase+=Math.min(Math.abs(dx),.2)*3.4;
     const s=run?Math.sin(k.phase)*.8*Math.min(1,Math.abs(k.vx)/4):0,c=Math.cos(k.phase),carry=crates.some(c=>c.by===i);
