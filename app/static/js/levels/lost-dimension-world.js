@@ -11,16 +11,44 @@ const add=(g,c,x,y,z,parent=world,glow)=>{const m=mesh(g,c,x,y,z,parent);if(glow
 const group=(x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);world.add(g);return g};
 
 // ---------- scenery: one wide meadow, a dirt path, big trees, a lake ----------
+const wetMat=(c,k)=>{const m=new THREE.MeshPhongMaterial({color:c,specular:k,shininess:90});m.userData.size=1;return m};
+const field=wetMat('#4f7f70','#cfe8f0'),puddle=wetMat('#94aeb0','#ffffff');
+const tris=a=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));g.computeVertexNormals();return g};
+const green=c=>{const m=mat(c);m.side=THREE.DoubleSide;return m};
+const frond=()=>geo('palmleaf',()=>{const a=[],P=t=>[t*2.1,.7*Math.sin(t*2.4)-t*t*.9,0];
+  for(let i=0;i<15;i++){const t=i/16,u=P(t),v=P(t+.07),e=P(t+.14),len=.6*(1-t*.6);for(const k of[-1,1])a.push(...u,...v,e[0]+.06,e[1]-.2,k*len)}return tris(a)});
+const broad=()=>geo('banleaf',()=>{const a=[],P=(t,k)=>[t*1.5,.9*t-.75*t*t,k*.34*Math.sin(Math.PI*Math.min(.97,t+.03))];
+  for(let i=0;i<9;i++)for(const k of[-1,1]){const t=i/9,u=(i+.93)/9;a.push(...P(t,0),...P(u,0),...P(t,k),...P(u,0),...P(u,k),...P(t,k))}return tris(a)});
+function palm(x,y,z,s){const lean=(hash(x+z)-.5)*1.6,H=4.2*s;
+  for(let i=0;i<9;i++){const q=(i+.5)/9;put(geo('ptrunk',()=>new THREE.CylinderGeometry(.11,.14,.52,8)),mat(i&1?'#7d6248':'#8f7456','bark'),x+lean*q*q,y+H*q,z,{rz:-Math.atan(2*lean*q/H),sx:s,sy:s,sz:s})}
+  for(let i=0;i<10;i++)put(frond(),green(['#2f7a32','#3f8f34','#5aa33a'][i%3]),x+lean,y+H+.05,z,{ry:i*.628+x,rz:(i%3)*.28-.2,sx:s,sy:s,sz:s});
+  for(let i=0;i<4;i++)put(ball(.13),mat('#7a8a2a'),x+lean+Math.cos(i*1.6)*.18,y+H-.18,z+Math.sin(i*1.6)*.18)}
+function banana(x,y,z){put(tube(.08,.13,1.3),mat('#7f9a4a'),x,y+.65,z);for(let i=0;i<7;i++)put(broad(),green(['#3f9a38','#62b23e'][i&1]),x,y+1.2+(i%3)*.12,z,{ry:i*.9+x,rz:.15+(i%3)*.25})}
+function bamboo(x,y,z){for(let i=0;i<8;i++){const d=(i-3.5)*.13,h=2.6+hash(x+i)*1.1;put(tube(.03,.045,h),mat('#8a9a3c'),x+d*1.8,y+h/2,z+hash(i)*.3,{rz:-d*.5});
+  for(let j=0;j<4;j++)put(frond(),green('#4c9632'),x+d*(2.2+j*.2),y+h-j*.35,z,{ry:i*2+j*1.7,sx:.45,sy:.5,sz:.45})}}
+function paddy(a,b,top,w){const spots=[];
+  for(const[z0,z1]of[[-14,-6.5],[4.5,11.5]]){const m=(a+b)/2,zc=(z0+z1)/2,wide=b-a;
+    put(box(wide,.02,z1-z0),field,m,top+.012,zc);
+    for(const z of[z0,zc,z1])put(box(wide,.14,.3),mat('#5fae2c','grass'),m,top+.06,z);
+    const n=Math.max(1,Math.round(wide/6));for(let i=0;i<=n;i++)put(box(.3,.14,z1-z0),mat('#5fae2c','grass'),a+.15+(wide-.3)*i/n,top+.06,zc);
+    for(let x=a+.55;x<b-.4;x+=.55)for(let z=z0+.5;z<z1-.3;z+=.62)if(Math.abs(z-zc)>.3)spots.push([x+hash(x*z)*.12,z+hash(x+z)*.12])}
+  const tuft=geo('tuft',()=>{const v=[];for(let i=0;i<6;i++){const q=i*1.05,c=Math.cos(q),d=Math.sin(q);v.push(-d*.022,0,c*.022,d*.022,0,-c*.022,c*.17,.36+(i&1)*.1,d*.17)}return tris(v)});
+  const im=new THREE.InstancedMesh(tuft.clone(),new THREE.MeshLambertMaterial({color:'#8ed13a',side:THREE.DoubleSide}),spots.length),o=new THREE.Object3D();
+  spots.forEach(([x,z],i)=>{o.position.set(x,top,z);o.rotation.y=hash(x)*6;o.scale.setScalar(.75+hash(z)*.5);o.updateMatrix();im.setMatrixAt(i,o.matrix)});
+  im.frustumCulled=false;w.add(im)}
 const oldLand=land;
 land=function(a,b,top,T,w){
   if(T!==THEMES.village)return oldLand(a,b,top,T,w);
   const wide=b-a,c=(a+b)/2;
   put(box(wide,6,26),mat('#7a9a3a','dirt'),c,top-3.05,-1);
   put(box(wide,.1,26),mat(T.grass,'grass'),c,top-.05,-1);
-  const disc=(col,x,y,z,sx,sz)=>put(geo('patch',()=>new THREE.CylinderGeometry(1,1,.01,11)),mat(col,'dirt'),x,y,z,{sx,sz,ry:x*7});
-  for(let x=a+.5,i=0;x<b-.4;x+=.5,i++){const k=hash(x*1.7),z=Math.sin(x*.6)*.12;disc(i&1?'#b08d5e':'#a58254',x,top+.008+(i%3)*.002,z,.5,.66+k*.28);
-    if(Math.sin(x*.45)+Math.sin(x*.17)>.9){disc('#5e4228',x+k*.2,top+.018+(i%3)*.002,z+(k-.5)*.6,.34+k*.2,.22+k*.2);if(i%3===0)disc('#7d9aa0',x,top+.028,z-.2,.2,.13);
-      for(const r of[-.38,.38])disc('#4a331f',x,top+.024,z+r,.3,.05)}else if(k>.7)stoneAt(x,top+.01,z+(k-.85)*4,.05,i)}
+  const disc=(col,x,y,z,sx,sz,m)=>put(geo('patch',()=>new THREE.CylinderGeometry(1,1,.01,11)),m||mat(col,'dirt'),x,y,z,{sx,sz,ry:x*7+z});
+  for(let x=a+.5,i=0;x<b-.4;x+=.45,i++){const k=hash(x*1.7),z=Math.sin(x*.5)*.22;
+    disc('#5f9a2a',x,top+.004,z,.55,1.12+hash(x)*.3);disc(i&1?'#9a6a44':'#8c5e3c',x,top+.014+(i%3)*.002,z,.5,.78+k*.22);
+    for(const r of[-.4,.4])disc('#5e3c24',x,top+.022+(i&1)*.002,z+r,.34,.07);
+    if(Math.sin(x*.9)+Math.sin(x*.37)>.7)disc(0,x+k*.2,top+.03+(i%3)*.002,z+(k-.5)*.7,.36+k*.25,.2+k*.18,puddle)}
+  for(const X of[8,45,97,146])if(X>=a+2&&X<=b-2)for(let z=-1,i=0;z>-14;z-=.45,i++){const x=X+Math.sin(z*.45)*1.5,y=top+(z<-6?.14:.02);
+    disc('#5f9a2a',x,y,z,.95,.5);disc('#8c5e3c',x,y+.012+(i&1)*.002,z,.62,.42);if(i%5===3)disc(0,x,y+.026,z,.35,.22,puddle)}
   for(const[edge,out]of[[a,-1],[b,1]])for(let i=0;i<26;i++){const z=-11+i*.82+hash(edge+i)*.5,k=hash(edge*.7+i),back=Math.abs(z)>1.5;
     put(geo('sand',()=>lump(1,2,.25,3)),mat('#cdb482','dirt'),edge,-.72,z,{sx:.25+k*.45,sy:.14,sz:.6});
     stoneAt(edge+out*(k*.4),-.62+(back?k*.3:0),z,back?.2+k*.25:.12,i);
@@ -28,17 +56,14 @@ land=function(a,b,top,T,w){
     if(i%5===2){const x=edge+out*(.9+k);put(geo('pad',()=>new THREE.CylinderGeometry(.28,.28,.02,14,1,false,.4,5.6)),mat('#4f9a3a'),x,-.73,z,{ry:k*6});if(k>.5)flower(x,-.85,z,'#ff8fc0')}}
   const wet=x=>PADDY.some(([l,r])=>x>l-1&&x<r+1);
   // flower beds and blossom trees
-  for(let x=a+.6;x<b-.4;x+=1.1){const k=hash(x*3.1);flower(x,top,2.3+k*3.2,['#fff','#ffd93a','#ff6fa0','#b98cff','#ff7a3a'][(x*9|0)%5]);flower(x+.2,top,-3+k*.9,['#ff6fa0','#fff','#ffd93a'][(x*7|0)%3])}
+  for(let x=a+.6;x<b-.4;x+=1.1){const k=hash(x*3.1);flower(x,top,2.3+k*1.8,['#fff','#ffd93a','#ff6fa0','#b98cff','#ff7a3a'][(x*9|0)%5]);flower(x+.2,top,-3+k*.9,['#ff6fa0','#fff','#ffd93a'][(x*7|0)%3])}
   for(let x=a+4;x<b-1;x+=31){if(wet(x))continue;const z=-5,col=['#fff6ea','#ffd23a','#ff8a5c'][(x|0)%3];broadleaf(x,top,z,.72,T,w);
     for(let i=0;i<70;i++){const u=hash(x+i)*6.283,q=Math.sqrt(hash(x+i+.4));put(geo('petal',()=>new THREE.IcosahedronGeometry(.07,0)),mat(col,null,'#222'),x+Math.cos(u)*q*1.25,top+3.1+Math.sin(u)*q*.9,z+1.05-q*.4+hash(i)*.2)}}
   for(const z of[-2.95,2.95]){const g=new THREE.Group();g.position.z=z;w.add(g);grass(a,b,top,g,T.grass)}
-  for(const[l,r]of PADDY)if(l>=a&&r<=b){const m=(l+r)/2;put(box(r-l,.02,5),mat('#6f8a5a',null,'#0c1a14'),m,top+.012,-7);
-    for(const z of[-4.4,-7,-9.6])put(box(r-l+.3,.14,.24),mat('#7a5a38','dirt'),m,top+.07,z);for(const x of[l,m,r])put(box(.24,.14,5.2),mat('#7a5a38','dirt'),x,top+.07,-7);
-    for(let x=l+.5;x<r-.2;x+=.65)for(let z=-9.2;z<-4.6;z+=.65){if(Math.abs(z+7)<.25||Math.abs(x-m)<.25)continue;
-      for(const k of[-1,0,1])put(geo('rice',()=>new THREE.ConeGeometry(.035,.5,3).translate(0,.25,0)),mat(hash(x+z)<.5?'#8fce2e':'#b4d83c'),x+k*.05,top,z,{rz:-k*.3,sy:.7+hash(x*z+k)*.6})}}
+  paddy(a,b,top,w);
   for(const x of TREES)if(x>=a&&x<b)broadleaf(x,top,-2.3,.85,T,w);
-  for(let x=a+1;x<b;x+=4.2){const k=hash(x),z=-5-hash(x+1)*7;if(wet(x))continue;
-    if(k<.6)broadleaf(x,top,z,.9+hash(x+2)*.5,T,w);else pine(x,top,z,1+hash(x+3)*.4,T,w)}
+  for(let x=a+2,i=0;x<b-1;x+=4.6,i++){const k=hash(x);if(i%3===0)banana(x,top,-5.6-k*.5);else if(i%3===1)palm(x,top,-6.3,.85+k*.3);else bamboo(x,top,-14.3);
+    palm(x+2.2,top,-14.2-k,1+k*.35)}
   for(let x=a+.3;x<b;x+=1.1){put(box(.12,.8,.12),mat('#8a6238','wood'),x,top+.4,-3.6)}
   put(box(wide,.1,.1),mat('#8a6238','wood'),c,top+.72,-3.6)};
 const oldHorizon=horizon;
@@ -46,7 +71,7 @@ horizon=function(end,T){
   if(T!==THEMES.village)return oldHorizon(end,T);
   for(let x=-30,i=0;x<end+40;x+=8,i++){
     put(geo('hill',()=>lump(1,3,.1,5)),mat(T.grass,'grass'),x,-2,-24-(i%3)*3,{sx:8,sy:2.6+(i%3)*.6,sz:6});
-    for(let j=0;j<4;j++)broadleaf(x+j*2-3,(j%2)*.4,-21-(i%3)*3,.55,T,world);
+    for(let j=0;j<4;j++)palm(x+j*2-3,(j%2)*.4,-21-(i%3)*3,.6+j*.08);
     if(i%3===0)put(geo('cliff',()=>lump(1,2,.25,8)),mat('#8d9a7c','stone'),x,0,-40,{sx:7,sy:3+i%2,sz:5})}};
 // wooden village gate, opens when its task is done
 const oldGate=gateAt;
