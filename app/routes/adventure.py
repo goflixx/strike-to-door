@@ -7,7 +7,8 @@ router, rooms = APIRouter(), {}
 
 # which Koyeb location this player reached. Friends can only meet on the same one
 REGION = os.getenv("KOYEB_REGION", "")
-REGION = {"sin": "Singapore", "fra": "Germany", "was": "USA"}.get(REGION, REGION)
+# SERVER_NAME (set on your host) is the name players see
+REGION = os.getenv("SERVER_NAME") or {"sin": "Singapore", "fra": "Germany", "was": "USA"}.get(REGION, REGION)
 
 # STUN finds a direct path. An optional TURN server (set in Koyeb) carries movement when there is none
 ICE = [{"urls": "stun:stun.l.google.com:19302"}]
