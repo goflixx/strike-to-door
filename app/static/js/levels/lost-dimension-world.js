@@ -12,16 +12,31 @@ const group=(x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);world.add(
 
 // ---------- scenery: one wide meadow, a dirt path, big trees, a lake ----------
 const wetMat=(c,k)=>{const m=new THREE.MeshPhongMaterial({color:c,specular:k,shininess:90});m.userData.size=1;return m};
-const field=wetMat('#4f7f70','#cfe8f0'),puddle=wetMat('#94aeb0','#ffffff');
+const soft=(base,cols,n,rx,ry)=>canvasTex(256,g=>{g.fillStyle=base;g.fillRect(0,0,256,256);for(let i=0;i<n;i++){g.globalAlpha=.1+hash(i*3.3)*.25;g.fillStyle=cols[i%cols.length];const x=hash(i)*256,y=hash(i+.5)*256;for(const d of[-256,0,256]){g.beginPath();g.ellipse(x+d,y,rx*(.4+hash(i+.2)),ry,0,0,7);g.fill()}}g.globalAlpha=1});
+const field=wetMat('#ffffff','#e8f6ff'),road=wetMat('#ffffff','#000000');
+field.map=soft('#6f8f7a',['#cfe6ee','#a9ccd6','#56684a','#e8f4f6'],190,30,2.5);field.userData.size=5;
+road.map=soft('#c29a6c',['#d8b78a','#a98055','#cfa877','#b48d62'],900,5,3);road.userData.size=3;
+const sway=(m,code)=>{m.onBeforeCompile=sh=>{sh.uniforms.uT=wind;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+code)};return m};
+const leafy=sway(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:'#0c2206'}),
+  'float r=length(position.xz);transformed.y+=sin(uT*1.7+modelMatrix[3][0]+atan(position.z,position.x)*3.)*r*.07+sin(uT*5.+r*6.+position.x*4.)*r*.018;transformed.x+=sin(uT*1.1+modelMatrix[3][0])*r*.05;');
+const riceMat=sway(new THREE.MeshLambertMaterial({color:'#ffffff',side:THREE.DoubleSide,emissive:'#14280a'}),
+  'transformed.x+=sin(uT*2.+instanceMatrix[3][0]*.8+instanceMatrix[3][2])*position.y*position.y*.5;');
+const coco=()=>geo('cocoCrown',()=>{const v=[],col=[],c=new THREE.Color();
+  for(let f=0;f<20;f++){const tier=f%3,yaw=f*2.39996,len=2.3-tier*.22,lift=[.35,.85,1.45][tier];
+    const P=(t,side=0,drop=0)=>{const x=t*len*(1-tier*.12),y=lift*Math.sin(t*2.2)-t*t*(1.35-tier*.3)-drop;return[x*Math.cos(yaw)-side*Math.sin(yaw),y,x*Math.sin(yaw)+side*Math.cos(yaw)]};
+    const add=(shade,...p)=>{c.set(['#2e7d2c','#48a032','#7cc23c'][tier]).multiplyScalar(shade);p.forEach(q=>{v.push(...q);col.push(c.r,c.g,c.b)})};
+    for(let i=1;i<21;i++){const t=i/22,w=.58*Math.sin(Math.PI*(t*.85+.12));for(const k of[-1,1])add(k>0?1.12:.88,P(t),P(t+.04),P(t+.13,k*w,w*.5))}
+    for(let i=0;i<10;i++){const t=i/10;add(1.35,P(t,-.022),P(t,.022),P(t+.1))}}
+  const g=tris(v);g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return g});
 const tris=a=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));g.computeVertexNormals();return g};
 const green=c=>{const m=mat(c);m.side=THREE.DoubleSide;return m};
 const frond=()=>geo('palmleaf',()=>{const a=[],P=t=>[t*2.1,.7*Math.sin(t*2.4)-t*t*.9,0];
   for(let i=0;i<15;i++){const t=i/16,u=P(t),v=P(t+.07),e=P(t+.14),len=.6*(1-t*.6);for(const k of[-1,1])a.push(...u,...v,e[0]+.06,e[1]-.2,k*len)}return tris(a)});
 const broad=()=>geo('banleaf',()=>{const a=[],P=(t,k)=>[t*1.5,.9*t-.75*t*t,k*.34*Math.sin(Math.PI*Math.min(.97,t+.03))];
   for(let i=0;i<9;i++)for(const k of[-1,1]){const t=i/9,u=(i+.93)/9;a.push(...P(t,0),...P(u,0),...P(t,k),...P(u,0),...P(u,k),...P(t,k))}return tris(a)});
-function palm(x,y,z,s){const lean=(hash(x+z)-.5)*1.6,H=4.2*s;
+function palm(x,y,z,s,w=world){const lean=(hash(x+z)-.5)*1.6,H=4.2*s;
   for(let i=0;i<9;i++){const q=(i+.5)/9;put(geo('ptrunk',()=>new THREE.CylinderGeometry(.11,.14,.52,8)),mat(i&1?'#7d6248':'#8f7456','bark'),x+lean*q*q,y+H*q,z,{rz:-Math.atan(2*lean*q/H),sx:s,sy:s,sz:s})}
-  for(let i=0;i<10;i++)put(frond(),green(['#2f7a32','#3f8f34','#5aa33a'][i%3]),x+lean,y+H+.05,z,{ry:i*.628+x,rz:(i%3)*.28-.2,sx:s,sy:s,sz:s});
+  const top=new THREE.Mesh(coco(),leafy);top.position.set(x+lean,y+H+.05,z);top.scale.setScalar(s);top.rotation.y=x*7;top.castShadow=z>-12;w.add(top);
   for(let i=0;i<4;i++)put(ball(.13),mat('#7a8a2a'),x+lean+Math.cos(i*1.6)*.18,y+H-.18,z+Math.sin(i*1.6)*.18)}
 function banana(x,y,z){put(tube(.08,.13,1.3),mat('#7f9a4a'),x,y+.65,z);for(let i=0;i<7;i++)put(broad(),green(['#3f9a38','#62b23e'][i&1]),x,y+1.2+(i%3)*.12,z,{ry:i*.9+x,rz:.15+(i%3)*.25})}
 function bamboo(x,y,z){for(let i=0;i<8;i++){const d=(i-3.5)*.13,h=2.6+hash(x+i)*1.1;put(tube(.03,.045,h),mat('#8a9a3c'),x+d*1.8,y+h/2,z+hash(i)*.3,{rz:-d*.5});
@@ -29,26 +44,22 @@ function bamboo(x,y,z){for(let i=0;i<8;i++){const d=(i-3.5)*.13,h=2.6+hash(x+i)*
 function paddy(a,b,top,w){const spots=[];
   for(const[z0,z1]of[[-14,-6.5],[4.5,11.5]]){const m=(a+b)/2,zc=(z0+z1)/2,wide=b-a;
     put(box(wide,.02,z1-z0),field,m,top+.012,zc);
-    for(const z of[z0,zc,z1])put(box(wide,.14,.3),mat('#5fae2c','grass'),m,top+.06,z);
-    const n=Math.max(1,Math.round(wide/6));for(let i=0;i<=n;i++)put(box(.3,.14,z1-z0),mat('#5fae2c','grass'),a+.15+(wide-.3)*i/n,top+.06,zc);
-    for(let x=a+.55;x<b-.4;x+=.55)for(let z=z0+.5;z<z1-.3;z+=.62)if(Math.abs(z-zc)>.3)spots.push([x+hash(x*z)*.12,z+hash(x+z)*.12])}
-  const tuft=geo('tuft',()=>{const v=[];for(let i=0;i<6;i++){const q=i*1.05,c=Math.cos(q),d=Math.sin(q);v.push(-d*.022,0,c*.022,d*.022,0,-c*.022,c*.17,.36+(i&1)*.1,d*.17)}return tris(v)});
-  const im=new THREE.InstancedMesh(tuft.clone(),new THREE.MeshLambertMaterial({color:'#8ed13a',side:THREE.DoubleSide}),spots.length),o=new THREE.Object3D();
-  spots.forEach(([x,z],i)=>{o.position.set(x,top,z);o.rotation.y=hash(x)*6;o.scale.setScalar(.75+hash(z)*.5);o.updateMatrix();im.setMatrixAt(i,o.matrix)});
-  im.frustumCulled=false;w.add(im)}
+    for(const z of[z0,zc,z1]){put(box(wide,.13,.34),mat('#8a6a45','dirt'),m,top+.05,z);put(box(wide,.05,.24),mat('#66b430','grass'),m,top+.135,z)}
+    const n=Math.max(1,Math.round(wide/6));for(let i=0;i<=n;i++){const x=a+.17+(wide-.34)*i/n;put(box(.34,.13,z1-z0),mat('#8a6a45','dirt'),x,top+.052,zc);put(box(.24,.05,z1-z0),mat('#66b430','grass'),x,top+.138,zc)}
+    for(let x=a+.55;x<b-.4;x+=.48)for(let z=z0+.45;z<z1-.3;z+=.52)if(Math.abs(z-zc)>.3)spots.push([x+hash(x*z)*.07,z+hash(x+z)*.07])}
+  const tuft=geo('tuft',()=>{const v=[];for(let i=0;i<9;i++){const q=i*.7,c=Math.cos(q),d=Math.sin(q),h=.3+(i%3)*.08,r=.05+(i%4)*.028,l=[-d*.016,0,c*.016],R=[d*.016,0,-c*.016],m=[c*r,h*.75,d*r];v.push(...l,...R,...m,...m,c*r*2.6,h,d*r*2.6,c*r+.012,h*.72,d*r)}return tris(v)});
+  const im=new THREE.InstancedMesh(tuft.clone(),riceMat,spots.length),o=new THREE.Object3D(),tint=new THREE.Color();
+  spots.forEach(([x,z],i)=>{o.position.set(x,top,z);o.rotation.y=hash(x)*6;o.scale.setScalar(.75+hash(z)*.5);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,tint.set(['#74c23a','#93d43c','#aede4a'][(hash(x*3+z)*3)|0]))});
+  im.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3((a+b)/2,top,-1),(b-a)/2+15);w.add(im)}
 const oldLand=land;
 land=function(a,b,top,T,w){
   if(T!==THEMES.village)return oldLand(a,b,top,T,w);
   const wide=b-a,c=(a+b)/2;
   put(box(wide,6,26),mat('#7a9a3a','dirt'),c,top-3.05,-1);
   put(box(wide,.1,26),mat(T.grass,'grass'),c,top-.05,-1);
-  const disc=(col,x,y,z,sx,sz,m)=>put(geo('patch',()=>new THREE.CylinderGeometry(1,1,.01,11)),m||mat(col,'dirt'),x,y,z,{sx,sz,ry:x*7+z});
-  for(let x=a+.5,i=0;x<b-.4;x+=.45,i++){const k=hash(x*1.7),z=Math.sin(x*.5)*.22;
-    disc('#5f9a2a',x,top+.004,z,.55,1.12+hash(x)*.3);disc(i&1?'#9a6a44':'#8c5e3c',x,top+.014+(i%3)*.002,z,.5,.78+k*.22);
-    for(const r of[-.4,.4])disc('#5e3c24',x,top+.022+(i&1)*.002,z+r,.34,.07);
-    if(Math.sin(x*.9)+Math.sin(x*.37)>.7)disc(0,x+k*.2,top+.03+(i%3)*.002,z+(k-.5)*.7,.36+k*.25,.2+k*.18,puddle)}
-  for(const X of[8,45,97,146])if(X>=a+2&&X<=b-2)for(let z=-1,i=0;z>-14;z-=.45,i++){const x=X+Math.sin(z*.45)*1.5,y=top+(z<-6?.14:.02);
-    disc('#5f9a2a',x,y,z,.95,.5);disc('#8c5e3c',x,y+.012+(i&1)*.002,z,.62,.42);if(i%5===3)disc(0,x,y+.026,z,.35,.22,puddle)}
+  put(box(wide,.04,2),road,c,top+.005,0);
+  for(const d of[-1,1]){put(box(wide,.05,.16),mat('#9c774f','dirt'),c,top+.018,d*1.04);put(box(wide,.05,.22),mat('#63ad2e','grass'),c,top+.02,d*1.22);
+    for(let x=a+.35;x<b-.2;x+=.75)stoneAt(x,top+.03,d*1.06,.085,(x*3|0)&3)}
   for(const[edge,out]of[[a,-1],[b,1]])for(let i=0;i<26;i++){const z=-11+i*.82+hash(edge+i)*.5,k=hash(edge*.7+i),back=Math.abs(z)>1.5;
     put(geo('sand',()=>lump(1,2,.25,3)),mat('#cdb482','dirt'),edge,-.72,z,{sx:.25+k*.45,sy:.14,sz:.6});
     stoneAt(edge+out*(k*.4),-.62+(back?k*.3:0),z,back?.2+k*.25:.12,i);
@@ -62,17 +73,22 @@ land=function(a,b,top,T,w){
   for(const z of[-2.95,2.95]){const g=new THREE.Group();g.position.z=z;w.add(g);grass(a,b,top,g,T.grass)}
   paddy(a,b,top,w);
   for(const x of TREES)if(x>=a&&x<b)broadleaf(x,top,-2.3,.85,T,w);
-  for(let x=a+2,i=0;x<b-1;x+=4.6,i++){const k=hash(x);if(i%3===0)banana(x,top,-5.6-k*.5);else if(i%3===1)palm(x,top,-6.3,.85+k*.3);else bamboo(x,top,-14.3);
-    palm(x+2.2,top,-14.2-k,1+k*.35)}
+  for(let x=a+2,i=0;x<b-1;x+=4.6,i++){const k=hash(x);
+    if(i%4===0)banana(x,top,-5.6-k*.5);else if(i%4===2)broadleaf(x,top,-6.3,.8+k*.25,T,w);else if(i%4===3)bamboo(x,top,-14.3);else palm(x,top,-6.3,.9+k*.3,w);
+    if(i%3===0)palm(x+2.2,top,-14.2-k,1.1+k*.3,w);else if(i%3===1)broadleaf(x+2.2,top,-14.3,.95+k*.3,T,w);else pine(x+2.2,top,-14.4,1.1+k*.3,T,w)}
   for(let x=a+.3;x<b;x+=1.1){put(box(.12,.8,.12),mat('#8a6238','wood'),x,top+.4,-3.6)}
   put(box(wide,.1,.1),mat('#8a6238','wood'),c,top+.72,-3.6)};
 const oldHorizon=horizon;
 horizon=function(end,T){
   if(T!==THEMES.village)return oldHorizon(end,T);
-  for(let x=-30,i=0;x<end+40;x+=8,i++){
-    put(geo('hill',()=>lump(1,3,.1,5)),mat(T.grass,'grass'),x,-2,-24-(i%3)*3,{sx:8,sy:2.6+(i%3)*.6,sz:6});
-    for(let j=0;j<4;j++)palm(x+j*2-3,(j%2)*.4,-21-(i%3)*3,.6+j*.08);
-    if(i%3===0)put(geo('cliff',()=>lump(1,2,.25,8)),mat('#8d9a7c','stone'),x,0,-40,{sx:7,sy:3+i%2,sz:5})}};
+  const peak=k=>geo('mount'+k,()=>{const g=new THREE.ConeGeometry(1,1,28,9),p=g.attributes.position;
+    for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),f=1+(Math.sin(a*5+k+y*7)*.13+Math.sin(a*11+y*19+k*2)*.07)*(.5-y)*1.6;p.setXYZ(i,x*f,y+(y<.45?Math.sin(a*7+y*23)*.025:0),z*f)}g.computeVertexNormals();return g});
+  put(box(end+90,.6,14),mat(T.grass,'grass'),end/2,-.35,-21);
+  for(let x=-30,i=0;x<end+45;x+=8,i++){const h=4.5+hash(i)*2.5;
+    put(peak(i%3),mat(['#3f8a34','#4c9a38','#377c30'][i%3],'leaf'),x,h/2-.6,-31-(i%3)*1.5,{sx:8.5,sy:h,sz:6,ry:i});
+    put(peak((i+1)%3),mat(i&1?'#6f9f80':'#629478'),x+4,3.4+hash(i+.5)*1.4,-45,{sx:11,sy:8+hash(i+.5)*2.8,sz:6,ry:i*2});
+    broadleaf(x+2,.2,-22-(i%3),.6,T,world);palm(x-2,0,-24,.75)}};
+
 // wooden village gate, opens when its task is done
 const oldGate=gateAt;
 gateAt=function(g,w){
@@ -370,8 +386,9 @@ gl.render=(s,c)=>{
       g.neck.forEach((m,n)=>{const k=(n+1)/10;m.position.set(g.head.position.x*k*k+Math.sin(k*6+t*3)*.04,.2+(g.head.position.y-.2)*k,0)});g.tongue.visible=Math.sin(t*14)>0});
     things.clutch.forEach((m,i)=>m.visible=i<2-S1.eggs-S1.egg[0]-S1.egg[1]);things.laid.forEach((m,i)=>m.visible=i<S1.eggs);
     things.carry.forEach((m,i)=>{const p=i===me?P:F;m.position.set(p.x+.32,S1.egg[i]?p.y+.85:-9,.45)});
-    things.sun.position.set(camX+13,8.5,-60);disc.visible=false;
+    things.sun.position.set(camX+13,11,-60);disc.visible=false;
     things.birds.forEach((b,i)=>{const x=((t*(1.6+i*.07)+i*2.3)%34)-17;b.position.set(camX+x,3.6+(i%3)*.55+Math.sin(t+i)*.3,-6-(i%4));b.wings.forEach((w,n)=>w.rotation.x=(n?1:-1)*Math.sin(t*9+i)*.6)});
+    field.map.offset.set(t*.012,Math.sin(t*.4)*.02);
     things.posts.forEach((l,i)=>l.material.emissive.set(cine||performance.now()-S1.lit[i]<(solo?8000:2500)?'#ff6a10':'#000'));
     things.sky.forEach((l,i)=>l.position.y=cine?Math.max(-2,(k-hash(i+.7)*3)*2.2)+Math.sin(t+i)*.2:-20);
     if(cine){scene.background=dusk;sun.intensity=Math.max(.35,.85-k*.1);c.position.set(camX,c.position.y,c.position.z+Math.min(k,4));c.lookAt(camX,1+Math.min(k,5),0)}
