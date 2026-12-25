@@ -9,7 +9,7 @@ const THEMES={
 const scene=new THREE.Scene();scene.fog=new THREE.Fog('#c4e0ee',22,95);
 const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,220);
 const LOW=matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4;
-let ratio=Math.min(devicePixelRatio,2),spent=0,frames=0;const SHARP=Math.min(devicePixelRatio,1.5);
+let ratio=Math.min(devicePixelRatio,2),spent=0,frames=0;const SHARP=Math.min(devicePixelRatio,1.25);
 const gl=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});gl.setPixelRatio(ratio);gl.setSize(innerWidth,innerHeight);gl.shadowMap.enabled=!LOW;document.body.prepend(gl.domElement);
 const sun=new THREE.DirectionalLight('#fff3d0',.8);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-18,right:18,top:16,bottom:-16});
 const hemi=new THREE.HemisphereLight('#fff','#3f6b2f',.7);scene.add(hemi,sun,sun.target);
@@ -18,7 +18,7 @@ const wind={value:0};
 const disc=new THREE.Mesh(new THREE.SphereGeometry(2.2,24,16),new THREE.MeshBasicMaterial({color:'#fff2b0',fog:false}));scene.add(disc);
 function mesh(g,c,x,y,z,parent){const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m}
 const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d),ball=r=>new THREE.SphereGeometry(r,14,10),tube=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,14),rock=r=>new THREE.DodecahedronGeometry(r);
-const clouds=Array.from({length:7},()=>{const c=new THREE.Group();[[0,0,1.4],[1.4,-.2,1.05],[-1.4,-.3,.95],[.6,.5,.9],[-.7,.3,.8]].forEach(([x,y,r])=>{const m=mesh(ball(r),'#fff',x,y,0,c);m.castShadow=m.receiveShadow=false;m.material.emissive.set('#555');m.scale.y=.7});scene.add(c);return c});
+const clouds=Array.from({length:7},()=>{const c=new THREE.Group();[[0,0,1.4],[1.4,-.2,1.05],[-1.4,-.3,.95],[.6,.5,.9],[-.7,.3,.8]].forEach(([x,y,r])=>{const m=mesh(ball(r),'#fff',x,y,0,c);m.castShadow=m.receiveShadow=false;m.material.emissive.set('#555');m.scale.y=.7});scene.add(c);return TwinTrekCharacter.weld(c)});
 // flat shapes cut out of a painted picture, for leaves and wings
 function cutout(w,h,tex,parent){const m=mesh(new THREE.PlaneGeometry(w,h),'#fff',0,0,0,parent);Object.assign(m.material,{map:tex,alphaTest:.5,side:THREE.DoubleSide});m.material.emissive.set('#222');m.castShadow=m.receiveShadow=false;return m}
 const leafArt=[['#a6d13f','#3f6f1c'],['#ffc23a','#b4510f'],['#cf7a30','#63300f']].map(([a,b])=>canvasTex(128,g=>{const q=g.createLinearGradient(20,0,108,128);q.addColorStop(0,a);q.addColorStop(1,b);g.fillStyle=q;
@@ -154,7 +154,7 @@ function horizon(end,T){
   for(let x=-30,i=0;x<end+40;x+=5.5,i++){
     put(geo('mound',()=>lump(1,2,.12,4)),mat(T.near,'leaf'),x,-6+(i%3),-22-(i%2)*3,{sx:6,sy:4+(i%4),sz:3});
     for(let k=0;k<4;k++)put(geo('farpine',()=>new THREE.ConeGeometry(.8,3,7)),mat(T.near),x+k*1.4-2,-.6+((i*3+k)%4)*.7,-19.5-(k%2))}}
-const kid=(girl,o={})=>TwinTrekCharacter.createKid(girl,o,scene);
+const kid=(girl,o={},loose)=>TwinTrekCharacter.createKid(girl,o,scene,loose);
 const wingArt=['#ffa51a','#ff5c9a','#3fa0ff'].map(col=>canvasTex(128,g=>{g.fillStyle=col;g.strokeStyle='#1d120c';g.lineWidth=8;
   g.beginPath();g.moveTo(4,62);g.bezierCurveTo(28,6,96,-4,122,18);g.bezierCurveTo(122,52,70,66,4,62);g.fill();g.stroke();
   g.beginPath();g.moveTo(4,66);g.bezierCurveTo(60,60,112,80,96,108);g.bezierCurveTo(72,134,24,108,4,66);g.fill();g.stroke();
@@ -471,10 +471,12 @@ function tune(gap){if(gap>250)return;spent+=gap;if(++frames<90)return;const avg=
   if(gl.shadowMap.enabled){gl.shadowMap.enabled=false;scene.traverse(m=>{if(m.material)m.material.needsUpdate=true})}
   else if(ratio>SHARP){ratio=Math.max(SHARP,ratio-.25);gl.setPixelRatio(ratio);gl.setSize(innerWidth,innerHeight)}}
 const mark=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([[0,.24],[0,0],[-.065,.08],[0,0],[.065,.08],[0,0]].map(([x,y])=>new THREE.Vector3(x,y,0))),new THREE.LineBasicMaterial({color:'#fff',fog:false}));mark.visible=false;scene.add(mark);
+// a clock that moves evenly with the screen, so moving platforms do not stutter
+let skew=0;const steady=ms=>{const d=Date.now()-ms;if(Math.abs(d-skew)>100)skew=d;return(ms+skew)/1000};
 function frame(ms){
   mark.visible=playing&&solo;mark.position.set(P.x,P.y+1.6+Math.sin(ms*.006)*.05,me?.4:-.2);
   if(playing)tune(ms-last);
-  const real=Math.max(0,Math.min((ms-last)/1000,.1)),dt=Math.min(real,.04),t=Date.now()/1000;last=ms;
+  const real=Math.max(0,Math.min((ms-last)/1000,.1)),dt=Math.min(real,.04),t=steady(ms);last=ms;
   // small equal steps, so a slow phone does not play in slow motion
   const n=Math.max(1,Math.ceil(real*60-.1));for(let i=0;i<n;i++)step(real/n,t);
   const fe=1-Math.exp(-dt*16);F.x+=(F.tx-F.x)*fe;F.y+=(F.ty-F.y)*fe;
@@ -604,7 +606,7 @@ let trial=null,tr,ang=.35,drag=null,seen=0;
 let tp;const shots={};
 function shot(t,v){const girl=S.look.g==='girl',id=t+v+girl;if(shots[id])return shots[id];
   if(!tp){const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(2);r.setSize(240,240);const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(30,1,.05,20),l=new THREE.DirectionalLight('#fff',.55);l.position.set(2,3,4);sc.add(new THREE.HemisphereLight('#fff','#55483c',.85),l);tp={r,sc,c}}
-  const k=kid(girl,{[t]:v});scene.remove(k);k.dust.forEach(d=>scene.remove(d));k.rotation.y=t==='bag'?2.75:.55;tp.sc.add(k);k.updateMatrixWorld(true);const box3=new THREE.Box3();
+  const k=kid(girl,{[t]:v},true);scene.remove(k);k.dust.forEach(d=>scene.remove(d));k.rotation.y=t==='bag'?2.75:.55;tp.sc.add(k);k.updateMatrixWorld(true);const box3=new THREE.Box3();
   k.traverse(m=>{if(m.isMesh){m.visible=m.userData.part===t;if(m.visible)box3.expandByObject(m)}});
   const mid=box3.getCenter(new THREE.Vector3()),z=box3.getSize(new THREE.Vector3()),dist=Math.max(z.x,z.y)*1.7+z.z/2;tp.c.position.set(mid.x,mid.y+dist*.18,mid.z+dist);tp.c.lookAt(mid);tp.r.render(tp.sc,tp.c);tp.sc.remove(k);return shots[id]=tp.r.domElement.toDataURL()}
 const icon=(t,v)=>t==='cap'&&!v?'<i>∅</i>':`<img alt="" src="${shot(t,v)}">`;
