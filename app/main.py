@@ -1,10 +1,13 @@
 """TwinTrek FastAPI application."""
 
+import hashlib
+import re
 import time
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from .routes import accounts, adventure
@@ -18,7 +21,16 @@ app.include_router(accounts.router)
 app.include_router(adventure.router)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
-VERSION = str(int(time.time()))   # changes on every restart or redeploy
+# changes only when the game's files change
+VERSION = hashlib.md5(b"".join(p.read_bytes() for d in (STATIC_DIR, TEMPLATES_DIR)
+                               for p in sorted(d.rglob("*")) if p.is_file())).hexdigest()[:10]
+
+
+@app.middleware("http")
+async def always_check_for_new_files(request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("Cache-Control", "no-cache")
+    return response
 
 
 @app.get("/version")
@@ -27,7 +39,14 @@ def version():
 
 
 def page(name, media=None):
-    return lambda: FileResponse(TEMPLATES_DIR / name, media_type=media)
+    if not name.endswith(".html"):
+        return lambda: FileResponse(TEMPLATES_DIR / name, media_type=media)
+
+    def serve():
+        # a new address for each version, so the app cannot reuse old JS or CSS
+        html = (TEMPLATES_DIR / name).read_text(encoding="utf-8")
+        return HTMLResponse(re.sub(r'((?:src|href)="/static/[^"?]+\.(?:js|css))"', rf'\1?v={VERSION}"', html))
+    return serve
 
 
 for url, name in (
