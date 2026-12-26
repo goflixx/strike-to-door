@@ -13,9 +13,9 @@ function step(dt,t){
   const shut=gates.some(g=>(g.clear??g.k)<.75&&P.y<g.y+5&&P.y>g.y-1&&Math.abs(nx-g.x)<(g.half||.45)&&nearer(g.x));
   const far=!gone&&Math.abs(nx-F.tx)>30&&!nearer(F.tx);
   let mate=!gone&&P.on&&Math.abs(P.y-F.y)<.6&&Math.abs(nx-F.x)<.5&&nearer(F.x);
-  // village: walking into your friend pushes them along, if there is ground and no closed exit ahead
-  if(mate&&dir&&L.theme==='village'&&!P.ladder){const x=nx+dir*.5;
-    if(x>-5.6&&x<L.end-.5&&!gates.some(g=>(g.clear??g.k)<.75&&Math.abs(x-g.x)<.45)&&plats.some(q=>q.solid&&Math.abs(q.top-F.y)<.3&&x>q.a+q.off-.25&&x<q.b+q.off+.25)){
+  // village and jungle: walking into your friend pushes them along, if there is ground and no closed exit ahead
+  if(mate&&dir&&(L.theme==='village'||L.theme==='jungle')&&!P.ladder){const x=nx+dir*.5;
+    if(x>-5.6&&x<L.end-.5&&!gates.some(g=>(g.clear??g.k)<.75&&Math.abs(x-g.x)<.45)&&plats.some(q=>q.solid&&Math.abs(surf(q,x)-F.y)<.3&&x>q.a+q.off-.25&&x<q.b+q.off+.25)){
       F.x=F.tx=x;F.held=performance.now()+300;P.pushing=true;mate=false;if(!solo)send({t:'push',level,x,dir})}}
   if(!far&&!wall&&!mate&&!shut&&nx>-5.6&&nx<L.end-.5&&!plats.some(q=>q.t==='g'&&P.y<surf(q,nx)-.3&&nx>q.a-.25&&nx<q.b+.25&&!(P.x>q.a-.25&&P.x<q.b+.25)))P.x=nx;else P.vx=0;
   P.vy-=22*(Math.abs(P.vy)<2?.7:P.vy<0?1.1:1)*dt;let ny=P.y+P.vy*dt;const stood=P.on&&P.on.t==='g';P.on=null;
