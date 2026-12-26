@@ -105,12 +105,15 @@ const open = show => {
 el('vcMsg').onclick = () => open(el('vcBox').hidden);
 el('vcPop').onclick = () => open(true);
 // a tap anywhere outside closes the message window
-addEventListener('pointerdown', e => { if (!e.target.closest('#vc, #vcBox, #vcPop')) { open(false); el('vcText').blur(); } }, true);
+addEventListener('pointerdown', e => { if (!e.target.closest('#vc, #vcBox, #vcPop, #kb')) { open(false); el('vcText').blur(); } }, true);
 el('vcSend').onclick = () => { say(el('vcText').value); el('vcText').value = ''; };
 el('vcQuick').onclick = e => { if (e.target.tagName === 'BUTTON') { say(e.target.textContent); e.target.blur(); } };
 // keep typing from moving the character
 el('vcText').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') el('vcSend').click(); };
 el('vcText').onfocus = () => { keys.l = keys.r = 0; };
+// phones type here with the game's own keyboard too
+useKb(el('vcText'), el('vcSend'));
+for (const id of ['vcSend', 'vcQuick']) el(id).addEventListener('pointerdown', e => e.preventDefault());
 // space is the jump key, so buttons must not keep keyboard focus after a mouse click
 el('vc').onpointerup = e => e.target.closest('button')?.blur();
 
@@ -118,6 +121,7 @@ setInterval(() => {
   const online = !!room && !solo;
   if (!online && (mic || pc || el('vcLog').childElementCount)) hangUp();
   el('vc').hidden = !online || !playing;
+  if (el('vc').hidden) el('vcText').blur();
   if (el('vc').hidden) el('vcBox').hidden = el('vcPop').hidden = true;
 }, 300);
 })();
