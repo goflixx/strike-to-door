@@ -5,17 +5,19 @@ THEMES.jungle=Object.assign({},THEMES.dusk,{top:'#01030d',low:'#0d2040',fog:'#08
 const mine=()=>LEVELS[level].theme==='jungle',host=()=>solo||!me;
 const G=L.gates.map(g=>g.x),A=G[0]-18.5,B=G[1]-16.5,C=G[2]-28.5,D=G[3]-24.5,E=G[4]-14.5,CAVE=G[5]-11;
 const BOWLS=[A+4,A+10,A+15],AXES=[A+12.3,A+16.8],LOG=G[0],EACH=7,HITS=14,TURNS=8,LEVER=[G[1]-4.2,G[1]-2.1],LZ=[.8,-.8],WEBS=[C+5,C+11.5,C+18,C+24.5],ROCKS=WEBS.map(x=>x-2.4),STICKS=[D+4,D+18,D+22],PIT=D+11,TOTEMS=[E+5,E+8,E+11],SIGN=['☽','✦','☘','◉'];
-const CATS=[[C-17,'lion'],[C-11,'lion'],[C-5,'lion'],[CAVE-17,'tiger'],[CAVE-11,'tiger'],[CAVE-5,'tiger']],SPIKES=[CAVE+18.6,CAVE+20.8],PEBBLES=[CAVE+17.6,CAVE+19.7,CAVE+21.6],SLIDE=CAVE+22,DROP=3;
+const CATS=[[C-17,'lion'],[C-11,'lion'],[C-5,'lion']],BTN=[CAVE+8.4,CAVE+13.8],SPIKES=[CAVE+18.6,CAVE+20.8],PEBBLES=[CAVE+17.6,CAVE+19.7,CAVE+21.6],SLIDE=CAVE+22,DROP=3;
 const FLOATS=L.p.filter(q=>q.float),RIVER=[FLOATS[0].a-1.3,FLOATS[FLOATS.length-1].b+1.3];
+const rock2=(n,t)=>Math.sin(t*2.3+n*1.7)*.75;
 const slideY=x=>{const k=Math.max(0,Math.min(1,(x-SLIDE)/8));return -DROP*k*k*(3-2*k)};
 // big cats: back turned, turning, then watching. Spiders: away, rushing back, on the road
 const catPhase=(i,t)=>(t+i*1.7)%5.2,watching=(i,t)=>catPhase(i,t)>3.5;
 const trail=x=>Math.sin(x*.34)*1.25+Math.sin(x*.13)*.45;
 const fresh=()=>{const pool=[0,1,2,3],code=[0,1,2].map(()=>pool.splice(Math.random()*pool.length|0,1)[0]);
-  return{bowl:[0,0,0],bowlBy:[-1,-1,-1],lit:false,axe:[-1,-1],hits:[0,0],sw:[0,0],turns:[0,0],own:[-1,-1],rolled:false,web:[-1,-1,-1,-1],burnt:false,got:[0,0,0],has:[0,0],laid:[],fire:false,code,tot:code.map(n=>(n+1+(Math.random()*3|0))%4),turned:[0,0]}};
+  return{bowl:[0,0,0],bowlBy:[-1,-1,-1],lit:false,axe:[-1,-1],hits:[0,0],sw:[0,0],turns:[0,0],own:[-1,-1],rolled:false,press:[0,0],sp:null,web:[-1,-1,-1,-1],burnt:false,got:[0,0,0],has:[0,0],laid:[],fire:false,code,tot:code.map(n=>(n+1+(Math.random()*3|0))%4),turned:[0,0]}};
 let S1=fresh(),things=null,sent=0,nextCall=0,burnSeen=0,litSeen=0,rolled=false,chops=0,cause='',attack=null,rides={},dawn=-1,sky=null;
-let pounce=null,last=0,shakeAt=0;
-const swung=[0,0],pending=[0,0],seenSw=[0,0],tired=[0,0],chips=[],RAFT=new Map(),hitsDone=()=>S1.hits[0]+S1.hits[1],axeOf=i=>S1.axe.indexOf(i);
+let pounce=null,last=0,shakeAt=0,brokeAt=0;
+const holding=[false,false];
+const swung=[0,0],pending=[0,0],seenSw=[0,0],tired=[0,0],chips=[],hitsDone=()=>S1.hits[0]+S1.hits[1],axeOf=i=>S1.axe.indexOf(i);
 const who=i=>i===me?P:F,near=(p,x,r)=>Math.abs(p.x-x)<r&&p.y<1.5,WINDOW=()=>solo?14000:8000,burning=v=>!!v&&Date.now()-v<WINDOW();
 const add=(g,c,x,y,z,parent=world,glow)=>{const m=mesh(g,c,x,y,z,parent);if(glow)m.material.emissive.set(glow);return m};
 const group=(x,y,z,parent=world)=>{const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g};
@@ -104,7 +106,7 @@ gateAt=function(g,w){
   else if(key==='d')for(let i=0;i<26;i++){const v=add(new THREE.TorusGeometry(.35+hash(i)*.3,.05,5,10),'#4a5a28',hash(i+1)*.5-.25,.25+hash(i+2)*2,hash(i+3)*2.8-1.4,d);v.rotation.set(i,i*2,i*3);add(new THREE.ConeGeometry(.05,.28,4),'#c8b890',0,.45,0,v)}
   else if(key==='e'){for(let i=0;i<3;i++)rock(d,0,.5+i*.95,0,.45,.55,1.5,'#6a737a');tunnel(g.x,trail(g.x))}
   else{const slab=add(box(.7,3.6,2.8),'#55606e',0,1.8,0,d);slab.material.map=TEX.stone;
-    for(const y of[.8,1.8,2.8]){add(new THREE.TorusGeometry(.26,.045,6,20),'#38d6a0',0,y,1.43,d,'#1a9a70');add(box(.07,.4,.04),'#38d6a0',0,y,1.43,d,'#1a9a70')}}
+    o.lamps=[.8,1.8,2.8].map(y=>{add(new THREE.TorusGeometry(.26,.045,6,20),'#c8a050',0,y,1.43,d,'#201000');return add(ball(.17),'#e03a30',0,y,1.43,d,'#801008')})}
   return o};
 const oldPut=put;let exit=null;
 put=function(g,m,x,y,z,o){if(exit!==null&&z<=-1&&z>-2&&Math.abs(x-exit)<2)return;oldPut(g,m,x,y,z,o)};
@@ -152,7 +154,7 @@ function snake(x){const z=trail(x)-.1,g=group(x,0,z),skin=scales('#8a7a28','#202
   g.head=group(0,0,0,g);add(ball(.13),'#9a8a30',0,0,0,g.head).scale.set(1.5,.7,1);for(const d of[-.09,.09])add(ball(.03),'#ff3018',-.08,.06,d,g.head,'#ff1800');
   add(box(.2,.012,.03),'#e0304a',-.24,-.03,0,g.head);g.x0=x;g.hit=0;return g}
 function spike(x,k){const g=group(x,4.4,trail(x)),m=add(new THREE.ConeGeometry(.26,1.2,7),'#8290a4',0,0,0,g,'#101828');m.rotation.x=Math.PI;m.material.map=TEX.stone;g.scale.setScalar(k);g.x0=x;return g}
-function bigCat(x,kind){const lion=kind==='lion',fur=lion?'#b98a48':'#d2701c',dk=lion?'#5a3614':'#160a04',pale='#ead8b4',g=group(x,0,trail(x)-3.3);g.scale.setScalar(1.45);
+function bigCat(x,kind){const lion=kind==='lion',fur=lion?'#b98a48':'#d2701c',dk=lion?'#5a3614':'#160a04',pale='#ead8b4',g=group(x,0,trail(x)-5.2);g.scale.setScalar(1.6);
   const oval=(c,px,py,pz,sx,sy,sz,p)=>{const m=add(geo('pelt',()=>new THREE.SphereGeometry(.3,18,14)),c,px,py,pz,p);m.scale.set(sx,sy,sz);return m};
   const body=g.body=group(0,0,0,g);oval(fur,0,.68,.02,1.05,1.12,1.1,body);oval(fur,0,.64,-.35,.85,.88,1.5,body);oval(fur,0,.68,-.72,.95,1.05,1,body);oval(pale,0,.53,-.3,.7,.6,1.6,body);
   if(!lion)for(let i=0;i<6;i++){const r=add(new THREE.TorusGeometry(.29,.017,5,20,4.2),dk,0,.66,.18-i*.19,body);r.rotation.z=-.5;r.scale.set(i>0&&i<5?.93:1,1.03,1)}
@@ -167,7 +169,9 @@ function bigCat(x,kind){const lion=kind==='lion',fur=lion?'#b98a48':'#d2701c',dk
   g.tail=[];let q=group(0,.74,-1,g);for(let i=0;i<8;i++){const c=add(tube(.038,.045,.17),fur,0,0,-.08,q);c.rotation.x=1.57;g.tail.push(q);q=group(0,0,-.15,q)}oval(dk,0,0,0,.25,.25,.45,q);
   g.home=vec(g.position.x,0,g.position.z);return g}
 function dangers(t,dt){const o=things;
-  o.spiders.forEach((s,i)=>{const home=WEBS[i]+1,z0=trail(s.position.x);
+  o.spiders.forEach((s,i)=>{if(!host()){const q=S1.sp&&S1.sp[i];if(q){const k=Math.min(1,dt*12),step=Math.hypot(q[0]-s.position.x,q[1]-s.position.z)*k;s.position.x+=(q[0]-s.position.x)*k;s.position.z+=(q[1]-s.position.z)*k;s.rotation.y=q[2];s.chasing=!!q[3];s.gait=(s.gait||0)+step*11;s.position.y=.35;s.visible=!S1.burnt;
+      s.legs.forEach((l,n)=>l.rotation.y=Math.sin(s.gait+(n%2?Math.PI:0))*.28)}return}
+    const home=WEBS[i]+1,z0=trail(s.position.x);
     // a child is noticed when close and not behind the rock
     const prey=[P,F].filter(p=>!S1.burnt&&playing&&freeze<=0&&Math.abs(p.x-s.position.x)<2.3&&p.x>WEBS[i]-3.2&&p.x<WEBS[i]+4&&Math.abs(p.x-ROCKS[i])>.8).sort((a,b)=>Math.abs(a.x-s.position.x)-Math.abs(b.x-s.position.x))[0];
     s.alert=prey?(s.alert||0)+dt:0;s.chasing=s.alert>.55;
@@ -176,9 +180,10 @@ function dangers(t,dt){const o=things;
     if(d>.01){s.position.x+=dx/d*step;s.position.z+=dz/d*step;const turn=Math.atan2(dx,dz)-s.rotation.y;s.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*7)}
     s.gait=(s.gait||0)+step*11;s.position.y=.35+Math.abs(Math.sin(s.gait*2))*.025;s.rotation.x=prey&&!s.chasing?-.45:0;s.visible=!S1.burnt;
     s.legs.forEach((l,n)=>{const a=s.gait+(n%2?Math.PI:0);l.rotation.y=Math.sin(a)*(step>.001?.28:.03);l.rotation.z=Math.max(0,Math.cos(a))*(step>.001?.2:0)*(n<4?-1:1)})});
-  o.cats.forEach((c,i)=>{const k=catPhase(i,t),look=k<2.9?0:k<3.5?(k-2.9)/.6:k<4.7?1:(5.2-k)/.5,e=look*look*(3-2*look),hit=pounce&&pounce.i===i?Math.min(1,(Date.now()-pounce.at)/700):0;
+  if(host())S1.sp=o.spiders.map(s=>[s.position.x,s.position.z,s.rotation.y,s.chasing?1:0]);
+  o.cats.forEach((c,i)=>{const k=catPhase(i,t),look=k<2.9?0:k<3.5?(k-2.9)/.6:k<4.7?1:(5.2-k)/.5,e=look*look*(3-2*look),hit=pounce&&pounce.i===i?Math.min(1,(Date.now()-pounce.at)/900):0;
     c.rotation.y=hit?Math.atan2(pounce.p.x-c.home.x,trail(pounce.p.x)-c.home.z):Math.PI*.8*(1-e);
-    c.position.set(c.home.x+(hit?(pounce.p.x-c.home.x)*hit*.85:0),Math.sin(hit*Math.PI)*1.1,c.home.z+(hit?(trail(pounce.p.x)-c.home.z)*hit*.8:0));
+    c.position.set(c.home.x+(hit?(pounce.p.x-c.home.x)*hit:0),Math.sin(hit*Math.PI)*1.9,c.home.z+(hit?(trail(pounce.p.x)-c.home.z)*hit:0));
     c.body.scale.y=1+Math.sin(t*2.2+i)*.025;c.head.rotation.set(hit?-.25:(1-look)*.25+Math.sin(t*1.1+i)*.05,Math.sin(t*.7+i*3)*.35*(1-look),0);
     c.jaw.rotation.x=hit?.75:Math.max(0,Math.sin(t*.9+i*2))**8*.45;
     c.tail.forEach((q,n)=>{q.rotation.x=n?.14:-.75;q.rotation.y=Math.sin(t*(look?5:1.8)+i-n*.5)*.13});
@@ -192,26 +197,26 @@ hurts=function(p){
   if(!mine()||!things)return false;
   const i=p===P?me:1-me,now=Date.now(),t=(typeof shared==='function'?shared():performance.now())/1000;
   // fallen in the river: held in the water while a crocodile rushes in
-  if(p.y<-.45&&p.x>RIVER[0]&&p.x<RIVER[1]){p.y=-.6+Math.sin(now*.012)*.06;p.vy=p.vx=0;if(!attack)attack={p,at:now};
+  if(p.y<-.45&&p.x>RIVER[0]&&p.x<RIVER[1]){p.y=-.6+Math.sin(now*.012)*.06;p.vy=p.vx=0;if(!attack||attack.p!==p){attack={p,at:now};send({t:'fx',k:'water'})}
     return now-attack.at>2700}
   // a floating log rocks under your feet: lean the other way to stay on
   if(p===P){const dt=Math.min(.05,(now-last)/1000);last=now;const q=P.on&&P.on.float?P.on:null;
-    if(q){let r=RAFT.get(q);if(!r)RAFT.set(q,r={at:now,n:RAFT.size});const age=(now-r.at)/1000,drift=Math.sin(age*2.3+r.n*1.7)*.75+Math.sin(age*5)*.5*Math.exp(-age*2);P.x+=drift*dt;r.tilt=drift;r.seen=now}
+    if(q)P.x+=rock2(FLOATS.indexOf(q),t)*dt;
     // tired after seven blows: step back and let the other child chop
     if(tired[me]&&now-tired[me]<900&&P.x>LOG-4&&!keys.r)P.x-=1.8*dt}
-  if(p.x>SLIDE&&p.x<SLIDE+8){const r=rides[i]||(rides[i]={x:p.x,at:now});p.x=Math.min(SLIDE+8.3,r.x+(now-r.at)*.006);p.y=slideY(p.x);p.vy=0;p.on={t:'k',d:0,dy:0};return false}
+  if(p.x>SLIDE&&p.x<SLIDE+8){const r=rides[i]||(rides[i]={x:p.x,at:now});const T=(now-r.at)/1000;p.x=Math.min(SLIDE+8.3,r.x+2.5*T+2.5*T*T);p.y=slideY(p.x);p.vy=0;p.on={t:'k',d:0,dy:0};return false}
   delete rides[i];
-  const moving=p===P&&(keys.l||keys.r||Math.abs(P.vx)>.6||!P.on);
+  const moving=p===P&&playing&&(keys.l||keys.r||Math.abs(P.vx)>.6||!P.on);
   const seen=CATS.findIndex(([x],n)=>watching(n,t)&&Math.abs(p.x-x)<2.4);
-  if(!pounce&&moving&&seen>=0)pounce={i:seen,p,at:now};
-  if(pounce&&pounce.p===p){p.vx=0;return now-pounce.at>700}
+  if((!pounce||pounce.p!==p)&&moving&&seen>=0){pounce={i:seen,p,at:now};send({t:'fx',k:'lion',i:seen})}
+  if(pounce&&pounce.p===p){p.vx=0;return now-pounce.at>950}
   if(!S1.burnt&&things.spiders.some((s,n)=>s.chasing&&Math.abs(p.x-s.position.x)<.55&&p.y<1&&Math.abs(p.x-ROCKS[n])>.8))return true;
   if(things.spikes.some(s=>Math.abs(p.x-s.x0)<.45&&s.drop>p.y&&s.drop<p.y+1.6))return true;
   return false};
 function fell(){
   if(!S1.burnt)S1.web=[-1,-1,-1,-1];
   if(LEVELS[level].checks[cpi].x<G[4]){const f=fresh();S1.code=f.code;S1.tot=f.tot}}
-function calm(){attack=null;pounce=null;rides={};tired.fill(0);pending.fill(0);RAFT.clear();if(things)things.spiders.forEach((s,i)=>{s.position.x=WEBS[i]+3;s.alert=0;s.chasing=false})}
+function calm(){attack=null;pounce=null;rides={};tired.fill(0);pending.fill(0);if(things)things.spiders.forEach((s,i)=>{s.position.x=WEBS[i]+3;s.alert=0;s.chasing=false})}
 const oldDie=die;
 die=function(){if(!mine())return oldDie();if(host())fell();calm();oldDie();toast('')};
 
@@ -237,6 +242,8 @@ function extras(){
   // two axes that drop from the tree once the lamps burn, and chop marks on the fallen trunk
   t.axes=AXES.map(x=>{const g=group(x,5,trail(x)-.3),a=axeModel();a.rotation.z=.6;g.add(a);g.visible=false;return g});
   t.notches=Array.from({length:HITS},(_,i)=>{const n=add(box(.16+i*.014,.08,.3),'#e8c88a',LOG-.15+(i%3)*.15,1.14,trail(LOG)-.55+(i%7)*.18,world,'#4a3418');n.visible=false;return n});
+  t.chunks=Array.from({length:22},(_,i)=>{const big=i<8,m=big?add(tube(.46-hash(i)*.14,.5-hash(i+1)*.14,.42+hash(i+2)*.2),'#6a4c34',0,-9,0):add(box(.3+hash(i)*.25,.08,.1),'#d8ae72',0,-9,0);
+    if(big)m.material.map=TEX.bark;const side=i%2?1:-1;m.d={z0:(big?(i-3.5)*.5:hash(i+3)*3-1.5),vx:(hash(i+4)-.5)*3,z1:side*(1.9+hash(i+5)*1.3),up:2+hash(i+6)*2.5,rest:big?.24:.06,big};m.visible=false;return m});
   // a crank wheel on each side of the road; eight turns each rolls the boulder
   t.levers=LEVER.map((x,i)=>{const z=trail(x)+LZ[i];put(box(.25,.8,.25),mat('#5a6066','stone'),x,.4,z-.14);const g=group(x,.9,z);
     add(new THREE.TorusGeometry(.42,.055,8,22),'#8a6238',0,0,0,g);for(let k=0;k<4;k++)add(box(.84,.055,.055),'#8a6238',0,0,0,g).rotation.z=k*.785;add(ball(.1),'#e8503a',.42,0,.07,g,'#601008');
@@ -277,28 +284,48 @@ function extras(){
     if(i%2){const h=.4+hash(i+2)*.7;add(new THREE.ConeGeometry(.16,h,6),'#39414f',x,4.9-h/2,z-1.3).rotation.x=Math.PI}
     if(i%3===1){const col=['#38d6ff','#b47cff','#38d6a0'][(i/3|0)%3];for(let k=0;k<3;k++){const c=add(new THREE.ConeGeometry(.1,.55-k*.1,5),col,x+k*.17,.3-k*.05,z-2.2,world,col);c.rotation.z=(k-1)*.35;t.crystals.push(c)}const s=sprite(MIST,world);s.position.set(x+.2,.6,z-2);s.scale.setScalar(2.4);s.material.color.set(col)}}
   for(const x of[CAVE+3.5,CAVE+22])tunnel(x,trail(x));
-  // pillar lamps beside the two door buttons
-  t.pillars=plates.map(q=>{const z=trail(q.x)-1.1;put(tube(.2,.28,1.5),mat('#6a7076','stone'),q.x,.75,z);return add(ball(.2),'#38d6a0',q.x,1.65,z)});
-  plates.forEach(q=>q.m.position.z=trail(q.x));
+  // two real push buttons on pillars, lamps on the door and a fire at each side
+  t.btns=BTN.map(x=>{const z=trail(x)-1.05;put(box(.6,1.5,.35),mat('#5a6270','stone'),x,.75,z-.1);put(box(.75,.14,.5),mat('#7d8692','stone'),x,1.57,z-.1);
+    const ring=add(new THREE.TorusGeometry(.21,.05,10,28),'#c8a050',x,1.02,z+.1,world,'#201000'),cap=add(tube(.16,.16,.12),'#e03a30',x,1.02,z+.14,world,'#601008');cap.rotation.x=1.57;
+    const flame=fire(world,x,1.72,z-.1,.4);return{cap,ring,flame,z:z+.14}});
   // the slide out of the cave, down to the morning road
-  {const pos=[],ix=[];for(let i=0;i<=32;i++){const x=SLIDE+i/4,z=trail(x),y=slideY(x)+.02;pos.push(x,y+.35,z-.95,x,y,z-.6,x,y,z+.6,x,y+.35,z+.95);if(i<32){const a=i*4;for(let k=0;k<3;k++)ix.push(a+k,a+k+1,a+k+4,a+k+1,a+k+5,a+k+4)}}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(ix);g.computeVertexNormals();world.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:'#8a7a62',side:THREE.DoubleSide})));
+  {const pos=[],uv=[],ix=[];for(let i=0;i<=48;i++){const x=SLIDE+i/6,z=trail(x),y=slideY(x)+.04;pos.push(x,y,z-.95,x,y,z+.95);uv.push(x/4,0,x/4,1);if(i<48){const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
+    world.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:'#6a5436',side:THREE.DoubleSide})));
+    const top=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:pathTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}));world.add(top);
+    const at=(x,d,h)=>vec(x,slideY(x)+h,trail(x)+d);
+    for(const d of[-1.05,1.05]){for(let x=SLIDE;x<SLIDE+7.9;x+=.5){limb(at(x,d,.34),at(x+.5,d,.34),.07,'#8a6238',world);limb(at(x,d,.03),at(x+.5,d,.03),.09,'#5a3e24',world)}
+      for(let x=SLIDE;x<=SLIDE+8;x+=1)limb(at(x,d,-.5),at(x,d,.42),.08,'#6a4a2c',world)}
+    for(let i=0;i<40;i++){const x=SLIDE+hash(i)*8,d=(i%2?1:-1)*(1.3+hash(i+1)*.7);rock(world,x,slideY(x)-.25,trail(x)+d,.25,.2,.25,'#5a625a')}
+    t.dust=Array.from({length:12},()=>sprite(MIST,world));
     add(box(8.6,4,32),'#1a2e1e',SLIDE+4,-DROP-2.1,3);add(box(8.6,.08,32),'#173a2c',SLIDE+4,-DROP-.08,3);
     for(let x=SLIDE+.5;x<SLIDE+8;x+=1.1)for(const d of[-1.4,1.4])rock(world,x,slideY(x)-.6,trail(x)+d,.6,.8,.45,'#4a5258')}
   // morning on the far side: lake, waterfall, mountains, flowers and birds
   const V=CAVE+36;
   const lake=add(new THREE.CircleGeometry(9,40),'#2a6a98',V+4,.05-DROP,-13,world,'#04121e');lake.rotation.x=-Math.PI/2;lake.scale.y=.6;
   for(const[dx,h,z]of[[-6,11,-40],[5,16,-44],[17,10,-38]]){add(new THREE.ConeGeometry(h*.85,h,7),'#5a6e9a',V+dx,h/2-1-DROP,z);add(new THREE.ConeGeometry(h*.21,h*.25,7),'#f4f8ff',V+dx,h-1-h*.123-DROP,z,world,'#404858')}
-  add(box(2.6,5,1),'#4a5a58',V+8,2.4-DROP,-19).material.map=TEX.stone;
-  t.fall=picture(64,256,g=>{g.fillStyle='#8fc8ee';g.fillRect(0,0,64,256);for(let i=0;i<140;i++){g.fillStyle='#ffffff';g.globalAlpha=.25+hash(i)*.6;g.fillRect(hash(i+1)*62,hash(i+2)*256,2,14+hash(i+3)*30)}});t.fall.wrapT=THREE.RepeatWrapping;flat(1.5,5,t.fall,V+8,2.4-DROP,-18.45);
+  // ground all the way to the mountains, so no sky shows between the road and the lake
+  {const x0=SLIDE-16,x1=LEVELS[level].end+60;add(box(x1-x0,4,60),'#234a30',(x0+x1)/2,-DROP-2.06,-42).material.map=TEX.grass}
+  // waterfall: a rock cliff, three sheets of water at different speeds, foam, spray and mist
+  {const X=V+8,Z=-19,base=-DROP;
+    for(let i=0;i<60;i++){const side=i%2?1:-1,h=hash(i)*6.2,x=X+side*(1.25+hash(i+1)*(2.8-h*.3));rock(world,x,base+h,Z-.4-hash(i+2),.8+hash(i+3)*.5,.7+hash(i+4)*.6,.9,['#4a5650','#5d685e','#39443e'][i%3])}
+    for(let i=0;i<6;i++)rock(world,X-1.6+i*.65,base+6,Z-1,.6,.4,.9,'#46504a');
+    add(box(2.6,6,.4),'#2a3a40',X,base+3,Z-.5);
+    t.sheets=[0,1,2].map(n=>{const tex=picture(64,256,g=>{if(!n){g.fillStyle='#7ab8e4';g.fillRect(0,0,64,256)}for(let i=0;i<90;i++){g.globalAlpha=.2+hash(i+n*91)*.6;g.fillStyle=i%5?'#e8f8ff':'#ffffff';g.beginPath();g.ellipse(hash(i+1+n*7)*64,hash(i+2+n*13)*256,.7+hash(i)*1.8,8+hash(i+3)*26,0,0,7);g.fill()}});
+      tex.wrapT=THREE.RepeatWrapping;flat(2.3-n*.35,6,tex,X+(n-1)*.14,base+3,Z-.2+n*.14);return tex});
+    t.foam=Array.from({length:26},(_,i)=>add(ball(.16+hash(i)*.2),'#f4fcff',X-1.6+hash(i+5)*3.2,base+.1,Z+.3+hash(i+6)*.9,world,'#506878'));
+    t.spray=Array.from({length:30},()=>add(ball(.045),'#ffffff',X,base,Z,world,'#8090a0'));
+    for(let i=0;i<5;i++){const m=sprite(MIST,world);m.position.set(X-2+i,base+.6,Z+1);m.scale.set(2.8,1.8,1)}
+    const pool=add(new THREE.CircleGeometry(3.4,32),'#3a8ab8',X,base+.07,Z+1.2,world,'#06202e');pool.rotation.x=-Math.PI/2;pool.scale.y=.6;t.X=X;t.Z=Z}
   for(let i=0;i<320;i++){const x=CAVE+31+hash(i)*24,z=hash(i+.3)*11-7;if(Math.abs(z-trail(x))>1.1)flower(x,-DROP,z,['#ffffff','#ffd93a','#ff7aa8','#8fb6ff','#ff8a3a'][i%5])}
   for(let i=0;i<7;i++){const bird=group(0,1,-9);bird.wings=[-1,1].map(d=>{const w=add(new THREE.ConeGeometry(.09,.55,3),'#f8f4ee',d*.26,0,0,bird,'#605850');w.rotation.z=d*-1.57;return w});t.birds.push(bird)}
   // the road finishes in a stone circle by the lake, under a flower arch
   {const x=LEVELS[level].door,y=-DROP,z=trail(x+2.5),disc=(r,c,h)=>{add(new THREE.CircleGeometry(r,40),c,x+2.5,y+h,z).rotation.x=-Math.PI/2};
     disc(2.6,'#7d7668',.05);disc(2.15,'#b9ab8c',.06);disc(.8,'#8f7650',.07);
     for(let i=0;i<28;i++){const a=i*Math.PI/14;rock(world,x+2.5+Math.cos(a)*2.6,y+.08,z+Math.sin(a)*2.6,.22,.16,.22,'#8a8f88')}
-    for(let i=0;i<=22;i++){const a=i*Math.PI/22,px=x+Math.cos(a)*1.55,py=y+2.3+Math.sin(a)*1.5;add(ball(.19),'#2f6a3a',px,py,z-1.5);flower(px,py+.05,z-1.32,['#ffffff','#ff7aa8','#ffd93a'][i%3])}
-    for(const d of[-1.55,1.55]){put(tube(.11,.14,2.4),mat('#7a5434','wood'),x+d,y+1.2,z-1.5);for(let k=0;k<5;k++)add(ball(.15),'#2f6a3a',x+d,y+.5+k*.42,z-1.4)}
+    const arch=group(x+.4,y,trail(x+.4));arch.rotation.y=.62;
+    for(const d of[-1.4,1.4]){add(tube(.12,.15,2.5),'#7a5434',0,1.25,d,arch).material.map=TEX.bark;add(box(.42,.2,.42),'#8a8f88',0,.1,d,arch);for(let k=0;k<6;k++)add(ball(.15),'#2f6a3a',.05,.4+k*.4,d,arch)}
+    for(let i=0;i<=24;i++){const a=i*Math.PI/24,py=2.45+Math.sin(a)*1.05,pz=Math.cos(a)*1.4;add(ball(.19),'#2f6a3a',0,py,pz,arch);add(ball(.075),['#ffffff','#ff7aa8','#ffd93a'][i%3],-.17,py+.07,pz,arch,'#302020')}
     for(let i=0;i<9;i++){const fx=x+4.6+Math.sin(i/8*Math.PI)*.9,fz=z-3+i*.75;put(box(.14,.9,.14),mat('#8a6238','wood'),fx,y+.45,fz);if(i<8)limb(vec(fx,y+.7,fz),vec(x+4.6+Math.sin((i+1)/8*Math.PI)*.9,y+.7,fz+.75),.04,'#8a6238',world)}}
   // moon halo, river with floating logs, rock banks at both ends
   t.halo=flat(18,18,soft(['#dce8ffaa','#8ab0ff33','#8ab0ff00']),0,0,0,world,{fog:false});
@@ -332,7 +359,7 @@ function daylight(m){const T=THEMES.jungle;if(Math.abs(m-dawn)<.01&&!(m===0&&daw
 
 const oldBuild=build;
 build=function(n){
-  S1=fresh();things=null;burnSeen=0;litSeen=0;rolled=false;chops=0;cause='';calm();shakeAt=0;seenSw.fill(0);chips.length=0;dawn=-1;
+  S1=fresh();things=null;burnSeen=0;litSeen=0;rolled=false;chops=0;cause='';calm();shakeAt=0;brokeAt=0;holding.fill(false);seenSw.fill(0);chips.length=0;dawn=-1;
   torches.concat(...held.map(h=>[h.stick,h.axe])).forEach(g=>g.parent&&g.parent.remove(g));
   disc.scale.setScalar(1);exit=LEVELS[n].theme==='jungle'?LEVELS[n].door:null;oldBuild(n);exit=null;
   if(!mine())return;
@@ -361,10 +388,16 @@ function use(i){
   else if(near(p,PIT,1.4)){
     if(S1.has[i]){S1.has[i]=0;S1.laid.push(i);sfx('button')}
     else if(S1.laid.length>=3&&!S1.fire){S1.fire=true;tone(160,1.5,'sawtooth',.1,420)}}}
+// holding the hand button: on two phones it lasts while pressed; in solo the child left there keeps holding
+const hold=v=>{if(!mine()||solo)return;holding[me]=v;send({t:'hd',v:v?1:0})};
+for(const e of['pointerup','pointercancel','pointerleave'])$('a').addEventListener(e,()=>hold(false));
+addEventListener('keydown',e=>{if(e.key==='e'&&!e.repeat)hold(true)});addEventListener('keyup',e=>{if(e.key==='e')hold(false)});addEventListener('blur',()=>hold(false));
+const atButton=p=>BTN.findIndex(x=>near(p,x,.75));
 const oldAct=act;
 act=function(){
   if(!mine())return oldAct();
   if(!playing||freeze>0)return;
+  if(atButton(P)>=0){if(solo)holding[me]=!holding[me];else hold(true);sfx('button');return}
   if(host())use(me);else send({t:'ju'})};
 $('a').onpointerdown=()=>act();
 const oldConnect=connect;
@@ -372,6 +405,9 @@ connect=function(...a){oldConnect(...a);ws.addEventListener('message',e=>{const 
   if(!mine())return;
   if(m.t==='ju'&&host())use(1-me);
   if(m.t==='die'){if(host())fell();calm()}
+  if(m.t==='fx'&&m.k==='water')attack={p:F,at:Date.now()};
+  if(m.t==='fx'&&m.k==='lion')pounce={i:m.i,p:F,at:Date.now()};
+  if(m.t==='hd')holding[1-me]=!!m.v;
   if(m.t==='js'&&!host())S1=m.s})};
 
 const oldMove=moveWorld;
@@ -379,21 +415,24 @@ moveWorld=function(dt,t){
   const slow=mine()?gates.map(g=>g.k):[];
   oldMove(dt,t);if(!mine()||!things)return;
   // fallen trunk, boulder and cave door all move slowly
-  gates.forEach((g,i)=>{const key=g.keys[0],rate={a:.45,b:.2,f:.55}[key];if(rate)g.k=Math.max(0,Math.min(1,slow[i]+(key==='f'?(powered.f?dt*rate:-dt*.8):(g.open?dt*rate:0))))});
+  gates.forEach((g,i)=>{const key=g.keys[0],rate={a:.45,b:.2,f:.55}[key];if(rate)g.k=Math.max(0,Math.min(1,slow[i]+(key==='f'?(S1.press.some(Boolean)?dt*.4:-dt*.7):(g.open?dt*rate:0))))});
   for(const q of plats)if(q.float)q.solid=true;
   dangers(t,dt);
   if(host()&&playing){
     if(S1.bowl.every(burning)&&new Set(S1.bowlBy).size>1)S1.lit=true;
     if(S1.turns.every(n=>n>=TURNS))S1.rolled=true;
+    S1.press=BTN.map((x,n)=>[0,1].some(i=>holding[i]&&atButton(who(i))===n)?1:0);
     for(const i of[0,1])if(pending[i]&&Date.now()-pending[i]>=620){pending[i]=0;S1.hits[i]++}
     if(S1.web.every(k=>k>=0))S1.burnt=true;
     if(Date.now()-sent>100){sent=Date.now();send({t:'js',s:S1})}}
+  if(solo)for(const i of[0,1])if(atButton(who(i))<0)holding[i]=false;
   if(S1.lit&&!litSeen)litSeen=Date.now();
   for(const i of[0,1]){if(S1.sw[i]>seenSw[i])swung[i]=Date.now();seenSw[i]=S1.sw[i]}
   if(hitsDone()>chops){tone(150,.18,'square',.16,60);grit(.2,.3,'bandpass',700,.8,0,500);shakeAt=Date.now();
     for(const i of[0,1])if(S1.hits[i]===EACH&&!tired[i])tired[i]=Date.now();
     for(let n=0;n<10;n++)chips.push({x:LOG-.3,y:1.1,z:trail(LOG)+(Math.random()-.5),vx:-Math.random()*3,vy:1+Math.random()*3,vz:(Math.random()-.5)*2,at:Date.now()})}
   chops=hitsDone();
+  if(chops>=HITS&&!brokeAt){brokeAt=Date.now();grit(.7,.5,'bandpass',500,.8,0,900);tone(90,.6,'sawtooth',.18,35)}
   if(S1.burnt&&!burnSeen){burnSeen=Date.now();grit(1.6,.4,'bandpass',900,.8,0,2400)}
   const open={a:hitsDone()>=HITS,b:S1.rolled,c:S1.burnt&&Date.now()-burnSeen>1900,d:S1.fire,e:S1.code.every((n,i)=>S1.tot[i]===n)};
   gates.forEach(g=>{if(g.keys[0]!=='f')g.open=!!open[g.keys[0]]});
@@ -408,7 +447,6 @@ function burnWeb(d,age){const w=d.web,p=w.geometry.attributes.position,c=w.geome
   p.needsUpdate=c.needsUpdate=true;w.visible=front<4.4;
   d.burn.forEach((f,i)=>{const side=i%2?1:-1,z=side*Math.max(0,2-front*.5-i*.12),y=.2+Math.min(3.4,front*(.3+i*.1));f.visible=age>0&&front<4.2;f.position.set(0,y,z)})}
 
-const open1=()=>gates[0].k>.3;
 const render=gl.render.bind(gl);
 gl.render=(s,c)=>{
   if(s===scene&&mine()&&things){const t=performance.now()/1000,o=things;
@@ -429,6 +467,11 @@ gl.render=(s,c)=>{
       if(axe&&w<1){const lift=w<.5?-.7-2.1*Math.sin(w/.5*1.57):w<.64?-2.8+(w-.5)/.14*2.3:-.5-(w-.64)*.6;
         for(const a of[arm,other]){a.rotation.set(lift,0,0);a.joint.rotation.set(-.35,0,0)}k.rotation.x=w<.5?-.14:.28}
       else if(tired[i]&&Date.now()-tired[i]<7000&&hitsDone()<HITS){k.rotation.x=.3+Math.sin(t*7)*.05;for(const a of[arm,other]){a.rotation.set(-.15,0,0);a.joint.rotation.set(-.1,0,0)}}
+      // turn to face the wheel or button and put both hands on it
+      const bn=holding[i]?atButton(p):-1,still=Math.abs(k.vx||0)<.4;
+      if((wheel>=0&&still)||bn>=0){k.rotation.y=bn>=0||LZ[wheel]<0?Math.PI:0;if(bn>=0)k.position.z=trail(p.x)-.55;
+        const turn=wheel>=0&&Date.now()-swung[i]<450?Math.sin((Date.now()-swung[i])/72):0;
+        [arm,other].forEach((a,n)=>{a.rotation.set(-1.45+turn*(n?-.5:.5),0,0);a.joint.rotation.set(-.15,0,0)})}
       // sitting on the slide
       if(p.x>SLIDE&&p.x<SLIDE+8){k.position.y-=.28;for(const n of[0,1]){k.limbs[n].rotation.set(-1.5,0,0);if(k.limbs[n].joint)k.limbs[n].joint.rotation.set(.15,0,0)}}});
     mark.position.z=trail(P.x);
@@ -436,11 +479,11 @@ gl.render=(s,c)=>{
     o.knots.forEach((k,i)=>{const age=burnSeen?(Date.now()-burnSeen)/1000:0;k.flame.visible=S1.web[i]>=0&&(!S1.burnt||age<1);k.line.visible=!S1.burnt||age<.6;flicker(k.flame,t+i*2)});
     o.fire.visible=S1.fire;flicker(o.fire,t);o.glow.intensity=S1.fire?2+Math.sin(t*11)*.3:0;
     gates.forEach(g=>{const k=g.k,d=g.door,key=g.keys[0],z=trail(g.x);d.position.set(g.x,g.y,z);d.visible=k<.98;
-      if(key==='a'){d.position.z=z-k*6;d.rotation.z=Date.now()-shakeAt<250?Math.sin(t*60)*.035:0}
+      if(key==='a'){d.visible=!brokeAt;d.position.z=z;d.rotation.z=Date.now()-shakeAt<250?Math.sin(t*60)*.035:0}
       else if(key==='b'){d.position.set(g.x,g.y-k*.4,z-k*6);d.stone.rotation.x=-k*6}
       else if(key==='c'){const age=burnSeen?(Date.now()-burnSeen)/1000:0;d.visible=age<2.6;burnWeb(d,age);d.burn.forEach((f,i)=>flicker(f,t+i))}
       else if(key==='d')d.scale.setScalar(1-k*.9);
-      else if(key==='f')d.position.y=g.y+k*3.6;
+      else if(key==='f'){d.position.y=g.y+k*3.6;const on=S1.press.some(Boolean);g.lamps.forEach(m=>{m.material.color.set(on?'#38e070':'#e03a30');m.material.emissive.set(on?'#18b050':'#801008')})}
       else d.position.y=g.y-k*3.2});
     // crocodiles cruise slowly; one swims over, then lunges
     const hunt=attack&&things.crocs.reduce((a,b)=>Math.abs(a.c.position.x-attack.p.x)<Math.abs(b.c.position.x-attack.p.x)?a:b);
@@ -452,21 +495,30 @@ gl.render=(s,c)=>{
       k.jaw.rotation.z=-(m>.85?.75:Math.max(0,Math.sin(t*.5+i*2))**6*.25);
       k.eyes.forEach(e=>{e.material.color.set(angry?'#ff2a1a':'#e8d03a');e.material.emissive.set(angry?'#c01008':'#8a7010')})});
     // floating logs sink a little and tilt under a child
-    o.rafts.forEach((r,i)=>{const q=FLOATS[i],on=[P,F].some(p=>p.x>q.a-.25&&p.x<q.b+.25&&Math.abs(p.y-q.top)<.1),st=RAFT.get(q),tilt=on&&st&&Date.now()-st.seen<200?st.tilt:on?Math.sin(t*2.3+i)*.6:0;
+    o.rafts.forEach((r,i)=>{const q=FLOATS[i],on=[P,F].some(p=>p.x>q.a-.25&&p.x<q.b+.25&&Math.abs(p.y-q.top)<.1),tilt=on?rock2(i,(typeof shared==='function'?shared():performance.now())/1000):0;
       r.position.y+=((on?-.09:0)+Math.sin(t*2.2+i*1.3)*.04-r.position.y)*.12;r.rotation.z+=(-tilt*.13+Math.sin(t*1.7+i)*.02-r.rotation.z)*.15;r.rotation.x=Math.sin(t*1.9+i*2)*(on?.07:.025)});
     for(let n=chips.length-1;n>=0;n--)if(Date.now()-chips[n].at>900)chips.splice(n,1);
     o.chips.forEach((m,n)=>{const c=chips[n];m.visible=!!c;if(!c)return;const a=(Date.now()-c.at)/1000;m.position.set(c.x+c.vx*a,Math.max(.05,c.y+c.vy*a-6*a*a),c.z+c.vz*a);m.rotation.set(a*9+n,a*7,n)});
-    o.axes.forEach((g,i)=>{const fall=litSeen?Math.min(1,(Date.now()-litSeen)/900):0;g.visible=S1.lit&&S1.axe[i]<0;g.position.y=.35+4.6*(1-fall*fall);g.rotation.z=(1-fall)*7});
-    o.notches.forEach((n,i)=>n.visible=i<hitsDone()&&!open1());
+    // axes drop from the branches, tumble, bounce and come to rest flat
+    o.axes.forEach((g,i)=>{const a=litSeen?Math.max(0,(Date.now()-litSeen)/1000-i*.35):0;g.visible=S1.lit&&S1.axe[i]<0&&a>0;const hitT=.77,b=a-hitT;
+      g.position.y=b<0?.18+4.8*(1-a*a/(hitT*hitT)):.18+(b<.34?b*(.34-b)*16:b<.52?(b-.34)*(.52-b)*14:0);
+      g.rotation.z=b<0?1.57+(hitT-a)*9:1.57+(b<.5?Math.sin(b*22)*.25*(1-b*2):0);g.rotation.x=b<0?(hitT-a)*2:0});
+    if(brokeAt){const a=(Date.now()-brokeAt)/1000,z=trail(LOG);o.chunks.forEach((m,i)=>{const d=m.d,air=(d.up+Math.sqrt(d.up*d.up+19.6*(.55-d.rest)))/9.8,T=Math.min(a,air),k=T/air;
+      m.visible=true;m.position.set(LOG+d.vx*T*.6,Math.max(d.rest,.55+d.up*T-4.9*T*T),z+d.z0+(d.z1-d.z0)*k);
+      m.rotation.set(d.big?1.57+k*(i%3):k*7+i,k*5*d.vx,k*(i%2?3.14:-3.14))})}
+    o.notches.forEach((n,i)=>n.visible=i<hitsDone()&&!brokeAt);
     o.levers.forEach((g,i)=>{g.rotation.z+=(-S1.turns[i]*6.283-g.rotation.z)*.08;g.pips.forEach((m,n)=>{m.material.color.set(n<S1.turns[i]?'#6affb0':'#3a3f44');m.material.emissive.set(n<S1.turns[i]?'#1a9a60':'#000000')})});
-    o.pillars.forEach((m,i)=>m.material.emissive.set(plates[i].on?'#40ffb0':'#0a3020'));
     const order=S1.code.join('');if(o.shown!==order){o.shown=order;o.signs.forEach((m,i)=>{m.material.map.dispose();m.material.map=signArt(S1.code[i],i)})}
     o.signs.forEach(m=>m.visible=S1.fire);
+    o.btns.forEach((b,n)=>{const on=!!S1.press[n];b.cap.position.z=b.z-(on?.08:0);b.cap.material.color.set(on?'#38e070':'#e03a30');b.cap.material.emissive.set(on?'#10a040':'#601008');b.ring.material.emissive.set(on?'#806000':'#201000');b.flame.visible=on;flicker(b.flame,t+n*3)});
     const gy=.35+Math.sin(t*4)*.1;
     o.sticks.forEach((g,i)=>{g.visible=!S1.got[i];g.glint.position.y=gy;g.glint.scale.setScalar(.6+Math.sin(t*5+i)*.15)});
     o.laid.forEach((g,i)=>g.visible=S1.laid.length>i);
     o.totems.forEach((a,i)=>a.forEach((m,n)=>m.visible=S1.tot[i]===n));
-    o.water.offset.x=t*.03%1;o.water.offset.y=Math.sin(t*.4)*.05;o.fall.offset.y=t*.8%1;
+    o.water.offset.x=t*.03%1;o.water.offset.y=Math.sin(t*.4)*.05;o.sheets.forEach((x,n)=>x.offset.y=t*(.7+n*.45)%1);
+    o.foam.forEach((f,i)=>f.scale.setScalar(.75+Math.abs(Math.sin(t*4+i*1.7))*.5));
+    o.spray.forEach((d,i)=>{const k=(t*1.3+i*.137)%1;d.position.set(o.X+Math.sin(i*7.3)*(.4+k*1.6),-DROP+.2+Math.sin(k*Math.PI)*(.5+hash(i)*.8),o.Z+.4+Math.cos(i*3.1)*k*.8)});
+    const sl=[P,F].find(p=>p.x>SLIDE&&p.x<SLIDE+8);o.dust.forEach((d,i)=>{d.visible=!!sl;if(!sl)return;const k=(t*2.5+i/12)%1,x=sl.x-.3-k*1.4;d.position.set(x,slideY(x)+.15+k*.5,trail(x)+Math.sin(i*4)*.5);d.scale.setScalar(.4+k*.9)});
     o.mist.forEach((s,i)=>s.position.x+=Math.sin(t*.3+i)*.004);
     o.flies.forEach((f,i)=>{f.visible=dawn<.5;f.position.set(f.x0+Math.sin(t*.5+i)*.25,1+hash(i+.2)*2+Math.sin(t+i)*.15,f.z0)});
     o.bats.forEach((b,i)=>{b.visible=dawn<.3;b.position.set(camX-20+(t*3+i*9)%40,5+i%3+Math.sin(t*2+i)*.4,-6);b.wings.forEach((w,j)=>w.rotation.x=Math.sin(t*14+i)*.7*(j?1:-1))});
