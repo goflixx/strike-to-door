@@ -5,7 +5,7 @@ THEMES.jungle=Object.assign({},THEMES.dusk,{top:'#01030d',low:'#0d2040',fog:'#08
 const mine=()=>LEVELS[level].theme==='jungle',host=()=>solo||!me;
 const G=L.gates.map(g=>g.x),A=G[0]-18.5,B=G[1]-16.5,C=G[2]-28.5,D=G[3]-24.5,E=G[4]-14.5,CAVE=G[5]-11;
 const BOWLS=[A+4,A+10,A+15],AXES=[A+12.3,A+16.8],LOG=G[0],EACH=7,HITS=14,TURNS=8,LEVER=[G[1]-4.2,G[1]-2.1],LZ=[.8,-.8],WEBS=[C+5,C+11.5,C+18,C+24.5],ROCKS=WEBS.map(x=>x-2.4),STICKS=[D+4,D+18,D+22],PIT=D+11,TOTEMS=[E+5,E+8,E+11],SIGN=['☽','✦','☘','◉'];
-const CATS=[[C-17,'lion'],[C-11,'lion'],[C-5,'lion']],BTN=[CAVE+8.4,CAVE+13.8],SPIKES=[CAVE+18.6,CAVE+20.8],PEBBLES=[CAVE+17.6,CAVE+19.7,CAVE+21.6],SLIDE=CAVE+22,DROP=3;
+const CATS=[[C-16.5,'lion'],[C-9.5,'lion'],[C-2.5,'lion']],BTN=[CAVE+8.4,CAVE+13.8],SPIKES=[CAVE+18.6,CAVE+20.8],PEBBLES=[CAVE+17.6,CAVE+19.7,CAVE+21.6],SLIDE=CAVE+22,DROP=3;
 const FLOATS=L.p.filter(q=>q.float),RIVER=[FLOATS[0].a-2.1,FLOATS[FLOATS.length-1].b+2.1];
 const slideY=x=>{const k=Math.max(0,Math.min(1,(x-SLIDE)/8));return -DROP*k*k*(3-2*k)};
 // big cats: back turned, turning, then watching. Spiders: away, rushing back, on the road
@@ -177,25 +177,35 @@ function snake(x){const z=trail(x)-.1,g=group(x,0,z),skin=scales('#8a7a28','#202
   g.head=group(0,0,0,g);add(ball(.13),'#9a8a30',0,0,0,g.head).scale.set(1.5,.7,1);for(const d of[-.09,.09])add(ball(.03),'#ff3018',-.08,.06,d,g.head,'#ff1800');
   add(box(.2,.012,.03),'#e0304a',-.24,-.03,0,g.head);g.x0=x;g.hit=0;return g}
 function spike(x,k){const g=group(x,4.4,trail(x)),m=add(new THREE.ConeGeometry(.26,1.2,7),'#8290a4',0,0,0,g,'#101828');m.rotation.x=Math.PI;m.material.map=TEX.stone;g.scale.setScalar(k);g.x0=x;return g}
-function bigCat(x){const fur='#b98a48',dk='#5a3614',pale='#ead8b4',g=group(x,0,trail(x)-3.3);g.scale.setScalar(1.6);
+function skinned(rings){const curve=new THREE.CatmullRomCurve3(rings.map(r=>vec(0,r[0],r[1]))),n=28,m=14,pos=[],uv=[],ix=[];
+  for(let i=0;i<=n;i++){const t=i/n,c=curve.getPoint(t),f=t*(rings.length-1),k=Math.min(rings.length-2,f|0),u=f-k,rx=rings[k][2]+(rings[k+1][2]-rings[k][2])*u,rz=rings[k][3]+(rings[k+1][3]-rings[k][3])*u;
+    for(let j=0;j<=m;j++){const q=j/m*Math.PI*2;pos.push(Math.cos(q)*rx,c.y,c.z+Math.sin(q)*rz);uv.push(j/m,t);if(i<n&&j<m){const p=i*(m+1)+j;ix.push(p,p+1,p+m+1,p+1,p+m+2,p+m+1)}}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g}
+function bigCat(x){const fur='#a98452',dk='#3c240e',pale='#cdb894',g=group(x,0,trail(x)-5.4);g.scale.setScalar(1.9);
   const oval=(c,px,py,pz,sx,sy,sz,p)=>{const m=add(geo('pelt',()=>new THREE.SphereGeometry(.3,18,14)),c,px,py,pz,p);m.scale.set(sx,sy,sz);return m};
   const body=g.body=group(0,0,0,g);
   add(geo('torso',()=>new THREE.LatheGeometry([[.01,-1.02],[.19,-.96],[.29,-.78],[.25,-.5],[.27,-.28],[.33,0],[.32,.18],[.23,.34],[.13,.46]].map(([r,y])=>new THREE.Vector2(r,y)),20).rotateX(Math.PI/2)),fur,0,.68,0,body).scale.set(.95,1.08,1);
   oval(pale,0,.52,-.2,.55,.45,1.4,body);oval(fur,0,.82,.3,.75,.9,.85,body).rotation.x=-.6;
-  g.legs=[];for(const front of[true,false])for(const d of[-.2,.2]){const l=group(d,.66,front?.14:-.74,g),a=vec(0,0,0),b=front?vec(0,-.27,-.07):vec(0,-.2,.15),c=front?vec(0,-.55,0):vec(0,-.43,-.08),e=front?vec(0,-.6,.05):vec(0,-.6,.01);
-    oval(fur,0,-.06,front?-.02:.04,.42,front?.75:.85,front?.6:.8,l);limb(a,b,.12,fur,l);limb(b,c,.085,fur,l);limb(c,e,.065,fur,l);oval(fur,b.x,b.y,b.z,.27,.27,.27,l);oval(fur,c.x,c.y,c.z,.21,.21,.21,l);
-    oval(pale,0,e.y,e.z+.05,.4,.22,.52,l);for(const k of[-.05,0,.05])oval(pale,k,e.y-.012,e.z+.19,.15,.14,.18,l);g.legs.push(l)}
+  g.legs=[];for(const front of[true,false])for(const d of[-.19,.19]){const l=group(d,.66,front?.13:-.74,g);
+    // one smooth skin from shoulder or hip to the paw: [y, z, half width, half depth]
+    add(skinned(front?[[.12,0,.07,.11],[-.05,-.02,.11,.17],[-.24,-.06,.078,.105],[-.34,-.04,.066,.08],[-.5,0,.05,.058],[-.59,.03,.058,.068]]
+      :[[.12,.01,.08,.14],[-.06,.04,.125,.22],[-.22,.11,.08,.12],[-.34,0,.055,.07],[-.44,-.09,.046,.058],[-.54,-.05,.044,.052],[-.59,-.01,.056,.066]]),fur,0,0,0,l);
+    const z=front?.07:.03;oval(fur,0,-.615,z,.42,.22,.5,l);for(const k of[-.078,-.027,.027,.078])oval(fur,k,-.63,z+.125,.11,.13,.2,l);g.legs.push(l)}
   const head=g.head=group(0,.98,.33,g);
-  for(let i=0;i<46;i++){const a=i*2.4,r=.15+(i%4)*.045;oval(i%3?'#6e4418':'#8a5a22',Math.cos(a)*r,Math.sin(a)*r-.04,-.08-(i%5)*.028,.42,.62,.4,head).rotation.z=a-1.57}
-  oval(fur,0,.01,.03,.8,.76,.72,head);oval(pale,-.065,-.08,.22,.3,.25,.3,head);oval(pale,.065,-.08,.22,.3,.25,.3,head);oval('#3a1a14',0,-.02,.31,.16,.11,.12,head);
-  g.jaw=group(0,-.12,.08,head);oval(pale,0,-.04,.12,.42,.18,.55,g.jaw);for(const d of[-.06,.06]){const f=add(new THREE.ConeGeometry(.016,.075,5),'#fff8e0',d,-.13,.28,head);f.rotation.x=Math.PI}
-  for(const d of[-.17,.17]){oval(fur,d,.22,0,.28,.32,.15,head);oval(dk,d,.215,.035,.15,.18,.08,head)}
-  g.eyes=[-.09,.09].map(d=>add(ball(.026),'#e8c030',d,.055,.245,head,'#6a5008'));
+  // mane: hundreds of hanging locks drawn in one go
+  {const n=420,lock=new THREE.ConeGeometry(.058,.25,6).translate(0,.1,0),im=new THREE.InstancedMesh(lock,new THREE.MeshLambertMaterial({color:'#ffffff'}),n),o=new THREE.Object3D(),col=new THREE.Color(),up=vec(0,1,0);
+    for(let i=0;i<n;i++){const bib=i>=300,a=i*2.4,k=hash(i+.5),r=.13+k*.13,px=Math.cos(a)*(bib?.2*hash(i+.2):r),py=bib?-.12-hash(i+.7)*.3:Math.sin(a)*r-.03,pz=bib?.02-hash(i+.9)*.18:.03-hash(i+.1)*.26;
+      o.position.set(px,py,pz);o.quaternion.setFromUnitVectors(up,vec(px,(bib?-.5:py-.12*k),-.16).normalize());o.scale.setScalar(.8+hash(i+.3)*.7);o.updateMatrix();im.setMatrixAt(i,o.matrix);
+      im.setColorAt(i,col.set(bib||k>.6?'#4a2a10':k>.25?'#6e4518':'#94672c'))}
+    head.add(im)}
+  oval('#5c3816',0,-.05,-.09,1.05,1.12,.6,head);
+  oval(fur,0,.02,.04,.72,.7,.72,head);oval(fur,0,.03,.2,.34,.32,.8,head);
+  for(const d of[-.055,.055])oval(pale,d,-.065,.31,.24,.21,.3,head);oval('#2a1610',0,-.005,.385,.17,.11,.1,head);
+  g.jaw=group(0,-.12,.1,head);oval(pale,0,-.025,.14,.32,.17,.6,g.jaw);for(const d of[-.05,.05]){const f=add(new THREE.ConeGeometry(.014,.065,5),'#efe6cc',d,-.125,.32,head);f.rotation.x=Math.PI}
+  for(const d of[-.15,.15]){oval(fur,d,.21,.02,.22,.24,.14,head);oval(dk,d,.205,.055,.11,.13,.08,head)}
+  g.eyes=[-.072,.072].map(d=>add(ball(.018),'#d8a020',d,.068,.262,head,'#5a3c06'));
   g.tail=[];let q=group(0,.74,-1,g);for(let i=0;i<8;i++){const c=add(tube(.038,.045,.17),fur,0,0,-.08,q);c.rotation.x=1.57;g.tail.push(q);q=group(0,0,-.15,q)}oval(dk,0,0,0,.25,.25,.45,q);
-  g.traverse(m=>{if(m.isMesh&&!g.eyes.includes(m)){m.material.map=FUR;m.material.emissive.set('#1c1208')}});
-  g.eyes.forEach(e=>add(ball(.012),'#050300',0,0,.022,e));
-  const w=[];for(const d of[-1,1])for(let k=0;k<5;k++)w.push(vec(d*.07,-.07-k*.012,.29),vec(d*(.3+k%2*.04),-.05-k*.04,.27));
-  head.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(w),new THREE.LineBasicMaterial({color:'#f4ead8'})));
+  g.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&!g.eyes.includes(m)){m.material.map=FUR;m.material.emissive.set('#120c06')}});
   const torso=g.body.children[0];torso.geometry=torso.geometry.clone();
   g.spine={torso,rest:torso.geometry.attributes.position.array.slice(),parts:[...g.body.children.slice(1),head,...g.legs.slice(0,2)].map(m=>{m.rotation.order='YXZ';return{m,x:m.position.x,z:m.position.z}})};
   g.home=vec(g.position.x,0,g.position.z);return g}
@@ -296,7 +306,7 @@ function extras(){
   ROCKS.forEach(x=>rock(world,x,.45,trail(x)+.85,.8,.75,.35,'#6a747a'));
   t.spiders=WEBS.map(x=>{const g=spider(x+.6);g.thread.visible=false;return g});
   // lions and tigers beside their trees
-  t.cats=CATS.map(([x,kind])=>{tree(x+1.6,trail(x)-5.2,.9);return bigCat(x)});
+  t.cats=CATS.map(([x,kind])=>{tree(x+3,trail(x)-9,1);return bigCat(x)});
   t.spikes=SPIKES.map(x=>spike(x,1));t.pebbles=PEBBLES.map(x=>spike(x,.34));
   // 5: the abandoned camp
   const cz=trail(PIT)-1.5;earth(PIT,cz,1.1);
@@ -600,24 +610,35 @@ next=function(n){
   setTimeout(()=>{if(mine()&&$('menu').hidden)oldNext(n)},5500)};
 
 art[1]=(()=>{const c=document.createElement('canvas'),g=c.getContext('2d');c.width=480;c.height=300;
-  const q=g.createLinearGradient(0,0,0,300);[[0,'#050b26'],[.55,'#14406a'],[1,'#06181c']].forEach(([a,b])=>q.addColorStop(a,b));g.fillStyle=q;g.fillRect(0,0,480,300);
+  const grad=(y0,y1,cols)=>{const q=g.createLinearGradient(0,y0,0,y1);cols.forEach((k,i)=>q.addColorStop(i/(cols.length-1),k));return q};
   const glow=(x,y,r,col)=>{const h=g.createRadialGradient(x,y,0,x,y,r);h.addColorStop(0,col);h.addColorStop(1,col.slice(0,7)+'00');g.fillStyle=h;g.fillRect(x-r,y-r,r*2,r*2)};
-  const dot=(x,y,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
-  for(let i=0;i<90;i++)dot(hash(i)*480,hash(i+.3)*150,hash(i+.6)*1.3,'#ffffffcc');
-  glow(330,78,130,'#a8c8ff88');dot(330,78,44,'#f4f8ff');for(const[x,y,r]of[[316,66,9],[344,90,12],[338,62,5]])dot(x,y,r,'#d4e0f4');
-  for(const[base,amp,col]of[[170,26,'#163a58'],[196,20,'#0e2a3c']]){g.fillStyle=col;g.beginPath();g.moveTo(0,300);for(let x=0;x<=480;x+=8)g.lineTo(x,base-amp*Math.abs(Math.sin(x*.021+base))-hash(x+base)*9);g.lineTo(480,300);g.fill()}
-  // framing trees with leafy crowns and hanging vines
-  for(const[x,w]of[[18,34],[66,14],[420,16],[462,38]]){g.fillStyle='#030c0c';g.fillRect(x-w/2,0,w,300);for(let j=0;j<26;j++)dot(x+hash(x+j)*96-48,hash(x*j+.2)*70-6,12+hash(j+x)*20,j%3?'#04140f':'#0a241a');
-    g.strokeStyle='#08201a';g.lineWidth=3;g.beginPath();g.moveTo(x+w,20);g.quadraticCurveTo(x+w+22,90,x+w+4,140);g.stroke()}
-  g.fillStyle='#0b2420';g.fillRect(0,212,480,88);
-  g.strokeStyle='#6a5436';g.lineWidth=46;g.lineCap='round';g.beginPath();g.moveTo(150,330);g.bezierCurveTo(40,262,330,268,318,214);g.stroke();g.strokeStyle='#8f7650';g.lineWidth=22;g.stroke();
-  // crocodile eyes in the water
-  g.fillStyle='#0d3040';g.beginPath();g.ellipse(384,262,70,20,0,0,7);g.fill();g.fillStyle='#24401c';g.beginPath();g.ellipse(390,262,42,8,0,0,7);g.fill();for(const x of[360,374]){glow(x,253,9,'#ffd83acc');dot(x,253,3,'#fff0a0')}
-  // the two children and their torches
-  glow(196,226,100,'#ff9a3c99');for(const[x,s,col]of[[172,1,'#2f7de1'],[214,.94,'#e5517a']]){const y=262;g.save();g.translate(x,y);g.scale(s,s);
-    g.strokeStyle='#161014';g.lineWidth=7;g.beginPath();g.moveTo(-6,-20);g.lineTo(-9,2);g.moveTo(6,-20);g.lineTo(10,0);g.stroke();g.fillStyle=col;g.beginPath();g.roundRect?g.roundRect(-11,-46,22,28,8):g.rect(-11,-46,22,28);g.fill();dot(0,-59,13,'#e8a878');dot(0,-65,13,'#2a1a14');
-    g.strokeStyle='#7a5030';g.lineWidth=4;g.beginPath();g.moveTo(12,-30);g.lineTo(24,-70);g.stroke();glow(25,-78,24,'#ffb030ee');dot(25,-76,6,'#fff0b0');g.restore()}
-  for(let i=0;i<34;i++){const x=hash(i+7)*480,y=130+hash(i+9)*150;glow(x,y,7,'#c8ff7099');dot(x,y,1.4,'#f0ffc0')}
-  return c.toDataURL('image/jpeg',.92)})();
+  const oval=(x,y,rx,ry,col,rot=0)=>{g.fillStyle=col;g.beginPath();g.ellipse(x,y,rx,ry,rot,0,7);g.fill()},dot=(x,y,r,col)=>oval(x,y,r,r,col);
+  const line=(col,w,pts)=>{g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(pts[0],pts[1]);if(pts.length>6)g.bezierCurveTo(...pts.slice(2));else g.quadraticCurveTo(...pts.slice(2));g.stroke()};
+  g.fillStyle=grad(0,210,['#0b0b2e','#1b2f66','#2f6f86','#7fc4b0']);g.fillRect(0,0,480,300);
+  for(let i=0;i<110;i++)dot(hash(i)*480,hash(i+.3)*130,.3+hash(i+.6),'#ffffffbb');
+  glow(262,92,150,'#bfe8ff88');dot(262,92,48,'#f6fbff');for(const[x,y,r]of[[246,80,9],[278,106,13],[272,74,5]])dot(x,y,r,'#d6e6f4');
+  [[176,34,'#2c5a7a'],[196,24,'#1c4460'],[212,16,'#123144']].forEach(([base,amp,col],n)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,300);for(let x=0;x<=480;x+=6)g.lineTo(x,base-amp*Math.abs(Math.sin(x*.013+n*2))-hash(x+base)*6);g.lineTo(480,300);g.fill();glow(240,base+12,200,'#9fe0d028')});
+  // river with the moon on it
+  g.fillStyle=grad(212,300,['#1d5a6e','#07202c']);g.fillRect(0,212,480,88);for(let i=0;i<34;i++){const y=216+i*2.4,w=8+hash(i)*30;g.fillStyle='#d8f4ff';g.globalAlpha=.55-i*.012;g.fillRect(262-w/2+Math.sin(i*2)*10,y,w,1.5)}g.globalAlpha=1;
+  // banks and the torch-lit path
+  g.fillStyle='#08201c';g.beginPath();g.moveTo(0,300);g.lineTo(0,224);g.bezierCurveTo(130,206,220,236,210,300);g.fill();g.beginPath();g.moveTo(480,300);g.lineTo(480,210);g.bezierCurveTo(380,204,310,240,330,300);g.fill();
+  line('#6a4a2a',34,[60,320,30,262,190,262,170,236]);line('#b88a50',14,[60,320,30,262,190,262,170,236]);
+  // the lion watching from the far bank
+  glow(392,196,80,'#ffb04030');const L='#17100c';line(L,8,[446,214,476,196,462,176]);dot(463,174,7,L);oval(418,214,36,20,L);for(const x of[388,402,430,444])line(L,9,[x,218,x,232,x-2,244]);
+  for(let i=0;i<22;i++){const a=i*.29;oval(386+Math.cos(a)*19,196+Math.sin(a)*21,12,5,i%2?'#3a220e':'#241408',a)}dot(386,197,19,'#241408');oval(386,205,9,8,'#4a3018');dot(375,181,5,L);dot(397,181,5,L);
+  for(const x of[379,393]){glow(x,193,8,'#ffc830cc');dot(x,193,2.2,'#fff2a0')}oval(386,202,3.5,2.5,'#0a0604');
+  // two friends with torches
+  glow(150,222,110,'#ff9a3c88');for(const[x,s,shirt,hair]of[[132,1,'#2f7de1',0],[172,.94,'#e5517a',1]]){g.save();g.translate(x,262);g.scale(s,s);
+    line('#14100f',7,[-5,-18,-7,-8,-8,2]);line('#14100f',7,[5,-18,7,-8,9,1]);if(hair)oval(0,-52,15,21,'#26160f');g.fillStyle=shirt;g.beginPath();g.moveTo(-9,-46);g.lineTo(9,-46);g.lineTo(hair?16:11,-17);g.lineTo(hair?-16:-11,-17);g.fill();
+    dot(0,-59,12.5,'#e8a878');oval(0,-67,14,8,'#26160f');dot(-4,-58,1.6,'#20120c');dot(5,-58,1.6,'#20120c');line(shirt,5,[6,-40,14,-34,19,-42]);line('#7a5030',4,[18,-36,21,-52,25,-68]);
+    glow(26,-78,26,'#ffb030ee');oval(26,-77,5,9,'#ff9a20');oval(26,-74,2.5,5,'#fff4c0');g.restore()}
+  // framing trunks, leaves, vines and fireflies
+  for(const[x,w]of[[14,34],[58,12],[470,30]]){g.fillStyle='#04100f';g.fillRect(x-w/2,0,w,300)}
+  for(let i=0;i<190;i++){const left=i%2,x=left?hash(i)*150:330+hash(i)*150,y=hash(i+.4)*62*(Math.abs(x-240)/240)*1.5-6;oval(x,y,13,5,['#04140f','#0a2a1c','#12402a'][i%3],hash(i+.8)*6)}
+  for(const[x,len]of[[96,104],[124,60],[398,86],[432,128]]){line('#0c2a1e',2,[x,0,x+14,len/2,x-2,len]);for(let y=14;y<len;y+=14)oval(x+Math.sin(y/len*3)*6,y,6,2.5,'#14452c',y)}
+  for(let i=0;i<22;i++){const x=20+i*21+hash(i)*14;for(let k=-2;k<=2;k++)line('#051712',4,[x,302,x+k*6,282,x+k*13,270+hash(i+k)*16])}
+  for(let i=0;i<40;i++){const x=hash(i+7)*480,y=110+hash(i+9)*170;glow(x,y,8,'#d8ff8088');dot(x,y,1.3,'#f4ffc8')}
+  glow(0,300,170,'#000000aa');glow(480,300,150,'#000000aa');
+  return c.toDataURL('image/jpeg',.94)})();
 cards();
 })();
