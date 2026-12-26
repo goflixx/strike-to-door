@@ -44,7 +44,7 @@ function row(name,note,actions,pic){const p=el('p',''),who=el('span',name,'who')
   for(const [label,fn,cls] of actions){const b=el('button',label,cls);b.type='button';if(fn)b.onclick=()=>fn(b);else b.disabled=true;acts.append(b)}
   if(pic)p.append(pic);p.append(who,acts);return p}
 // a small photo of the other player's character
-function avatar(f){const img=el('img','','av');img.alt='';try{img.src=portrait(f.look||{},(f.look||{}).g==='girl')}catch{}return img}
+function avatar(f){const img=el('img','','pav');img.alt='';try{img.src=portrait(f.look||{},(f.look||{}).g==='girl')}catch{}return img}
 function ago(t){const m=Math.floor((Date.now()-new Date(t))/60000);
   return m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+' h ago':Math.floor(m/1440)+' d ago'}
 // the button that fits where the two of you stand
