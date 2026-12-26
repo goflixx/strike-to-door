@@ -545,7 +545,7 @@ const live = ms => {
 };
 requestAnimationFrame(live);
 addEventListener('appinstalled', () => tell('Installed. Close Chrome and open TwinTrek from your home screen.'));
-$('aAbout').onclick = () => tell('TwinTrek: two friends, one forest. Reach the gate together.');
+$('aAbout').onclick = () => tell('TwinTrek: two friends, one forest. Reach the gate together. All rights reserved by ByteCraftStudios.');
 $('aRate').onclick = () => RATE_URL ? open(RATE_URL) : tell('Rating is coming soon.');
 $('aShare').onclick = async () => {
   try {
