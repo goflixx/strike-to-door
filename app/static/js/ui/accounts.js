@@ -85,7 +85,14 @@ function status(f){if(f.online)return 'Online';if(!f.seen)return 'Offline';
   const m=Math.max(1,Math.floor((Date.now()-new Date(f.seen))/60000));
   return m<60?m+' min ago':'Long time ago'}
 function bubble(m){const p=el('p','',m.mine?'mine':''),meta=el('small',clock(m.at));
-  if(m.mine){const t=el('i',m.state==='sending'?'🕓':m.state==='sent'?'✓':'✓✓',m.state);t.title=m.state;meta.append(t)}p.append(el('span',m.text),meta);return p}
+  if(m.mine){const t=el('i',m.state==='sending'?'🕓':m.state==='sent'?'✓':'✓✓',m.state);t.title=m.state;meta.append(t)}p.append(el('span',m.text),meta);
+  const inv=!m.mine&&/private room\. Code: ([A-Z0-9]{4})\b(?: Map (\d+))?/i.exec(m.text);
+  if(inv){const b=el('button','Join','go');b.type='button';b.style.cssText='display:block;margin-top:6px';b.onclick=()=>joinRoom(inv[1],inv[2]);p.append(b)}
+  return p}
+// an invite in chat: go to the maps screen, select the host's map and join
+function joinRoom(code,map){lobby();$('prof').close();openPlay();const i=map-1;
+  if(map&&LEVELS[i]){if(i>saved())return say(otherMap(i));pick=i;cards()}
+  $('code').value=code.toUpperCase();$('join').click()}
 const toEnd=()=>$('clog').scrollTop=$('clog').scrollHeight;
 async function loadChat(){const id=chat;if(!id)return;const d=await api('messages?friend='+id);chatCache[id]=d;if(chat!==id)return;
   drawChat(d)}
@@ -94,7 +101,7 @@ function drawChat(d){
   const key=JSON.stringify(d.messages);if(key===chatSeen)return;chatSeen=key;
   $('clog').replaceChildren(...d.messages.map(bubble));
   if(!d.messages.length)$('clog').replaceChildren(empty('No messages yet. Say hello 👋'));toEnd();inbox()}
-function showChat(id){$('ctext').blur();chat=id;chatSeen='';$('chat').hidden=!id;$('social').hidden=$('chats').hidden=!!id;$('pmsg').textContent='';$('clog').replaceChildren();$('cname').textContent='';const l=$('lobby');$('ctext').value=id&&l&&!l.hidden?'Join my private room. Code: '+l.dataset.code:''}
+function showChat(id){$('ctext').blur();chat=id;chatSeen='';$('chat').hidden=!id;$('social').hidden=$('chats').hidden=!!id;$('pmsg').textContent='';$('clog').replaceChildren();$('cname').textContent='';const l=$('lobby');$('ctext').value=id&&l&&!l.hidden?'Join my private room. Code: '+l.dataset.code+' Map '+(pick+1):''}
 const openChat=id=>{showChat(id);
   const old=chatCache[id],f=store.social?.friends.find(x=>x.id===id);
   if(old)drawChat(old);else{if(f)$('cname').textContent=f.name;$('clog').replaceChildren(empty('Loading…'))}
