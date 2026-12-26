@@ -143,6 +143,44 @@ async def adv(ws: WebSocket):
             post(room["seats"][1 - i], {"t": "away"})
 
 
+talk = {}   # (room, seat) -> voice still waiting to be sent to that phone
+
+
+@router.websocket("/voice")
+async def voice(ws: WebSocket):
+    """Passes voice through the server, for players whose phones cannot reach each other directly."""
+    await ws.accept()
+    code, seat = ws.query_params.get("code", ""), ws.query_params.get("me")
+    room = rooms.get(code)
+    if not room or seat not in ("0", "1") or room["who"][int(seat)] != ws.cookies.get("sid"):
+        return await ws.close()
+    me = int(seat)
+    mine = talk[code, me] = asyncio.Queue(12)   # half a second of sound at most, so it never lags behind
+
+    async def pump():
+        while True:
+            m = await mine.get()
+            await (ws.send_bytes(m) if isinstance(m, bytes) else ws.send_text(m))
+
+    job = asyncio.create_task(pump())
+    try:
+        while True:
+            m = await ws.receive()
+            if m["type"] == "websocket.disconnect":
+                break
+            data, other = m.get("bytes") or m.get("text"), talk.get((code, 1 - me))
+            if other and data and len(data) <= 1000:
+                if other.full():
+                    other.get_nowait()   # a slow phone skips old sound instead of falling behind
+                other.put_nowait(data)
+    except (WebSocketDisconnect, RuntimeError):
+        pass
+    finally:
+        job.cancel()
+        if talk.get((code, me)) is mine:
+            talk.pop((code, me))
+
+
 def pal(mine, theirs):   # the other player, for the friend request
     if not auth.URI:
         return None
