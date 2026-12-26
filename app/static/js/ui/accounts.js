@@ -92,7 +92,7 @@ function bubble(m){const p=el('p','',m.mine?'mine':''),meta=el('small',clock(m.a
 // an invite in chat: go to the maps screen, select the host's map and join
 function joinRoom(code,map){lobby();$('prof').close();openPlay();const i=map-1;
   if(map&&LEVELS[i]){if(i>saved())return say(otherMap(i));pick=i;cards()}
-  $('code').value=code.toUpperCase();$('join').click()}
+  joinByCode(code.toUpperCase())}
 const toEnd=()=>$('clog').scrollTop=$('clog').scrollHeight;
 async function loadChat(){const id=chat;if(!id)return;const d=await api('messages?friend='+id);chatCache[id]=d;if(chat!==id)return;
   drawChat(d)}
