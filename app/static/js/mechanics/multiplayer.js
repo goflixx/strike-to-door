@@ -66,7 +66,7 @@ function meterTick(ms){meter.hidden=!playing;shown++;if(ms-counted<1000)return;
 // where the friend is NOW: the last report carried forward by its age, then eased into
 function follow(dt){const m=F.net;if(!m)return;
   const since=(performance.now()-m.got)/1000,most=(m.g||50)/1000+.2,a=m.lead+Math.min(since,most),moving=since<most&&!gone,q=plats[m.p];
-  const x=m.x+(q?q.off:0)+m.vx*a,from=m.y+(q?q.top:0);let y=from,vy=0;
+  const x=m.x+(q?q.off:0)+m.vx*a,from=m.y+(q?q.top:0);let y=q&&q.wave&&!m.air?surf(q,x):from,vy=0;
   if(m.air){y+=m.vy*a-11*a*a;vy=m.vy-22*a;
     if(vy<0)for(const s of plats)if(s.solid&&s.top<=from+.05&&s.top>y&&x>s.a+s.off-.25&&x<s.b+s.off+.25){y=s.top;vy=0}}
   const held=F.held>performance.now(),k=1-Math.exp(-dt*18);F.air=m.air&&moving;F.tx=held?F.x:x;F.ty=y;
