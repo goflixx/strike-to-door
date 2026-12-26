@@ -1,5 +1,5 @@
-// Map 2: The Moonless Jungle. Layout only; tasks and scenery are in jungle-world.js
-const jungle=course('The Moonless Jungle','dusk',k=>{
+// Map 2: Whisperfang Wilds. Layout only; tasks and scenery are in jungle-world.js
+const jungle=course('Whisperfang Wilds','dusk',k=>{
   const hill=()=>k.wave(7,1.1);
   const task=(w,key)=>{k.ground(w,0);k.check(w-1.5);if(key)k.gate(1.5,key);hill()};
   const beasts=()=>{k.ground(22,0);k.check(20.5)};
