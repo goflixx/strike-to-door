@@ -4,17 +4,18 @@ const L=LEVELS[1];L.theme='jungle';
 THEMES.jungle=Object.assign({},THEMES.dusk,{top:'#01030d',low:'#0d2040',fog:'#08131f',sun:'#88a8ff',power:.3,hemi:.32,under:'#050d09',grass:'#173a2c'});
 const mine=()=>LEVELS[level].theme==='jungle',host=()=>solo||!me;
 const G=L.gates.map(g=>g.x),A=G[0]-18.5,B=G[1]-16.5,C=G[2]-28.5,D=G[3]-24.5,E=G[4]-14.5,CAVE=G[5]-11;
-const BOWLS=[A+4,A+10,A+15],AXES=[A+12.3,A+16.8],LOG=G[0],HITS=7,LEVER=[G[1]-3.8,G[1]-1.8],WEBS=[C+5,C+11.5,C+18,C+24.5],ROCKS=WEBS.map(x=>x-2.4),STICKS=[D+4,D+18,D+22],PIT=D+11,TOTEMS=[E+5,E+8,E+11],SIGN=['☽','✦','☘','◉'];
+const BOWLS=[A+4,A+10,A+15],AXES=[A+12.3,A+16.8],LOG=G[0],EACH=7,HITS=14,TURNS=8,LEVER=[G[1]-4.2,G[1]-2.1],LZ=[.8,-.8],WEBS=[C+5,C+11.5,C+18,C+24.5],ROCKS=WEBS.map(x=>x-2.4),STICKS=[D+4,D+18,D+22],PIT=D+11,TOTEMS=[E+5,E+8,E+11],SIGN=['☽','✦','☘','◉'];
 const CATS=[[C-17,'lion'],[C-11,'lion'],[C-5,'lion'],[CAVE-17,'tiger'],[CAVE-11,'tiger'],[CAVE-5,'tiger']],SPIKES=[CAVE+18.6,CAVE+20.8],PEBBLES=[CAVE+17.6,CAVE+19.7,CAVE+21.6],SLIDE=CAVE+22,DROP=3;
 const FLOATS=L.p.filter(q=>q.float),RIVER=[FLOATS[0].a-1.3,FLOATS[FLOATS.length-1].b+1.3];
 const slideY=x=>{const k=Math.max(0,Math.min(1,(x-SLIDE)/8));return -DROP*k*k*(3-2*k)};
 // big cats: back turned, turning, then watching. Spiders: away, rushing back, on the road
-const catPhase=(i,t)=>(t+i*1.7)%5.2,watching=(i,t)=>catPhase(i,t)>3.5,spiderPhase=(i,t)=>(t+i*1.6)%6,spiderHere=(i,t)=>spiderPhase(i,t)>4.3;
+const catPhase=(i,t)=>(t+i*1.7)%5.2,watching=(i,t)=>catPhase(i,t)>3.5;
 const trail=x=>Math.sin(x*.34)*1.25+Math.sin(x*.13)*.45;
 const fresh=()=>{const pool=[0,1,2,3],code=[0,1,2].map(()=>pool.splice(Math.random()*pool.length|0,1)[0]);
-  return{bowl:[0,0,0],bowlBy:[-1,-1,-1],lit:false,axe:[-1,-1],hits:[0,0],pull:[0,0],pullBy:[-1,-1],rolled:false,web:[-1,-1,-1,-1],burnt:false,got:[0,0,0],has:[0,0],laid:[],fire:false,code,tot:code.map(n=>(n+1+(Math.random()*3|0))%4),turned:[0,0]}};
+  return{bowl:[0,0,0],bowlBy:[-1,-1,-1],lit:false,axe:[-1,-1],hits:[0,0],sw:[0,0],turns:[0,0],own:[-1,-1],rolled:false,web:[-1,-1,-1,-1],burnt:false,got:[0,0,0],has:[0,0],laid:[],fire:false,code,tot:code.map(n=>(n+1+(Math.random()*3|0))%4),turned:[0,0]}};
 let S1=fresh(),things=null,sent=0,nextCall=0,burnSeen=0,litSeen=0,rolled=false,chops=0,cause='',attack=null,rides={},dawn=-1,sky=null;
-const swung=[0,0],hitsDone=()=>S1.hits[0]+S1.hits[1],axeOf=i=>S1.axe.indexOf(i);
+let pounce=null,last=0,shakeAt=0;
+const swung=[0,0],pending=[0,0],seenSw=[0,0],tired=[0,0],chips=[],RAFT=new Map(),hitsDone=()=>S1.hits[0]+S1.hits[1],axeOf=i=>S1.axe.indexOf(i);
 const who=i=>i===me?P:F,near=(p,x,r)=>Math.abs(p.x-x)<r&&p.y<1.5,WINDOW=()=>solo?14000:8000,burning=v=>!!v&&Date.now()-v<WINDOW();
 const add=(g,c,x,y,z,parent=world,glow)=>{const m=mesh(g,c,x,y,z,parent);if(glow)m.material.emissive.set(glow);return m};
 const group=(x,y,z,parent=world)=>{const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g};
@@ -91,7 +92,7 @@ const tunnel=(x,z)=>{for(const d of[-1.7,1.7])rock(world,x+d,1.2,z-1.9,.9,1.9,.9
 const oldGate=gateAt;
 gateAt=function(g,w){
   if(!mine())return oldGate(g,w);
-  const key=g.keys[0],o=Object.assign({k:0,open:false,half:{a:.8,b:1.5,c:.5,d:.65,e:.75,f:.55}[key]},g),d=o.door=group(g.x,g.y,trail(g.x),w);
+  const key=g.keys[0],o=Object.assign({k:0,open:false,half:{a:1.6,b:1.5,c:.5,d:.65,e:.75,f:.55}[key]},g),d=o.door=group(g.x,g.y,trail(g.x),w);
   if(key==='a'){const log=add(tube(.55,.65,4.4),'#6a4c34',0,.55,0,d);log.rotation.x=1.57;log.material.map=TEX.bark;
     for(const z of[-1.4,.2,1.6])add(tube(.08,.18,1.3),'#5a402c',0,1.2,z,d).rotation.z=hash(z)-.5}
   else if(key==='b'){d.stone=group(0,1.2,0,d);rock(d.stone,0,0,0,1.15,1.35,1.35,'#6a747a');for(let i=0;i<9;i++)add(ball(.2),'#2f5a34',-.5+hash(i+4),-.9+hash(i)*2,.9+hash(i+1)*.35,d.stone).scale.set(.9,.6,.5)}
@@ -151,18 +152,38 @@ function snake(x){const z=trail(x)-.1,g=group(x,0,z),skin=scales('#8a7a28','#202
   g.head=group(0,0,0,g);add(ball(.13),'#9a8a30',0,0,0,g.head).scale.set(1.5,.7,1);for(const d of[-.09,.09])add(ball(.03),'#ff3018',-.08,.06,d,g.head,'#ff1800');
   add(box(.2,.012,.03),'#e0304a',-.24,-.03,0,g.head);g.x0=x;g.hit=0;return g}
 function spike(x,k){const g=group(x,4.4,trail(x)),m=add(new THREE.ConeGeometry(.26,1.2,7),'#8290a4',0,0,0,g,'#101828');m.rotation.x=Math.PI;m.material.map=TEX.stone;g.scale.setScalar(k);g.x0=x;return g}
-function bigCat(x,kind){const lion=kind==='lion',fur=lion?'#c8903c':'#e07a20',g=group(x,0,trail(x)-1.7);g.scale.setScalar(1.25);const oval=(c,px,py,pz,sx,sy,sz,p=g)=>{add(ball(.3),c,px,py,pz,p).scale.set(sx,sy,sz)};
-  oval(fur,0,.6,-.45,1.2,1.1,2);for(const d of[-.22,.22])for(const z of[-.85,0])add(tube(.09,.11,.55),fur,d,.27,z,g);
-  const head=group(0,1,.15,g);if(lion)oval('#7a4a1c',0,0,-.08,1.5,1.5,.9,head);oval(fur,0,0,.05,1,.95,.9,head);oval('#f4e4c0',0,-.09,.27,.55,.4,.45,head);add(ball(.04),'#2a1410',0,-.03,.41,head);
-  for(const d of[-.18,.18])add(new THREE.ConeGeometry(.09,.17,5),fur,d,.3,.02,head);
-  g.eyes=[-.1,.1].map(d=>add(ball(.045),'#e8d03a',d,.08,.31,head,'#8a7010'));
-  if(!lion)for(const z of[-.95,-.65,-.35,-.05]){const r=add(new THREE.TorusGeometry(.33,.028,6,18),'#1c0e06',0,.6,z,g);r.scale.set(1.08,1,1)}
-  add(tube(.04,.06,.9),fur,0,.8,-1.3,g).rotation.x=-.8;oval(lion?'#7a4a1c':'#1c0e06',0,1.1,-1.63,.4,.4,.4);return g}
-function dangers(t){const o=things;
-  o.spiders.forEach((s,i)=>{const k=spiderPhase(i,t),away=k<.7?k/.7:k<3.8?1:k<4.3?1-(k-3.8)/.5:0;
-    s.position.set(s.x0+away*1.2,.35,trail(s.x0)-away*5);s.visible=!S1.burnt;s.legs.forEach((l,n)=>l.rotation.z=Math.sin(t*(away>0&&away<1?18:3)+n*1.7)*.18)});
-  o.cats.forEach((c,i)=>{const k=catPhase(i,t),look=k<2.9?0:k<3.5?(k-2.9)/.6:k<4.7?1:(5.2-k)/.5;c.rotation.y=Math.PI*(1-look);
-    c.eyes.forEach(e=>{e.material.color.set(k>3.5?'#ff2a1a':'#e8d03a');e.material.emissive.set(k>3.5?'#c01008':'#8a7010')})});
+function bigCat(x,kind){const lion=kind==='lion',fur=lion?'#b98a48':'#d2701c',dk=lion?'#5a3614':'#160a04',pale='#ead8b4',g=group(x,0,trail(x)-3.3);g.scale.setScalar(1.45);
+  const oval=(c,px,py,pz,sx,sy,sz,p)=>{const m=add(geo('pelt',()=>new THREE.SphereGeometry(.3,18,14)),c,px,py,pz,p);m.scale.set(sx,sy,sz);return m};
+  const body=g.body=group(0,0,0,g);oval(fur,0,.68,.02,1.05,1.12,1.1,body);oval(fur,0,.64,-.35,.85,.88,1.5,body);oval(fur,0,.68,-.72,.95,1.05,1,body);oval(pale,0,.53,-.3,.7,.6,1.6,body);
+  if(!lion)for(let i=0;i<6;i++){const r=add(new THREE.TorusGeometry(.29,.017,5,20,4.2),dk,0,.66,.18-i*.19,body);r.rotation.z=-.5;r.scale.set(i>0&&i<5?.93:1,1.03,1)}
+  g.legs=[];for(const z of[.16,-.75])for(const d of[-.22,.22]){const l=group(d,.6,z,g);limb(vec(0,0,0),vec(0,-.3,z<0?-.09:.03),.11,fur,l);limb(vec(0,-.3,z<0?-.09:.03),vec(0,-.55,.02),.07,fur,l);oval(pale,0,-.56,.08,.36,.2,.5,l);g.legs.push(l)}
+  const head=g.head=group(0,.98,.33,g);
+  if(lion)for(let i=0;i<46;i++){const a=i*2.4,r=.15+(i%4)*.045;oval(i%3?'#6e4418':'#8a5a22',Math.cos(a)*r,Math.sin(a)*r-.04,-.08-(i%5)*.028,.42,.62,.4,head).rotation.z=a-1.57}
+  oval(fur,0,.01,.03,.8,.76,.72,head);oval(pale,-.065,-.08,.22,.3,.25,.3,head);oval(pale,.065,-.08,.22,.3,.25,.3,head);oval('#3a1a14',0,-.02,.31,.16,.11,.12,head);
+  g.jaw=group(0,-.12,.08,head);oval(pale,0,-.04,.12,.42,.18,.55,g.jaw);for(const d of[-.06,.06]){const f=add(new THREE.ConeGeometry(.016,.075,5),'#fff8e0',d,-.13,.28,head);f.rotation.x=Math.PI}
+  for(const d of[-.17,.17]){oval(fur,d,.22,0,.28,.32,.15,head);oval(dk,d,.215,.035,.15,.18,.08,head)}
+  g.eyes=[-.09,.09].map(d=>add(ball(.026),'#e8c030',d,.055,.245,head,'#6a5008'));
+  if(!lion)for(const[px,py,rz]of[[0,.17,1.57],[-.08,.15,1.2],[.08,.15,1.95],[-.19,-.02,.2],[.19,-.02,-.2]])add(box(.085,.018,.02),dk,px,py,.21,head).rotation.z=rz;
+  g.tail=[];let q=group(0,.74,-1,g);for(let i=0;i<8;i++){const c=add(tube(.038,.045,.17),fur,0,0,-.08,q);c.rotation.x=1.57;g.tail.push(q);q=group(0,0,-.15,q)}oval(dk,0,0,0,.25,.25,.45,q);
+  g.home=vec(g.position.x,0,g.position.z);return g}
+function dangers(t,dt){const o=things;
+  o.spiders.forEach((s,i)=>{const home=WEBS[i]+1,z0=trail(s.position.x);
+    // a child is noticed when close and not behind the rock
+    const prey=[P,F].filter(p=>!S1.burnt&&playing&&freeze<=0&&Math.abs(p.x-s.position.x)<2.3&&p.x>WEBS[i]-3.2&&p.x<WEBS[i]+4&&Math.abs(p.x-ROCKS[i])>.8).sort((a,b)=>Math.abs(a.x-s.position.x)-Math.abs(b.x-s.position.x))[0];
+    s.alert=prey?(s.alert||0)+dt:0;s.chasing=s.alert>.55;
+    const tx=prey?prey.x:home+Math.sin(t*.55+i*2)*2.4+Math.sin(t*1.4+i)*.45,tz=prey?trail(prey.x):trail(tx)-1.5-Math.cos(t*.8+i)*1.1;
+    const dx=tx-s.position.x,dz=tz-s.position.z,d=Math.hypot(dx,dz),step=Math.min(d,(prey?(s.chasing?3.1:0):1.7)*dt);
+    if(d>.01){s.position.x+=dx/d*step;s.position.z+=dz/d*step;const turn=Math.atan2(dx,dz)-s.rotation.y;s.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*7)}
+    s.gait=(s.gait||0)+step*11;s.position.y=.35+Math.abs(Math.sin(s.gait*2))*.025;s.rotation.x=prey&&!s.chasing?-.45:0;s.visible=!S1.burnt;
+    s.legs.forEach((l,n)=>{const a=s.gait+(n%2?Math.PI:0);l.rotation.y=Math.sin(a)*(step>.001?.28:.03);l.rotation.z=Math.max(0,Math.cos(a))*(step>.001?.2:0)*(n<4?-1:1)})});
+  o.cats.forEach((c,i)=>{const k=catPhase(i,t),look=k<2.9?0:k<3.5?(k-2.9)/.6:k<4.7?1:(5.2-k)/.5,e=look*look*(3-2*look),hit=pounce&&pounce.i===i?Math.min(1,(Date.now()-pounce.at)/700):0;
+    c.rotation.y=hit?Math.atan2(pounce.p.x-c.home.x,trail(pounce.p.x)-c.home.z):Math.PI*.8*(1-e);
+    c.position.set(c.home.x+(hit?(pounce.p.x-c.home.x)*hit*.85:0),Math.sin(hit*Math.PI)*1.1,c.home.z+(hit?(trail(pounce.p.x)-c.home.z)*hit*.8:0));
+    c.body.scale.y=1+Math.sin(t*2.2+i)*.025;c.head.rotation.set(hit?-.25:(1-look)*.25+Math.sin(t*1.1+i)*.05,Math.sin(t*.7+i*3)*.35*(1-look),0);
+    c.jaw.rotation.x=hit?.75:Math.max(0,Math.sin(t*.9+i*2))**8*.45;
+    c.tail.forEach((q,n)=>{q.rotation.x=n?.14:-.75;q.rotation.y=Math.sin(t*(look?5:1.8)+i-n*.5)*.13});
+    c.legs.forEach((l,n)=>l.rotation.x=hit?(n<2?-1.1:.9)*Math.sin(hit*Math.PI):0);
+    c.eyes.forEach(e=>{e.material.color.set(k>3.5?'#ff3a1a':'#e8c030');e.material.emissive.set(k>3.5?'#c01008':'#6a5008')})});
   [...o.spikes.map((s,i)=>[s,(t+i*1.6)%3.2]),...o.pebbles.map((s,i)=>[s,(t*1.25+i*1.1)%2.4+.6])].forEach(([s,k])=>{const fall=Math.max(0,k-2);s.drop=4.4-fall*fall*16;s.visible=s.drop>.2;
     s.position.set(s.x0+(k>1.3&&k<2?Math.sin(t*55)*.05:0),Math.max(.6,s.drop),trail(s.x0))})}
 const oldHurts=hurts;
@@ -171,22 +192,35 @@ hurts=function(p){
   if(!mine()||!things)return false;
   const i=p===P?me:1-me,now=Date.now(),t=(typeof shared==='function'?shared():performance.now())/1000;
   // fallen in the river: held in the water while a crocodile rushes in
-  if(p.y<-.45&&p.x>RIVER[0]&&p.x<RIVER[1]){p.y=-.6;p.vy=p.vx=0;if(!attack)attack={p,at:now};
-    return now-attack.at>900&&!!(cause='The crocodile got you.')}
+  if(p.y<-.45&&p.x>RIVER[0]&&p.x<RIVER[1]){p.y=-.6+Math.sin(now*.012)*.06;p.vy=p.vx=0;if(!attack)attack={p,at:now};
+    return now-attack.at>2700}
+  // a floating log rocks under your feet: lean the other way to stay on
+  if(p===P){const dt=Math.min(.05,(now-last)/1000);last=now;const q=P.on&&P.on.float?P.on:null;
+    if(q){let r=RAFT.get(q);if(!r)RAFT.set(q,r={at:now,n:RAFT.size});const age=(now-r.at)/1000,drift=Math.sin(age*2.3+r.n*1.7)*.75+Math.sin(age*5)*.5*Math.exp(-age*2);P.x+=drift*dt;r.tilt=drift;r.seen=now}
+    // tired after seven blows: step back and let the other child chop
+    if(tired[me]&&now-tired[me]<900&&P.x>LOG-4&&!keys.r)P.x-=1.8*dt}
   if(p.x>SLIDE&&p.x<SLIDE+8){const r=rides[i]||(rides[i]={x:p.x,at:now});p.x=Math.min(SLIDE+8.3,r.x+(now-r.at)*.006);p.y=slideY(p.x);p.vy=0;p.on={t:'k',d:0,dy:0};return false}
   delete rides[i];
   const moving=p===P&&(keys.l||keys.r||Math.abs(P.vx)>.6||!P.on);
-  if(moving&&CATS.some(([x],n)=>watching(n,t)&&Math.abs(p.x-x)<2.4))return !!(cause=p.x<C?'The lion saw you move.':'The tiger saw you move.');
-  if(!S1.burnt&&WEBS.some((x,n)=>spiderHere(n,t)&&p.x>x-3.2&&p.x<x+2.2&&Math.abs(p.x-ROCKS[n])>.8))return !!(cause='The spider caught you.');
-  if(things.spikes.some(s=>Math.abs(p.x-s.x0)<.45&&s.drop>p.y&&s.drop<p.y+1.6))return !!(cause='A falling stone hit you.');
+  const seen=CATS.findIndex(([x],n)=>watching(n,t)&&Math.abs(p.x-x)<2.4);
+  if(!pounce&&moving&&seen>=0)pounce={i:seen,p,at:now};
+  if(pounce&&pounce.p===p){p.vx=0;return now-pounce.at>700}
+  if(!S1.burnt&&things.spiders.some((s,n)=>s.chasing&&Math.abs(p.x-s.position.x)<.55&&p.y<1&&Math.abs(p.x-ROCKS[n])>.8))return true;
+  if(things.spikes.some(s=>Math.abs(p.x-s.x0)<.45&&s.drop>p.y&&s.drop<p.y+1.6))return true;
   return false};
+function fell(){
+  if(!S1.burnt)S1.web=[-1,-1,-1,-1];
+  if(LEVELS[level].checks[cpi].x<G[4]){const f=fresh();S1.code=f.code;S1.tot=f.tot}}
+function calm(){attack=null;pounce=null;rides={};tired.fill(0);pending.fill(0);RAFT.clear();if(things)things.spiders.forEach((s,i)=>{s.position.x=WEBS[i]+3;s.alert=0;s.chasing=false})}
 const oldDie=die;
-die=function(){if(!mine())return oldDie();const why=cause||'The jungle got you.';cause='';attack=null;rides={};oldDie();toast('💀 '+why)};
+die=function(){if(!mine())return oldDie();if(host())fell();calm();oldDie();toast('')};
+
+const signArt=(n,i)=>picture(128,164,g=>{g.fillStyle='#1c120c';g.beginPath();g.ellipse(64,82,56,76,0,0,7);g.fill();g.textAlign='center';g.textBaseline='middle';g.fillStyle='#b9a878';g.font='900 70px sans-serif';g.fillText(SIGN[n],64,68);g.font='900 26px sans-serif';g.fillText('•'.repeat(i+1),64,128)});
 
 // ---------- the scenery and tasks ----------
 function extras(){
   const t=things={crocs:[],fires:[],sticks:[],totems:[],flies:[],bats:[],mist:[],crystals:[],birds:[]};
-  ribbon({a:-18,b:-6,top:0});ribbon({a:LEVELS[level].end,b:LEVELS[level].end+22,top:-DROP});
+  ribbon({a:-18,b:-6,top:0});
   {const z=trail(-6);
     for(let x=-16;x<-6;x+=1.3){for(let y=.6;y<6;y+=1.4)rock(world,x+hash(x+y)*.4,y,z-2.8-hash(y)*.5,1.1,1,.9,['#22262e','#2c313b'][(y|0)%2]);rock(world,x,5,z-1,1.1,.9,2,'#1c2028');
       if(x<-8){const h=.5+hash(x)*.8;add(new THREE.ConeGeometry(.15,h,6),'#39414f',x,4.4-h/2,z-.6).rotation.x=Math.PI}}
@@ -202,9 +236,12 @@ function extras(){
     q.m.visible=false;t.crocs.push(Object.assign(crocodile(cx,trail(cx),q.b-q.a,n++%2?1:-1),{q}))});
   // two axes that drop from the tree once the lamps burn, and chop marks on the fallen trunk
   t.axes=AXES.map(x=>{const g=group(x,5,trail(x)-.3),a=axeModel();a.rotation.z=.6;g.add(a);g.visible=false;return g});
-  t.notches=Array.from({length:HITS},(_,i)=>{const n=add(box(.32,.07,.5),'#e8c88a',LOG-.12+(i%2)*.24,1.14,trail(LOG)-1+i*.3,world,'#4a3418');n.visible=false;return n});
-  // two levers that turn the boulder together
-  t.levers=LEVER.map(x=>{const z=trail(x)-.75;put(box(.6,.3,.5),mat('#5a6066','stone'),x,.15,z);const g=group(x,.25,z);add(tube(.05,.06,1.1),'#8a6238',0,.55,0,g);add(ball(.13),'#e8503a',0,1.12,0,g,'#601008');g.rotation.z=.6;return g});
+  t.notches=Array.from({length:HITS},(_,i)=>{const n=add(box(.16+i*.014,.08,.3),'#e8c88a',LOG-.15+(i%3)*.15,1.14,trail(LOG)-.55+(i%7)*.18,world,'#4a3418');n.visible=false;return n});
+  // a crank wheel on each side of the road; eight turns each rolls the boulder
+  t.levers=LEVER.map((x,i)=>{const z=trail(x)+LZ[i];put(box(.25,.8,.25),mat('#5a6066','stone'),x,.4,z-.14);const g=group(x,.9,z);
+    add(new THREE.TorusGeometry(.42,.055,8,22),'#8a6238',0,0,0,g);for(let k=0;k<4;k++)add(box(.84,.055,.055),'#8a6238',0,0,0,g).rotation.z=k*.785;add(ball(.1),'#e8503a',.42,0,.07,g,'#601008');
+    g.pips=Array.from({length:TURNS},(_,k)=>add(ball(.04),'#3a3f44',x-.38+k*.108,1.55,z));return g});
+  t.chips=Array.from({length:30},()=>{const c=add(box(.09,.035,.05),'#e0bc80',0,-9,0);return c});
   // 4: four silk knots, four spiders on the ground, four rocks to hide behind
   t.knots=WEBS.map(x=>{const z=trail(x)-1.1;put(tube(.12,.18,1.6),mat('#4a3424','bark'),x,.8,z);add(ball(.3),'#e8f0f8',x,1.7,z,world,'#506878').scale.y=1.3;
     const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([vec(x,1.8,z),vec(G[2],3.4,trail(G[2])-.6)]),new THREE.LineBasicMaterial({color:'#dbe8f4'}));world.add(line);
@@ -227,8 +264,8 @@ function extras(){
   t.laid=[0,1,2].map(i=>{const g=group(PIT,.3,cz),s=stickModel();s.rotation.set(0,i*1.05,1.15);s.scale.setScalar(1.3);g.add(s);return g});
   t.fire=fire(world,PIT,.3,cz+.15,1.3);t.glow=new THREE.PointLight('#ff8a30',0,18,1.4);t.glow.position.set(PIT,2,cz+1);world.add(t.glow);
   // the totem order: faint signs inside three trunks, the dots give the order
-  t.signs=[D+2.5,D+12.5,D+24].map((x,i)=>{const z=trail(x)-2.9;put(tube(.42,.6,5),mat('#3a2a20','bark'),x,2.4,z);crown(x,5.3,z,1.4,'#163d24',60);
-    const m=flat(.62,.8,picture(128,164,g=>{g.fillStyle='#1c120c';g.beginPath();g.ellipse(64,82,56,76,0,0,7);g.fill();g.textAlign='center';g.textBaseline='middle';g.fillStyle='#b9a878';g.font='900 70px sans-serif';g.fillText(SIGN[S1.code[i]],64,68);g.font='900 26px sans-serif';g.fillText('•'.repeat(i+1),64,128)}),x,1.35,z+.62,world,{opacity:.8});m.visible=false;return m});
+  t.shown='';t.signs=[D+2.5,D+12.5,D+24].map((x,i)=>{const z=trail(x)-2.9;put(tube(.42,.6,5),mat('#3a2a20','bark'),x,2.4,z);crown(x,5.3,z,1.4,'#163d24',60);
+    const m=flat(.62,.8,signArt(S1.code[i],i),x,1.35,z+.62,world,{opacity:.8});m.visible=false;return m});
   // 6: totems, numbered to match the banner
   t.totems=TOTEMS.map((x,n)=>{const z=trail(x)-1.3;put(box(.8,1.9,.6),mat('#4a4036','stone'),x,.95,z);put(box(1,.2,.75),mat('#5a5046','stone'),x,2,z);
     for(let i=0;i<=n;i++)add(ball(.06),'#ffd45a',x-n*.09+i*.18,.55,z+.33,world,'#c08a00');
@@ -256,13 +293,20 @@ function extras(){
   t.fall=picture(64,256,g=>{g.fillStyle='#8fc8ee';g.fillRect(0,0,64,256);for(let i=0;i<140;i++){g.fillStyle='#ffffff';g.globalAlpha=.25+hash(i)*.6;g.fillRect(hash(i+1)*62,hash(i+2)*256,2,14+hash(i+3)*30)}});t.fall.wrapT=THREE.RepeatWrapping;flat(1.5,5,t.fall,V+8,2.4-DROP,-18.45);
   for(let i=0;i<320;i++){const x=CAVE+31+hash(i)*24,z=hash(i+.3)*11-7;if(Math.abs(z-trail(x))>1.1)flower(x,-DROP,z,['#ffffff','#ffd93a','#ff7aa8','#8fb6ff','#ff8a3a'][i%5])}
   for(let i=0;i<7;i++){const bird=group(0,1,-9);bird.wings=[-1,1].map(d=>{const w=add(new THREE.ConeGeometry(.09,.55,3),'#f8f4ee',d*.26,0,0,bird,'#605850');w.rotation.z=d*-1.57;return w});t.birds.push(bird)}
+  // the road finishes in a stone circle by the lake, under a flower arch
+  {const x=LEVELS[level].door,y=-DROP,z=trail(x+2.5),disc=(r,c,h)=>{add(new THREE.CircleGeometry(r,40),c,x+2.5,y+h,z).rotation.x=-Math.PI/2};
+    disc(2.6,'#7d7668',.05);disc(2.15,'#b9ab8c',.06);disc(.8,'#8f7650',.07);
+    for(let i=0;i<28;i++){const a=i*Math.PI/14;rock(world,x+2.5+Math.cos(a)*2.6,y+.08,z+Math.sin(a)*2.6,.22,.16,.22,'#8a8f88')}
+    for(let i=0;i<=22;i++){const a=i*Math.PI/22,px=x+Math.cos(a)*1.55,py=y+2.3+Math.sin(a)*1.5;add(ball(.19),'#2f6a3a',px,py,z-1.5);flower(px,py+.05,z-1.32,['#ffffff','#ff7aa8','#ffd93a'][i%3])}
+    for(const d of[-1.55,1.55]){put(tube(.11,.14,2.4),mat('#7a5434','wood'),x+d,y+1.2,z-1.5);for(let k=0;k<5;k++)add(ball(.15),'#2f6a3a',x+d,y+.5+k*.42,z-1.4)}
+    for(let i=0;i<9;i++){const fx=x+4.6+Math.sin(i/8*Math.PI)*.9,fz=z-3+i*.75;put(box(.14,.9,.14),mat('#8a6238','wood'),fx,y+.45,fz);if(i<8)limb(vec(fx,y+.7,fz),vec(x+4.6+Math.sin((i+1)/8*Math.PI)*.9,y+.7,fz+.75),.04,'#8a6238',world)}}
   // moon halo, river with floating logs, rock banks at both ends
   t.halo=flat(18,18,soft(['#dce8ffaa','#8ab0ff33','#8ab0ff00']),0,0,0,world,{fog:false});
   const[a,b2]=RIVER;
   t.rafts=plats.filter(q=>q.t==='s').map(q=>{const cx=(q.a+q.b)/2,w=q.b-q.a,g=group(cx,0,trail(cx));q.m.visible=false;
     for(const z of[-.45,0,.45]){const l=add(tube(.23,.23,w),'#7a5434',0,-.23,z,g);l.rotation.z=1.57;l.material.map=TEX.bark}
     for(const x of[-w*.3,w*.3])add(box(.09,.07,1.35),'#c9a063',x,.0,0,g);return g});
-  t.crocs=[0,1,2].map(i=>{const x=a+(b2-a)*(i+.5)/3,c=crocodile(x,-4.4-i%2,1.8,i%2?1:-1);return Object.assign(c,{x0:x,z0:-4.4-i%2})});
+  t.crocs=[0,1,2].map(i=>{const x=a+(b2-a)*(i+.5)/3,c=crocodile(x,-4.4-i%2,2.3,i%2?1:-1);return Object.assign(c,{x0:x,z0:-4.4-i%2})});
   for(const[z,d]of[[11,14],[-12,10]]){add(box(b2-a,4,d),'#1a3426',(a+b2)/2,-2.04,z).material.map=TEX.grass}
   t.water=picture(128,128,g=>{g.fillStyle='#0a2830';g.fillRect(0,0,128,128);for(let i=0;i<60;i++){g.strokeStyle=i%4?'#2a6a74':'#b8e0ff';g.globalAlpha=.25+hash(i)*.5;g.lineWidth=1+hash(i+1);const x=hash(i+2)*128,y=hash(i+3)*128;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+8,y-3,x+16+hash(i)*10,y);g.stroke()}});
   t.water.wrapS=t.water.wrapT=THREE.RepeatWrapping;t.water.repeat.set((b2-a)/4,2.6);const wm=flat(b2-a,11,t.water,(a+b2)/2,-.48,-1.5,world,{opacity:.88});wm.rotation.x=-Math.PI/2;
@@ -288,7 +332,7 @@ function daylight(m){const T=THEMES.jungle;if(Math.abs(m-dawn)<.01&&!(m===0&&daw
 
 const oldBuild=build;
 build=function(n){
-  S1=fresh();things=null;burnSeen=0;litSeen=0;rolled=false;chops=0;cause='';attack=null;rides={};dawn=-1;
+  S1=fresh();things=null;burnSeen=0;litSeen=0;rolled=false;chops=0;cause='';calm();shakeAt=0;seenSw.fill(0);chips.length=0;dawn=-1;
   torches.concat(...held.map(h=>[h.stick,h.axe])).forEach(g=>g.parent&&g.parent.remove(g));
   disc.scale.setScalar(1);exit=LEVELS[n].theme==='jungle'?LEVELS[n].door:null;oldBuild(n);exit=null;
   if(!mine())return;
@@ -300,13 +344,16 @@ build=function(n){
 // ---------- the hand button ----------
 const lastUse=[0,0];
 function use(i){
-  const p=who(i),bowl=BOWLS.findIndex(x=>near(p,x,1.2)),tot=TOTEMS.findIndex(x=>near(p,x,.9)),knot=WEBS.findIndex(x=>near(p,x,1.1)),lever=LEVER.findIndex(x=>near(p,x,.9)),stick=STICKS.findIndex((x,j)=>!S1.got[j]&&near(p,x,.9)),axe=AXES.findIndex((x,j)=>S1.axe[j]<0&&near(p,x,.9));
+  const p=who(i),bowl=BOWLS.findIndex(x=>near(p,x,1.2)),tot=TOTEMS.findIndex(x=>near(p,x,.9)),knot=WEBS.findIndex(x=>near(p,x,1.1)),lever=LEVER.findIndex(x=>near(p,x,.8)),stick=STICKS.findIndex((x,j)=>!S1.got[j]&&near(p,x,.9)),axe=AXES.findIndex((x,j)=>S1.axe[j]<0&&near(p,x,.9));
   if(Date.now()-lastUse[i]<150)return;lastUse[i]=Date.now();
   if(S1.lit&&axe>=0&&axeOf(i)<0){S1.axe[axe]=i;sfx('box')}
-  else if(axeOf(i)>=0&&hitsDone()<HITS&&near(p,LOG,2.2)){if(Date.now()-swung[i]<450)return;swung[i]=Date.now();
-    if(S1.hits[i]<HITS-1)S1.hits[i]++}   // the last hit always needs the other child
+  else if(axeOf(i)>=0&&hitsDone()<HITS&&near(p,LOG,2.6)){
+    // one child chops at a time; after seven blows that child is worn out
+    const busy=S1.hits[1-i]>0&&S1.hits[1-i]<EACH||pending[1-i];
+    if(S1.hits[i]<EACH&&!busy&&!pending[i]){pending[i]=Date.now();S1.sw[i]++}}
   else if(bowl>=0){if(S1.lit)return;S1.bowl[bowl]=Date.now();S1.bowlBy[bowl]=i;tone(200,.8,'sawtooth',.08,480)}
-  else if(lever>=0){if(S1.rolled)return;S1.pull[lever]=Date.now();S1.pullBy[lever]=i;sfx('button')}
+  else if(lever>=0){const mineToo=S1.own.indexOf(i);if(S1.rolled||S1.turns[lever]>=TURNS||Date.now()-swung[i]<500||(S1.own[lever]>=0&&S1.own[lever]!==i)||(mineToo>=0&&mineToo!==lever))return;
+    swung[i]=Date.now();S1.own[lever]=i;S1.turns[lever]++}
   else if(tot>=0){S1.tot[tot]=(S1.tot[tot]+1)%4;S1.turned[i]=1;sfx('box')}
   else if(knot>=0){if(S1.burnt||S1.web[knot]>=0||S1.web.filter(k=>k===i).length>=3)return;S1.web[knot]=i;tone(200,1,'sawtooth',.08,500)}
   // at most two sticks each, counting the one in hand, so no stick can get stuck with one child
@@ -324,26 +371,31 @@ const oldConnect=connect;
 connect=function(...a){oldConnect(...a);ws.addEventListener('message',e=>{const m=JSON.parse(e.data);
   if(!mine())return;
   if(m.t==='ju'&&host())use(1-me);
-  if(m.t==='die')toast('💀 Your friend was caught. Back to the last safe spot.');
+  if(m.t==='die'){if(host())fell();calm()}
   if(m.t==='js'&&!host())S1=m.s})};
 
 const oldMove=moveWorld;
 moveWorld=function(dt,t){
-  const door=mine()&&gates.find(g=>g.keys[0]==='f'),was=door?door.k:0;
+  const slow=mine()?gates.map(g=>g.k):[];
   oldMove(dt,t);if(!mine()||!things)return;
-  // the cave door rises slowly while a button is held down
-  if(door){door.k=Math.max(0,Math.min(1,was+(powered.f?dt*.55:-dt*.8)));door.door.position.y=door.y+door.k*3.6}
+  // fallen trunk, boulder and cave door all move slowly
+  gates.forEach((g,i)=>{const key=g.keys[0],rate={a:.45,b:.2,f:.55}[key];if(rate)g.k=Math.max(0,Math.min(1,slow[i]+(key==='f'?(powered.f?dt*rate:-dt*.8):(g.open?dt*rate:0))))});
   for(const q of plats)if(q.float)q.solid=true;
-  dangers(t);
+  dangers(t,dt);
   if(host()&&playing){
     if(S1.bowl.every(burning)&&new Set(S1.bowlBy).size>1)S1.lit=true;
-    const[a,b]=S1.pull;if(a&&b&&Math.abs(a-b)<(solo?14000:2500)&&S1.pullBy[0]!==S1.pullBy[1])S1.rolled=true;
+    if(S1.turns.every(n=>n>=TURNS))S1.rolled=true;
+    for(const i of[0,1])if(pending[i]&&Date.now()-pending[i]>=620){pending[i]=0;S1.hits[i]++}
     if(S1.web.every(k=>k>=0))S1.burnt=true;
     if(Date.now()-sent>100){sent=Date.now();send({t:'js',s:S1})}}
   if(S1.lit&&!litSeen)litSeen=Date.now();
-  if(hitsDone()>chops){tone(150,.18,'square',.16,60);grit(.2,.3,'bandpass',700,.8,0,500)}chops=hitsDone();
+  for(const i of[0,1]){if(S1.sw[i]>seenSw[i])swung[i]=Date.now();seenSw[i]=S1.sw[i]}
+  if(hitsDone()>chops){tone(150,.18,'square',.16,60);grit(.2,.3,'bandpass',700,.8,0,500);shakeAt=Date.now();
+    for(const i of[0,1])if(S1.hits[i]===EACH&&!tired[i])tired[i]=Date.now();
+    for(let n=0;n<10;n++)chips.push({x:LOG-.3,y:1.1,z:trail(LOG)+(Math.random()-.5),vx:-Math.random()*3,vy:1+Math.random()*3,vz:(Math.random()-.5)*2,at:Date.now()})}
+  chops=hitsDone();
   if(S1.burnt&&!burnSeen){burnSeen=Date.now();grit(1.6,.4,'bandpass',900,.8,0,2400)}
-  const open={a:hitsDone()>=HITS,b:S1.rolled,c:S1.burnt&&Date.now()-burnSeen>1900,d:S1.fire,e:S1.turned[0]&&S1.turned[1]&&S1.code.every((n,i)=>S1.tot[i]===n)};
+  const open={a:hitsDone()>=HITS,b:S1.rolled,c:S1.burnt&&Date.now()-burnSeen>1900,d:S1.fire,e:S1.code.every((n,i)=>S1.tot[i]===n)};
   gates.forEach(g=>{if(g.keys[0]!=='f')g.open=!!open[g.keys[0]]});
   if(S1.rolled&&!rolled)tone(60,1.2,'sawtooth',.14,40);rolled=S1.rolled;
   if(playing&&dawn<.5&&Date.now()>nextCall){nextCall=Date.now()+900+Math.random()*2200;
@@ -364,14 +416,19 @@ gl.render=(s,c)=>{
     scene.fog.near=18+zoom+dawn*14;scene.fog.far=70+zoom+dawn*40;
     disc.position.set(camX-9+dawn*13,9.5*(1-dawn)+(2+dawn*5)*dawn,-55);disc.scale.setScalar(1.7+dawn*.6);o.halo.position.copy(disc.position);o.halo.position.z-=.2;
     kids.forEach((k,i)=>{const p=i===me?P:F,front=p.face>0?2:3,arm=k.limbs[front],other=k.limbs[5-front],g=torches[i],h=held[i];
-      k.position.z=trail(p.x)+(i?.22:-.18);
+      const wheel=LEVER.findIndex((x,n)=>Math.abs(p.x-x)<.8&&S1.own[n]===i&&!S1.rolled);
+      k.position.z=trail(p.x)+(wheel>=0?LZ[wheel]*.6:(i?.22:-.18));
       arm.rotation.set(-.75,0,0);arm.joint.rotation.set(-.95,0,0);
       if(g.parent!==arm.joint)arm.joint.add(g);g.position.set(0,-.3,.02);g.rotation.set(1.7,0,0);
       g.fire.visible=dawn<.6;flicker(g.fire,t+i*3);g.light.intensity=(2.2+Math.sin(t*15+i*2)*.18+Math.sin(t*37)*.1)*(1-dawn);
       const stick=!!S1.has[i],axe=axeOf(i)>=0&&hitsDone()<HITS;h.stick.visible=stick;h.axe.visible=axe;
       if(stick||axe){other.rotation.set(-.9,0,(front===2?1:-1)*.35);other.joint.rotation.set(-.7,0,0);
         for(const item of[h.stick,h.axe]){if(item.parent!==other.joint)other.joint.add(item);item.position.set(0,-.3,.05);item.rotation.set(1.2,0,0)}}
-      if(axe&&Date.now()-swung[i]<300){other.rotation.x=-2.4+(Date.now()-swung[i])/170}
+      // wind up high, then strike hard; a tired child stoops and pants
+      k.rotation.x=0;k.rotation.z=0;const w=(Date.now()-swung[i])/1000;
+      if(axe&&w<1){const lift=w<.5?-.7-2.1*Math.sin(w/.5*1.57):w<.64?-2.8+(w-.5)/.14*2.3:-.5-(w-.64)*.6;
+        for(const a of[arm,other]){a.rotation.set(lift,0,0);a.joint.rotation.set(-.35,0,0)}k.rotation.x=w<.5?-.14:.28}
+      else if(tired[i]&&Date.now()-tired[i]<7000&&hitsDone()<HITS){k.rotation.x=.3+Math.sin(t*7)*.05;for(const a of[arm,other]){a.rotation.set(-.15,0,0);a.joint.rotation.set(-.1,0,0)}}
       // sitting on the slide
       if(p.x>SLIDE&&p.x<SLIDE+8){k.position.y-=.28;for(const n of[0,1]){k.limbs[n].rotation.set(-1.5,0,0);if(k.limbs[n].joint)k.limbs[n].joint.rotation.set(.15,0,0)}}});
     mark.position.z=trail(P.x);
@@ -379,24 +436,31 @@ gl.render=(s,c)=>{
     o.knots.forEach((k,i)=>{const age=burnSeen?(Date.now()-burnSeen)/1000:0;k.flame.visible=S1.web[i]>=0&&(!S1.burnt||age<1);k.line.visible=!S1.burnt||age<.6;flicker(k.flame,t+i*2)});
     o.fire.visible=S1.fire;flicker(o.fire,t);o.glow.intensity=S1.fire?2+Math.sin(t*11)*.3:0;
     gates.forEach(g=>{const k=g.k,d=g.door,key=g.keys[0],z=trail(g.x);d.position.set(g.x,g.y,z);d.visible=k<.98;
-      if(key==='a'){d.position.z=z-k*6;d.rotation.z=Date.now()-Math.max(...swung)<150?Math.sin(t*60)*.03:0}
-      else if(key==='b'){d.position.set(g.x,g.y-k*.4,z-k*6);d.stone.rotation.x=-k*7}
+      if(key==='a'){d.position.z=z-k*6;d.rotation.z=Date.now()-shakeAt<250?Math.sin(t*60)*.035:0}
+      else if(key==='b'){d.position.set(g.x,g.y-k*.4,z-k*6);d.stone.rotation.x=-k*6}
       else if(key==='c'){const age=burnSeen?(Date.now()-burnSeen)/1000:0;d.visible=age<2.6;burnWeb(d,age);d.burn.forEach((f,i)=>flicker(f,t+i))}
       else if(key==='d')d.scale.setScalar(1-k*.9);
       else if(key==='f')d.position.y=g.y+k*3.6;
       else d.position.y=g.y-k*3.2});
+    // crocodiles cruise slowly; one swims over, then lunges
     const hunt=attack&&things.crocs.reduce((a,b)=>Math.abs(a.c.position.x-attack.p.x)<Math.abs(b.c.position.x-attack.p.x)?a:b);
-    o.crocs.forEach((k,i)=>{const angry=k===hunt,c=k.c.position;
-      const tx=angry?attack.p.x-1.2*k.c.scale.x:k.x0+Math.sin(t*.25+i*2)*1.6,tz=angry?trail(attack.p.x):k.z0;
-      c.x+=(tx-c.x)*(angry?.09:.02);c.z+=(tz-c.z)*(angry?.09:.02);c.y=-.25+Math.sin(t*2+i)*.03;
-      k.tail.forEach((s,n)=>s.rotation.y=Math.sin(t*(angry?14:2.6)+i-n*.65)*(.09+n*.02)+.09);
-      k.jaw.rotation.z=-(angry?.3+Math.abs(Math.sin(t*11))*.4:0);
+    o.crocs.forEach((k,i)=>{const angry=k===hunt,c=k.c.position;let m=0;
+      if(angry){if(!k.from)k.from=c.clone();m=Math.min(1,(Date.now()-attack.at)/2700);const e=m*m*(3-2*m);c.x=k.from.x+(attack.p.x-1.4*k.c.scale.x-k.from.x)*e;c.z=k.from.z+(trail(attack.p.x)-k.from.z)*e}
+      else{k.from=null;const tx=k.x0+Math.sin(t*.18+i*2)*1.8;if(Math.abs(tx-c.x)>.03)k.c.scale.x=tx>c.x?1:-1;c.x+=(tx-c.x)*.02;c.z+=(k.z0-c.z)*.02}
+      c.y=-.36+Math.sin(t*1.6+i)*.035+(m>.85?(m-.85)*1.6:0);k.c.rotation.z=Math.sin(t*1.6+i)*.02+(m>.85?(m-.85)*k.c.scale.x:0);
+      k.tail.forEach((s,n)=>s.rotation.y=Math.sin(t*(angry?6:2)+i-n*.6)*(.07+n*.022));
+      k.jaw.rotation.z=-(m>.85?.75:Math.max(0,Math.sin(t*.5+i*2))**6*.25);
       k.eyes.forEach(e=>{e.material.color.set(angry?'#ff2a1a':'#e8d03a');e.material.emissive.set(angry?'#c01008':'#8a7010')})});
-    o.rafts.forEach((r,i)=>r.position.y=Math.sin(t*2.2+i*1.3)*.035);
+    // floating logs sink a little and tilt under a child
+    o.rafts.forEach((r,i)=>{const q=FLOATS[i],on=[P,F].some(p=>p.x>q.a-.25&&p.x<q.b+.25&&Math.abs(p.y-q.top)<.1),st=RAFT.get(q),tilt=on&&st&&Date.now()-st.seen<200?st.tilt:on?Math.sin(t*2.3+i)*.6:0;
+      r.position.y+=((on?-.09:0)+Math.sin(t*2.2+i*1.3)*.04-r.position.y)*.12;r.rotation.z+=(-tilt*.13+Math.sin(t*1.7+i)*.02-r.rotation.z)*.15;r.rotation.x=Math.sin(t*1.9+i*2)*(on?.07:.025)});
+    for(let n=chips.length-1;n>=0;n--)if(Date.now()-chips[n].at>900)chips.splice(n,1);
+    o.chips.forEach((m,n)=>{const c=chips[n];m.visible=!!c;if(!c)return;const a=(Date.now()-c.at)/1000;m.position.set(c.x+c.vx*a,Math.max(.05,c.y+c.vy*a-6*a*a),c.z+c.vz*a);m.rotation.set(a*9+n,a*7,n)});
     o.axes.forEach((g,i)=>{const fall=litSeen?Math.min(1,(Date.now()-litSeen)/900):0;g.visible=S1.lit&&S1.axe[i]<0;g.position.y=.35+4.6*(1-fall*fall);g.rotation.z=(1-fall)*7});
     o.notches.forEach((n,i)=>n.visible=i<hitsDone()&&!open1());
-    o.levers.forEach((g,i)=>g.rotation.z=S1.rolled||Date.now()-S1.pull[i]<(solo?14000:2500)?-.6:.6);
+    o.levers.forEach((g,i)=>{g.rotation.z+=(-S1.turns[i]*6.283-g.rotation.z)*.08;g.pips.forEach((m,n)=>{m.material.color.set(n<S1.turns[i]?'#6affb0':'#3a3f44');m.material.emissive.set(n<S1.turns[i]?'#1a9a60':'#000000')})});
     o.pillars.forEach((m,i)=>m.material.emissive.set(plates[i].on?'#40ffb0':'#0a3020'));
+    const order=S1.code.join('');if(o.shown!==order){o.shown=order;o.signs.forEach((m,i)=>{m.material.map.dispose();m.material.map=signArt(S1.code[i],i)})}
     o.signs.forEach(m=>m.visible=S1.fire);
     const gy=.35+Math.sin(t*4)*.1;
     o.sticks.forEach((g,i)=>{g.visible=!S1.got[i];g.glint.position.y=gy;g.glint.scale.setScalar(.6+Math.sin(t*5+i)*.15)});
