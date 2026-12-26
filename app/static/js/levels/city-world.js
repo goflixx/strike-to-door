@@ -151,7 +151,7 @@ let cops=[];const oldBuild=build;build=function(n){TwinTrekExtras.clear();leaves
     return{g,x,i,limbs:[limb(-.14,.62,.62),limb(.14,.62,.62),limb(-.36,1.27,.58),limb(.36,1.27,.58)]}});
   holos=[[(PARK[0]+PARK[1])/2,2.7,-7,1],[33,5.6,-10,1.3],[87,5.6,-10,1.3]].map(([x,y,z,r])=>{const h=new THREE.Mesh(new THREE.IcosahedronGeometry(r*.8,1),new THREE.MeshBasicMaterial({color:'#39e8ff',wireframe:true,transparent:true,opacity:.7}));h.position.set(x,y,z);world.add(h);const ring=new THREE.Mesh(new THREE.TorusGeometry(r*1.15,.03,6,40),h.material);h.add(ring);ring.rotation.x=1.3;return h});
   steam=FOOD.flatMap(q=>Array.from({length:6},(_,i)=>{const p=M(ball(.09),'#ffffff',q[0]-2.7+(i%3)*.75,1.5,-5.9);p.material.transparent=true;p.material.opacity=.35;p.castShadow=false;return{p,i}}));
-  const names=['man','woman','grandpa','girl','couple','grandma','boy','dog','woman'];
+  const names=['man','woman','grandpa','girl','couple','grandma','boy','dog','woman'].map(n=>TwinTrekExtras.names().includes(n)?n:'man');
   for(let i=0;i<(LOW?5:9);i++){const c=TwinTrekExtras.spawn(names[i],world,{x:2+i*(LOW?23:13),z:i%2?-3.4:-4.5,range:1e9});c.dir=i%3?1:-1;people.push({c})}
   // patrol: two police cars parked with officers
   cops=[34,70].map(x=>{const m=car('#f4f6f8','BENZ');m.rotation.y=1.5708;m.position.set(x,0,-3);const t=plate('POLICE',1.4,'#12306b','#fff');t.position.set(.91,.72,0);t.rotation.y=1.5708;m.add(t);
