@@ -25,7 +25,7 @@ async function sync(){if(!user||syncing)return;syncing=true;let again=false;
   }catch{if(look)S.newLook=1}
   syncing=false;if(again)sync()}
 fetch('/api/me?who='+encodeURIComponent(S.who||'')).then(r=>r.json()).then(d=>{if(d.gone){wipe();return location.reload()}user=d.name;uid=d.id;utag=d.tag;if(!user)return forget();
-  if(store.uid!==uid)store={uid};store.name=user;stash();warm();
+  if(store.uid!==uid)store={uid};store.name=user;stash();prefetch();
   inbox();
   if(S.who&&S.who!==uid){Object.assign(S,{coins:0,own:[],look:{},add:0,newLook:0,who:''});try{localStorage.removeItem('adv')}catch{}pick=null;keep();cards();dress(0,S.look)}
   sync()}).catch(()=>{});
@@ -128,7 +128,7 @@ function openMessages(){$('prof').classList.add('msgs');showChat(null);const kno
   if(known&&store.social)drawChats(store.social);else{$('clist').replaceChildren(...(known?[empty('Loading…')]:[]));$('rlist').replaceChildren()}
   $('pmsg').textContent=known?'':'Sign in to send messages.';if(!$('prof').open)$('prof').showModal();if(known)loadChats().catch(oops)}
 // fetch the lists as soon as the game opens, before anyone taps
-function warm(){getSocial().catch(()=>{});api('card').then(d=>{store.card=d;stash()}).catch(()=>{})}
+function prefetch(){getSocial().catch(()=>{});api('card').then(d=>{store.card=d;stash()}).catch(()=>{})}
 // a click on every button (the move and jump pads keep their own game sounds). On the first tap the phone
 // is still switching audio on, so the click waits for that
 const clickSound=()=>tone(900,.09,'triangle',.6,500);
