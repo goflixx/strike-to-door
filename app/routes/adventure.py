@@ -96,8 +96,11 @@ async def adv(ws: WebSocket):
                 return await send(ws, {"t": "error", "msg": "That room is on another map.", "map": r["map"]})
         old = rooms[code]["seats"][me] if code in rooms and me in (0, 1) else None
         # a returning player takes their seat back from their own dead connection
-        if code not in rooms or me not in (0, 1) or (old and not (back and rooms[code]["who"][me] == sid)):
-            return await send(ws, {"t": "error", "msg": "Room not found or full."})
+        # closed: the host cancelled (room removed), or left before anyone joined
+        if code not in rooms or (me == 1 and not back and not rooms[code]["seats"][0]):
+            return await send(ws, {"t": "error", "msg": "This room is closed. You can't join.", "closed": True})
+        if me not in (0, 1) or (old and not (back and rooms[code]["who"][me] == sid)):
+            return await send(ws, {"t": "error", "msg": "This room is full."})
         room = rooms[code]
         ws.state.link = Link(ws)
         room["seats"][me], room["who"][me] = ws, sid
