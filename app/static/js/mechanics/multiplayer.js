@@ -112,7 +112,8 @@ function connect(code,again,open){
     else if(m.t==='level')next(m.n);
     else if(m.t==='box'&&m.level===level&&crates[m.i])Object.assign(crates[m.i],{x:m.x,y:m.y,by:m.by});
     else if(m.t==='left'){gone=true;room='';playing=false;say('Your friend left the game.')}
-    else if(m.t==='error'){ws.onclose=null;room='';playing=false;say(m.map===undefined?m.msg:otherMap(m.map))}}}
+    else if(m.t==='error'){ws.onclose=null;room='';playing=false;say(m.map===undefined?m.msg:otherMap(m.map));
+      if(m.closed){$('info').querySelector('p').textContent=m.msg;$('info').showModal()}}}}
 $('create').onclick=()=>connect('');$('join').onclick=()=>$('code').value.trim()?connect($('code').value.trim()):say('Type the room code.');
 $('solo').onclick=()=>{room='';if(ws){ws.onclose=null;ws.close()}solo=true;gone=false;me=0;go(pick)};
 const heightAt=x=>(LEVELS[level].p.find(q=>q.t==='g'&&x>=q.a&&x<=q.b)||{}).top;
