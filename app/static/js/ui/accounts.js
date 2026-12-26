@@ -1,9 +1,9 @@
-let user=null,uid=null,utag=null,syncing=false;
+let store=(()=>{try{return JSON.parse(localStorage.getItem('ttc'))||{}}catch{return {}}})();
+let user=store.name||null,uid=store.uid||null,utag=store.tag||null,syncing=false;
 const wipe=()=>{try{localStorage.removeItem('tt');localStorage.removeItem('adv');localStorage.removeItem('ttc')}catch{}};
 // the last friend lists stay on this device, so they show at once while the server is asked again
-let store=(()=>{try{return JSON.parse(localStorage.getItem('ttc'))||{}}catch{return {}}})();
 const stash=()=>{try{localStorage.setItem('ttc',JSON.stringify(store))}catch{}};
-const forget=()=>{store={};try{localStorage.removeItem('ttc')}catch{}};
+const forget=()=>{store={};user=null;uid=null;utag=null;try{localStorage.removeItem('ttc')}catch{}};
 const chatCache={};let socialNow=null;
 const getSocial=()=>socialNow||(socialNow=api('social').then(d=>{store.social=d;stash();return d}).finally(()=>socialNow=null));
 function askDelete(){$('delpw').value=$('delmsg').textContent='';$('del').showModal()}
@@ -24,11 +24,27 @@ async function sync(){if(!user||syncing)return;syncing=true;let again=false;
     cards();keep();again=!!(S.add||S.newLook||saved()>d.level)
   }catch{if(look)S.newLook=1}
   syncing=false;if(again)sync()}
-fetch('/api/me?who='+encodeURIComponent(S.who||'')).then(r=>r.json()).then(d=>{if(d.gone){wipe();return location.reload()}user=d.name;uid=d.id;utag=d.tag;if(!user)return forget();
-  if(store.uid!==uid)store={uid};store.name=user;stash();prefetch();
-  inbox();
-  if(S.who&&S.who!==uid){Object.assign(S,{coins:0,own:[],look:{},add:0,newLook:0,who:''});try{localStorage.removeItem('adv')}catch{}pick=null;keep();cards();dress(0,S.look)}
-  sync()}).catch(()=>{});
+function updateAccountUi(){
+  const nameEl=$('aName'),authEl=$('sAuth'),delEl=$('sDel');
+  if(nameEl)nameEl.textContent=user||'Guest';
+  if(authEl)authEl.textContent=user?'Sign out':'Sign in';
+  if(delEl)delEl.hidden=!user;
+}
+function checkMe(){
+  fetch('/api/me?who='+encodeURIComponent(S.who||'')).then(r=>r.json()).then(d=>{
+    if(d.gone){forget();wipe();updateAccountUi();return location.reload()}
+    user=d.name||null;uid=d.id||null;utag=d.tag||null;
+    if(!user){forget();updateAccountUi();return}
+    store={uid,name:user,tag:utag};stash();updateAccountUi();prefetch();
+    inbox();
+    if(S.who&&S.who!==uid){Object.assign(S,{coins:0,own:[],look:{},add:0,newLook:0,who:''});try{localStorage.removeItem('adv')}catch{}pick=null;keep();cards();dress(0,S.look)}
+    sync();
+  }).catch(()=>{
+    if(store.name){user=store.name;uid=store.uid;utag=store.tag||'';updateAccountUi()}
+  });
+}
+checkMe();
+addEventListener('online',checkMe);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 setInterval(()=>{if(!playing&&!document.hidden)sync()},15000);
 async function signInOut(){if(!user)return location.href='/login';await sync();await fetch('/api/logout',{method:'POST'});forget();

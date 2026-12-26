@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TwinTrek</string>
+    <string name="brand_prefix">Twin</string>
+    <string name="brand_suffix">Trek</string>
+    <string name="loading_status">Loading TwinTrek…</string>
+    <string name="loading_progress_desc">Loading game progress</string>
+
+    <string name="error_title">Connection Problem</string>
+    <string name="error_offline_message">Unable to reach TwinTrek right now. Check your internet connection and try again.</string>
+    <string name="error_server_message">TwinTrek server returned an error. Please try again in a moment.</string>
+    <string name="error_ssl_message">Could not verify a secure HTTPS connection to TwinTrek. Check your device date, time, or network and try again.</string>
+    <string name="error_renderer_message">The game display was interrupted. Tap Retry to reload TwinTrek.</string>
+    <string name="retry">Retry</string>
+    <string name="open_in_browser_error">No app available to open this link.</string>
+
+    <string name="offline_mode_notice">Offline mode: Solo Mode is ready. Online features need internet.</string>
+    <string name="internet_required_feature">Internet connection required for this feature.</string>
+    <string name="back_online_prompt">Back online. Connect to sync progress and use online features.</string>
+    <string name="connect_online">Connect</string>
+
+    <string name="exit_title">Leave TwinTrek?</string>
+    <string name="exit_message">Are you sure you want to close the game?</string>
+    <string name="exit_confirm">Exit</string>
+    <string name="exit_cancel">Stay</string>
+
+    <string name="mic_permission_denied">Microphone permission denied. Voice chat is disabled until allowed in Settings.</string>
+</resources>

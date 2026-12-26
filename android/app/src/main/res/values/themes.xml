@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.TwinTrek" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/twintrek_accent</item>
+        <item name="colorOnPrimary">@color/twintrek_surface</item>
+        <item name="android:colorBackground">@color/twintrek_bg</item>
+        <item name="android:windowBackground">@color/twintrek_bg</item>
+    </style>
+
+    <style name="Theme.TwinTrek.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/twintrek_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/twintrek_surface</item>
+        <item name="postSplashScreenTheme">@style/Theme.TwinTrek</item>
+    </style>
+</resources>

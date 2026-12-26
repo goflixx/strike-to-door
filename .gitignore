@@ -1,3 +1,54 @@
+# Android & Gradle Build Outputs
+build/
+**/build/
+android/build/
+android/app/build/
+/local.properties
+android/local.properties
+.gradle/
+android/.gradle/
+.kotlin/
+android/.kotlin/
+.externalNativeBuild/
+.cxx/
+/captures/
+
+# Binary & Package Artifacts
+*.apk
+*.aab
+*.dex
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.aar
+
+# Signing Keys, Keystores & Passwords (STRICT EXCLUSIONS)
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+*.crt
+keystore.properties
+
+# Python & Environment Files
 __pycache__/
 *.py[cod]
+*$py.class
 .venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+
+# IDE & Personal Files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.swp
+
+# Artifacts & Local Logs
+.artifacts/
+scratch/
+*.log

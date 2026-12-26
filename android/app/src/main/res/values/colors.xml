@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="twintrek_bg">#12372A</color>
+    <color name="twintrek_bg_deep">#0C2555</color>
+    <color name="twintrek_accent">#FFB422</color>
+    <color name="twintrek_text_primary">#FFFFFF</color>
+    <color name="twintrek_text_secondary">#C9DBD4</color>
+    <color name="twintrek_surface">#0D1E27</color>
+    <color name="twintrek_progress_track">#33FFFFFF</color>
+</resources>

@@ -1,0 +1,72 @@
+/* Play button: same wooden style as Shop and Settings, just a bit bigger */
+body #art #aPlay{scale:.7}
+body #art #aPlay>svg.lf{display:none}
+body #art #aPlay:hover{filter:brightness(1.08)}
+body #art #aPlay:active{translate:0 .4cqw}
+/* Settings */
+#set{width:min(360px,90vw);padding:18px;border:1px solid #ffffff24;border-radius:24px;background:linear-gradient(#183544,#0d1e27);box-shadow:0 24px 60px #000a;font-size:24px}
+#set button{display:flex;align-items:center;gap:12px;margin:8px 0;padding:12px 16px;text-align:left;border:1px solid #ffffff1f;border-radius:14px;background:#ffffff12;color:#fff;box-shadow:none;font-size:16px}
+#set button:hover,#set button:focus-visible{background:#ffffff24;outline:2px solid #ffc861}
+#sMus::before{content:'🎵'}#sFx::before{content:'🔔'}#sPads::before{content:'🎮'}#sAuth::before{content:'👤'}#sInst::before{content:'📲'}#sDel::before{content:'🗑️'}
+#set #sDel{color:#ff9b9b}#set #sPads[hidden],#set button[hidden]{display:none}
+#set form button{justify-content:center;background:#ffc861;color:#3d1c06}
+/* Friends and chat */
+.who::before{content:'';display:none}#flist p.on .who small,#cname small.on{color:#4ade80}#flist p.off .who small,#cname small.off{color:#ff6b6b}
+#flist p:is(.on,.off) .who::before{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:#22c55e}#flist p.off .who::before{background:#ef4444}
+#flist p,#found p,#reqs p{border:1px solid #ffffff1f;border-radius:16px}
+#cname small{display:block;font-size:11px;font-weight:400;color:#9fb6c0}
+#clog{height:300px;gap:8px;border:1px solid #ffffff1f;border-radius:18px;background:radial-gradient(#ffffff0d 1px,#0000 1.5px) 0 0/18px 18px,#0a151c}
+#clog p{padding:8px 12px 5px;border:2px solid #5eb8d9;border-radius:18px 18px 18px 4px;background:#173441;font-size:14px;white-space:pre-wrap}
+#clog p.mine{border-color:#ff9ecb;border-radius:18px 18px 4px 18px;background:#4a2440}
+#clog p.empty{align-self:center;border:0;background:none}
+#clog small{text-align:right;font-size:10px;color:#b9cdd6}#clog i{margin-left:5px;font-style:normal;letter-spacing:-3px;color:#b9cdd6}#clog i.seen{color:#4ade80}
+#emo{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}#emo[hidden]{display:none}#prof #emo button{padding:5px 8px;font-size:20px}
+#prof #ctext{border-radius:22px}#prof #csend,#prof #emob{border-radius:22px}
+/* stop the phone treating game touches as scroll or zoom */
+.pad{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* Message button, chat list, small emoji keyboard */
+#art #aMsg{box-sizing:border-box;padding:0}
+#art #aMsg .mi{width:3cqw;height:3cqw}
+#aMsgNew{position:absolute;right:-.6cqw;top:-.9cqw;min-width:1.8cqw;border-radius:2cqw;background:#e0343f;color:#fff;font-size:1.3cqw}
+#prof.msgs[open]{display:flex;flex-direction:column;width:min(620px,94vw);height:min(360px,92vh);height:min(360px,92dvh);max-height:none;overflow:hidden}
+#prof.msgs aside,#prof.msgs section>:not(#acc):not(#pmsg),#prof.msgs #acc>:not(#chats):not(#chat),#prof:not(.msgs) #chats{display:none}
+#prof #clist button.convo{display:flex;gap:10px;align-items:center;width:100%;margin:6px 0;text-align:left}
+#clist .who,#rlist .who{flex:1;min-width:0}#clist small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:400;color:#9fb6c0}
+#clist b{padding:1px 8px;border-radius:20px;background:#22c55e;color:#06250f}
+#emo{display:grid;grid-template-columns:repeat(8,1fr);gap:0;max-height:108px;overflow-y:auto;touch-action:pan-y}
+#prof #emo button{padding:4px 0;border:0;background:none;font-size:20px}
+/* small popup for landscape phones: only the chat list or messages scroll */
+#prof.msgs section,#prof.msgs #acc,#prof.msgs #chats,#prof.msgs #chat{flex:1;min-height:0;display:flex;flex-direction:column}
+#prof.msgs section{padding:10px 12px}
+#prof.msgs #acc[hidden],#prof.msgs #chats[hidden],#prof.msgs #chat[hidden]{display:none}
+#prof.msgs h4{margin:0 40px 6px 0;line-height:32px}
+#prof.msgs #chat .head{margin:0 40px 6px 0}
+#prof.msgs #cname{line-height:1.2}
+#prof.msgs #clog{flex:1;height:auto;min-height:0;overflow-y:auto;touch-action:pan-y}
+#prof.msgs #clog{margin:0 0 6px}
+#prof.msgs #emo{flex:none;max-height:72px;margin:0 0 4px}
+#prof.msgs .find{flex:none;gap:6px}
+#prof.msgs .find button,#prof.msgs #ctext{box-sizing:border-box;height:38px;margin:0}
+#prof.msgs .find button{padding:0 14px}
+#prof.msgs #emob{width:42px;padding:0;font-size:20px;line-height:1}
+#prof.msgs #pmsg{margin:4px 0 0}#prof.msgs #pmsg:empty{display:none}
+/* Friends and Recently played side by side */
+.pav{width:34px;height:34px;flex-shrink:0;border-radius:50%;background:#24404f;object-fit:cover}
+#prof.msgs .cols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+#prof.msgs .cols>div{min-height:0;display:flex;flex-direction:column}
+#prof h5{margin:0 0 4px;font:600 12px Outfit,sans-serif;color:#9fb6c0}
+#clist,#rlist{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y}
+#rlist p,#recent p,#clist p{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:6px 0;padding:7px 8px;border:1px solid #ffffff1f;border-radius:14px;background:#152833}
+#rlist .acts,#clist .acts,#recent .acts{margin-left:auto}
+#prof .acts button{padding:6px 10px;font-size:12px}
+#prof #rlist p.empty,#prof #clist p.empty,#prof #recent p.empty{display:block;border:0;background:none}
+#reqs p .who,#recent p .who,#found p .who{flex:1;min-width:0}
+/* while the game's keyboard is open, the chat sits in the space above it */
+#prof.msgs.kb[open]{margin:4px auto auto;height:calc(100vh - var(--kb) - 12px);height:calc(100dvh - var(--kb) - 12px)}
+#prof.msgs.kb section{padding:6px 10px}
+#prof.msgs.kb #chat .head{margin-bottom:4px}
+#prof.msgs.kb #clog{margin-bottom:4px;padding:6px}
+#prof.msgs.kb #emo{max-height:40px}
+body.typing #vcBox{top:4px;padding:8px}
+body.typing #vcQuick{display:none}
+body.typing #vcLog{height:min(130px,calc(100dvh - var(--kb) - 80px))}
