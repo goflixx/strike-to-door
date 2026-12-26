@@ -51,7 +51,7 @@ body #art #aPlay:active{translate:0 .4cqw}
 #prof.msgs #emob{width:42px;padding:0;font-size:20px;line-height:1}
 #prof.msgs #pmsg{margin:4px 0 0}#prof.msgs #pmsg:empty{display:none}
 /* Friends and Recently played side by side */
-.av{width:34px;height:34px;flex-shrink:0;border-radius:50%;background:#24404f;object-fit:cover}
+.pav{width:34px;height:34px;flex-shrink:0;border-radius:50%;background:#24404f;object-fit:cover}
 #prof.msgs .cols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 #prof.msgs .cols>div{min-height:0;display:flex;flex-direction:column}
 #prof h5{margin:0 0 4px;font:600 12px Outfit,sans-serif;color:#9fb6c0}
