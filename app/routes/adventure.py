@@ -149,8 +149,9 @@ def pal(mine, theirs):   # the other player, for the friend request
     a, b = (auth.db().users.find_one({"name": auth.user_name(x)}) for x in (mine, theirs))
     if not a or not b or a["_id"] == b["_id"]:
         return None
-    friend = b["_id"] in a.get("friends", []) and a["_id"] in b.get("friends", [])
-    return {"id": str(b["_id"]), "name": b["name"], "friend": friend}
+    auth.met(a, b)   # remembered in this player's Recently played
+    state = auth.link(a, b)
+    return {"id": str(b["_id"]), "name": b["name"], "friend": state == "friends", "state": state}
 
 
 waiting = {}   # public waiting room: id -> player
@@ -177,7 +178,10 @@ async def lobby(ws: WebSocket):
             t, other = m.get("t"), waiting.get(str(m.get("id")))
             if not other or other is me or other["map"] != me["map"]:
                 continue
-            if t == "invite":
+            if t == "cancel":
+                me["asked"].discard(str(m["id"]))
+                await send(other["ws"], {"t": "cancelled", "id": key})
+            elif t == "invite":
                 me["asked"].add(str(m["id"]))
                 await send(other["ws"], {"t": "invite", "id": key, "name": name})
             elif t == "decline" and key in other["asked"]:
