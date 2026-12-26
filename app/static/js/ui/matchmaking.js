@@ -41,6 +41,9 @@ $('pub').onclick=()=>{
     else if(m.t==='error'){close();say(m.msg)}}};
 $('back').addEventListener('click',()=>{close();show(card,false)});
 
+// joining from a chat invite
+window.joinByCode=code=>{connecting('Joining your friend…',()=>{if(ws){ws.onclose=null;ws.close()}room='';unjoin()});connect(code)};
+
 // friend request after a match
 let pal=null,asked=false;
 const tell=text=>{$('info').querySelector('p').textContent=text;$('info').showModal()};
