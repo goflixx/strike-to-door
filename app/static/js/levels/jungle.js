@@ -12,7 +12,6 @@ window.TwinTrekLevels.push(course('The Moonless Jungle','dusk',k=>{
   task(30,'c');                                                     // 4: four spiders
   task(26,'d');                                                     // 5: the abandoned camp
   task(16,'e');                                                     // 6: the totems
-  beasts();                                                         // three tigers
   // 7: the cave door, the slide, then morning
-  k.ground(22,0);k.check(20);k.plate('f',14);k.gate(11,'f');k.plate('f',8);k.check(4.5);
+  k.ground(22,0);k.check(20);k.gate(11,'f');k.check(4.5);
   k.gap(8);k.ground(20,-3);k.check(17)}));
