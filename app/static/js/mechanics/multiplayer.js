@@ -5,7 +5,8 @@ function lobby(code){let e=$('lobby');if(!e){if(!code)return;e=document.createEl
   e.querySelector('b').before(mapTag(pick));
   const [copy,cancel,msg]=e.querySelectorAll('button');msg.onclick=()=>openMessages();
   copy.onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(code).then(()=>copy.textContent='Copied');
-  cancel.onclick=()=>{lobby();$('back').onclick()}}
+  // back to the maps screen, not the home screen
+  cancel.onclick=()=>{send({t:'exit'});room='';if(ws){ws.onclose=null;ws.close()}lobby();$('code').value='';openPlay();$('msg').textContent='Two friends, one forest. Reach the gate together.'}}
 function say(text){lobby();$('menu').classList.remove('won');document.body.classList.remove('playing');$('msg').textContent=text;$('menu').hidden=false}
 function go(n){lobby();$('menu').classList.remove('won');playing=false;build(n);$('sw').hidden=!solo;playing=true;document.body.classList.add('playing');$('menu').hidden=true}
 function finish(n){
