@@ -111,15 +111,15 @@ body.playing #update{visibility:hidden}
 
 html{background:#12372a}
 #lobby .lmsg{z-index:1;position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px))}
-#kb{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);width:min(440px,96vw);padding:4px;border-radius:12px;background:#152833f2;z-index:30}
+#kb{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);box-sizing:border-box;width:min(560px,96vw);padding:4px;border-radius:12px;background:#152833f2;z-index:30}
+#kb[hidden]{display:none}
 #kb div{display:flex;gap:4px;margin:3px 0}
-#prof #kb button{flex:1;min-width:0;padding:6px 0}
-#prof.kb{margin-top:4px;max-height:calc(100% - 225px)}
+html #kb button{flex:1;min-width:0;height:min(30px,7dvh);margin:0;padding:0;border-radius:8px;border:1px solid #ffffff2a;background:#1b313e;color:#fff;box-shadow:none;text-shadow:none;font:600 14px Outfit,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+html #kb button:active{background:#f2a93b;color:#241602}
 #update{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:30;display:flex;gap:10px;align-items:center;white-space:nowrap;padding:8px 8px 8px 16px;border-radius:10px;background:#1c1f24;color:#f2f2f2;border:1px solid #ffffff1f;box-shadow:0 6px 20px #0006;font:500 14px Outfit,sans-serif}
 #update[hidden]{display:none!important}
 #update button{all:unset;cursor:pointer;padding:7px 14px;border-radius:7px;font:600 13px Outfit,sans-serif;color:#b8bec6}
 #update #up-now{background:#f2f2f2;color:#111}
-#kbv{margin:0 0 3px;padding:6px 10px;border-radius:8px;background:#0a151c;color:#fff;font:15px Outfit,sans-serif;max-height:2.6em;overflow:auto;overflow-wrap:anywhere}
 #lobby button:not(.lmsg){background:#1c1f24;color:#f2f2f2;border:1px solid #ffffff33;border-radius:8px;box-shadow:none;padding:9px 18px;font:600 14px Outfit,sans-serif}
 #lobby .lmsg{display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%;background:linear-gradient(#ffb93c,#e8860f);color:#4a1f05;border:3px solid #6b3305}
 /* smaller in-game mic, chat and sound buttons that do not overlap */
@@ -143,7 +143,7 @@ html #sndbox button{all:unset;cursor:pointer;min-width:130px;padding:10px 14px;b
 #sure button{all:unset;cursor:pointer;min-width:80px;padding:9px 0;border-radius:8px;background:#ffffff14;font-weight:600}
 #sure button[value=yes]{background:#f2f2f2;color:#111}
 /* private room, public waiting room and friend request: one button size and style */
-#lobby button:not(.lmsg),#waiting button,#frq button{box-sizing:border-box;min-width:150px;height:44px;margin:0;padding:0 18px;border-radius:12px;border:1px solid #ffffff30;background:#132a36;color:#f4f7f5;box-shadow:0 3px 8px #0006;text-shadow:none;font:600 15px Outfit,sans-serif;cursor:pointer}
+#lobby button:not(.lmsg),#waiting button,#joining button,#frq button{box-sizing:border-box;min-width:150px;height:44px;margin:0;padding:0 18px;border-radius:12px;border:1px solid #ffffff30;background:#132a36;color:#f4f7f5;box-shadow:0 3px 8px #0006;text-shadow:none;font:600 15px Outfit,sans-serif;cursor:pointer}
 #lobby button.go,#waiting button.go{background:#f2a93b;border-color:#f2a93b;color:#241602;font-weight:800}
 .btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.btns:empty{display:none}
 #waiting h2,#waiting p{margin:0}#waiting>*{flex-shrink:0}#waiting{justify-content:safe center!important;padding:12px 0;box-sizing:border-box}#waiting p+.btns{margin-top:10px}
