@@ -1,5 +1,11 @@
 let user=null,uid=null,utag=null,syncing=false;
-const wipe=()=>{try{localStorage.removeItem('tt');localStorage.removeItem('adv')}catch{}};
+const wipe=()=>{try{localStorage.removeItem('tt');localStorage.removeItem('adv');localStorage.removeItem('ttc')}catch{}};
+// the last friend lists stay on this device, so they show at once while the server is asked again
+let store=(()=>{try{return JSON.parse(localStorage.getItem('ttc'))||{}}catch{return {}}})();
+const stash=()=>{try{localStorage.setItem('ttc',JSON.stringify(store))}catch{}};
+const forget=()=>{store={};try{localStorage.removeItem('ttc')}catch{}};
+const chatCache={};let socialNow=null;
+const getSocial=()=>socialNow||(socialNow=api('social').then(d=>{store.social=d;stash();return d}).finally(()=>socialNow=null));
 function askDelete(){$('delpw').value=$('delmsg').textContent='';$('del').showModal()}
 $('delno').onclick=()=>$('del').close();
 $('delyes').onclick=async()=>{const b=$('delyes');b.disabled=true;
@@ -18,13 +24,14 @@ async function sync(){if(!user||syncing)return;syncing=true;let again=false;
     cards();keep();again=!!(S.add||S.newLook||saved()>d.level)
   }catch{if(look)S.newLook=1}
   syncing=false;if(again)sync()}
-fetch('/api/me?who='+encodeURIComponent(S.who||'')).then(r=>r.json()).then(d=>{if(d.gone){wipe();return location.reload()}user=d.name;uid=d.id;utag=d.tag;if(!user)return;
+fetch('/api/me?who='+encodeURIComponent(S.who||'')).then(r=>r.json()).then(d=>{if(d.gone){wipe();return location.reload()}user=d.name;uid=d.id;utag=d.tag;if(!user)return forget();
+  if(store.uid!==uid)store={uid};store.name=user;stash();warm();
   inbox();
   if(S.who&&S.who!==uid){Object.assign(S,{coins:0,own:[],look:{},add:0,newLook:0,who:''});try{localStorage.removeItem('adv')}catch{}pick=null;keep();cards();dress(0,S.look)}
   sync()}).catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 setInterval(()=>{if(!playing&&!document.hidden)sync()},15000);
-async function signInOut(){if(!user)return location.href='/login';await sync();await fetch('/api/logout',{method:'POST'});
+async function signInOut(){if(!user)return location.href='/login';await sync();await fetch('/api/logout',{method:'POST'});forget();
   if(S.who&&!S.add)try{localStorage.removeItem('tt');localStorage.removeItem('adv')}catch{}location.reload()}
 // Chrome tab: first tap hides the address bar; Install appears when Chrome allows it
 addEventListener('pointerup',()=>{if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement&&!matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches)immersive()});
@@ -39,7 +46,8 @@ const oops=e=>$('pmsg').textContent=e.message;
 const el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
 // friend actions redraw whichever screen is open; the button is off meanwhile, so nothing is sent twice
 const refresh=()=>$('prof').classList.contains('msgs')?loadChats():card();
-const post=(path,id,b)=>{if(b)b.disabled=true;return api(path,{id}).then(refresh).catch(e=>{if(b)b.disabled=false;oops(e)})};
+const post=(path,id,b)=>{const was=b&&b.textContent;if(b){b.disabled=true;b.textContent='Please wait…'}
+  return api(path,{id}).then(()=>{socialNow=null;return refresh()}).catch(e=>{if(b){b.disabled=false;b.textContent=was}oops(e)})};
 function row(name,note,actions,pic){const p=el('p',''),who=el('span',name,'who'),acts=el('span','','acts');if(note)who.append(el('small',note));
   for(const [label,fn,cls] of actions){const b=el('button',label,cls);b.type='button';if(fn)b.onclick=()=>fn(b);else b.disabled=true;acts.append(b)}
   if(pic)p.append(pic);p.append(who,acts);return p}
@@ -59,7 +67,10 @@ const empty=text=>el('p',text,'empty');
 let fresh={new:0,requests:0};
 function badge(n){fresh=n;for(const [id,v,t] of [['aNew',n.requests,' new'],['aMsgNew',n.new,'']]){const b=$(id);if(b){b.textContent=v+t;b.hidden=!v}}}
 const inbox=()=>user&&api('inbox').then(badge).catch(()=>{});
-async function card(){const [d,s]=await Promise.all([api('card'),api('social')]);$('pa').value=d.age||'';$('sage').textContent=d.age||'–';
+async function card(){
+  if(store.card&&store.social)drawCard(store.card,store.social);else $('flist').replaceChildren(empty('Loading…'));
+  const [d,s]=await Promise.all([api('card'),getSocial()]);store.card=d;stash();drawCard(d,s)}
+function drawCard(d,s){$('pa').value=d.age||'';$('sage').textContent=d.age||'–';
   $('reqbox').hidden=!d.requests.length;
   $('reqs').replaceChildren(...d.requests.map(askRow));
   $('flist').replaceChildren(...d.friends.map(f=>{const acts=[[f.mutual?'Remove':'Cancel request',b=>{if(f.mutual&&b.textContent==='Remove')b.textContent='Confirm remove';else post('unfriend',f.id,b)},'quiet']];
@@ -76,13 +87,18 @@ function status(f){if(f.online)return 'Online';if(!f.seen)return 'Offline';
 function bubble(m){const p=el('p','',m.mine?'mine':''),meta=el('small',clock(m.at));
   if(m.mine){const t=el('i',m.state==='sending'?'🕓':m.state==='sent'?'✓':'✓✓',m.state);t.title=m.state;meta.append(t)}p.append(el('span',m.text),meta);return p}
 const toEnd=()=>$('clog').scrollTop=$('clog').scrollHeight;
-async function loadChat(){const id=chat;if(!id)return;const d=await api('messages?friend='+id);if(chat!==id)return;
+async function loadChat(){const id=chat;if(!id)return;const d=await api('messages?friend='+id);chatCache[id]=d;if(chat!==id)return;
+  drawChat(d)}
+function drawChat(d){
   $('cname').replaceChildren(el('span',d.name),el('small',status(d),d.online?'on':'off'));
   const key=JSON.stringify(d.messages);if(key===chatSeen)return;chatSeen=key;
   $('clog').replaceChildren(...d.messages.map(bubble));
   if(!d.messages.length)$('clog').replaceChildren(empty('No messages yet. Say hello 👋'));toEnd();inbox()}
 function showChat(id){$('ctext').blur();chat=id;chatSeen='';$('chat').hidden=!id;$('social').hidden=$('chats').hidden=!!id;$('pmsg').textContent='';$('clog').replaceChildren();$('cname').textContent='';const l=$('lobby');$('ctext').value=id&&l&&!l.hidden?'Join my private room. Code: '+l.dataset.code:''}
-const openChat=id=>{showChat(id);loadChat().then(()=>$('chat').scrollIntoView({block:'nearest'})).catch(oops)};
+const openChat=id=>{showChat(id);
+  const old=chatCache[id],f=store.social?.friends.find(x=>x.id===id);
+  if(old)drawChat(old);else{if(f)$('cname').textContent=f.name;$('clog').replaceChildren(empty('Loading…'))}
+  loadChat().then(()=>$('chat').scrollIntoView({block:'nearest'})).catch(oops)};
 for(const e of '😀 😂 🤣 😊 😍 🥰 😘 😎 🤔 😴 😢 😭 😡 😱 🤯 🥳 👍 👎 👏 🙏 💪 👋 ❤️ 💔 🔥 🎉 ⭐ 🎲 🏆 🌳 🚪 😜'.split(' ')){const b=el('button',e);b.type='button';b.onclick=()=>{$('emo').hidden=true;sendChat(e)};$('emo').append(b)}
 $('emob').onclick=()=>$('emo').hidden=!$('emo').hidden;
 // faster refresh while a chat is open, and an online heartbeat during play
@@ -97,7 +113,8 @@ function sendChat(text,typed){const b=$('csend'),id=chat;if(!text||b.disabled||!
     .catch(e=>{p.remove();if(typed&&chat===id&&!$('ctext').value)$('ctext').value=text;oops(e)}).finally(()=>b.disabled=false)}
 $('csend').onclick=()=>sendChat($('ctext').value.trim(),true);
 $('csend').onpointerdown=e=>e.preventDefault(); // keeps the phone keyboard open
-async function loadChats(){const d=await api('social');
+async function loadChats(){drawChats(await getSocial())}
+function drawChats(d){
   const convo=f=>{const p=el('button','','convo '+(f.online?'on':'off')),who=el('span',f.name,'who');p.type='button';
     who.append(el('small',f.text?(f.mine?'You: ':'')+f.text:'Say hello 👋'));p.append(avatar(f),who);
     if(f.unread)p.append(el('b',f.unread));p.onclick=()=>openChat(f.id);return p};
@@ -107,8 +124,17 @@ async function loadChats(){const d=await api('social');
   $('rlist').replaceChildren(...d.recent.map(recentRow));
   if(!d.recent.length)$('rlist').replaceChildren(empty('Players you meet online appear here.'));
   inbox()}
-function openMessages(){$('prof').classList.add('msgs');showChat(null);$('acc').hidden=!user;$('clist').replaceChildren();$('rlist').replaceChildren();
-  $('pmsg').textContent=user?'':'Sign in to send messages.';if(!$('prof').open)$('prof').showModal();if(user)loadChats().catch(oops)}
+function openMessages(){$('prof').classList.add('msgs');showChat(null);const known=user||store.name;$('acc').hidden=!known;
+  if(known&&store.social)drawChats(store.social);else{$('clist').replaceChildren(...(known?[empty('Loading…')]:[]));$('rlist').replaceChildren()}
+  $('pmsg').textContent=known?'':'Sign in to send messages.';if(!$('prof').open)$('prof').showModal();if(known)loadChats().catch(oops)}
+// fetch the lists as soon as the game opens, before anyone taps
+function warm(){getSocial().catch(()=>{});api('card').then(d=>{store.card=d;stash()}).catch(()=>{})}
+// a click on every button (the move and jump pads keep their own game sounds). On the first tap the phone
+// is still switching audio on, so the click waits for that
+const clickSound=()=>tone(900,.09,'triangle',.6,500);
+addEventListener('click',e=>{const b=e.target.closest?.('button,[role=button]');
+  if(!b||b.classList.contains('pad')||S.sound===false||!ac)return;
+  if(ac.state==='running')clickSound();else ac.resume().then(clickSound).catch(()=>{})},true);
 $('ctext').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')$('csend').click()};
 setInterval(()=>{if(document.hidden||(playing&&!$('prof').open))return;if($('prof').open&&chat)loadChat().catch(oops);else if($('prof').open&&user&&$('prof').classList.contains('msgs'))loadChats().catch(oops);else inbox()},8000);
 const face=()=>{const girl=S.look.g==='girl';$('pface').src=picture(S.look,false,girl);
