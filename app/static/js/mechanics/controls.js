@@ -24,7 +24,7 @@ function trySwap(dt){if(wantSwap<=0)return;wantSwap-=dt;if(!P.on)return;wantSwap
 // solo: the waiting child rides platforms and falls like anyone else, so you can switch anywhere
 function rest(dt){let top=-99,on=null;
   const friends=[{a:P.x-.3,b:P.x+.3,top:P.y+1.3,off:0,d:0,solid:true},...crates.filter(c=>c.by<0).map(c=>({a:c.x-.38,b:c.x+.38,top:c.y+.76,off:0,d:0,solid:true}))];
-  for(const q of[...plats,...friends])if(q.solid&&F.x>q.a+q.off-.25&&F.x<q.b+q.off+.25&&q.top<=F.y+.3&&q.top>top){top=q.top;on=q}
+  for(const q of[...plats,...friends])if(q.solid&&F.x>q.a+q.off-.25&&F.x<q.b+q.off+.25&&surf(q,F.x)<=F.y+.3&&surf(q,F.x)>top){top=surf(q,F.x);on=q}
   F.vy=(F.vy||0)-22*dt;const y=F.y+F.vy*dt;
   if(on&&y<=top+.1){F.y=top;F.vy=0;F.x+=on.d||0}else F.y=y;
   F.tx=F.x;F.ty=F.y}
