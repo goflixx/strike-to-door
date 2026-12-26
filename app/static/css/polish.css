@@ -28,10 +28,10 @@ body #art #aPlay:active{translate:0 .4cqw}
 #art #aMsg{box-sizing:border-box;padding:0}
 #art #aMsg .mi{width:3cqw;height:3cqw}
 #aMsgNew{position:absolute;right:-.6cqw;top:-.9cqw;min-width:1.8cqw;border-radius:2cqw;background:#e0343f;color:#fff;font-size:1.3cqw}
-#prof.msgs[open]{display:flex;flex-direction:column;width:min(460px,90vw);height:min(330px,88vh);height:min(330px,88dvh);max-height:none;overflow:hidden}
+#prof.msgs[open]{display:flex;flex-direction:column;width:min(620px,94vw);height:min(360px,92vh);height:min(360px,92dvh);max-height:none;overflow:hidden}
 #prof.msgs aside,#prof.msgs section>:not(#acc):not(#pmsg),#prof.msgs #acc>:not(#chats):not(#chat),#prof:not(.msgs) #chats{display:none}
-#prof #clist button{display:flex;gap:10px;align-items:center;width:100%;margin:6px 0;text-align:left}
-#clist .who{flex:1;min-width:0}#clist small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:400;color:#9fb6c0}
+#prof #clist button.convo{display:flex;gap:10px;align-items:center;width:100%;margin:6px 0;text-align:left}
+#clist .who,#rlist .who{flex:1;min-width:0}#clist small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:400;color:#9fb6c0}
 #clist b{padding:1px 8px;border-radius:20px;background:#22c55e;color:#06250f}
 #emo{display:grid;grid-template-columns:repeat(8,1fr);gap:0;max-height:108px;overflow-y:auto;touch-action:pan-y}
 #prof #emo button{padding:4px 0;border:0;background:none;font-size:20px}
@@ -42,7 +42,7 @@ body #art #aPlay:active{translate:0 .4cqw}
 #prof.msgs h4{margin:0 40px 6px 0;line-height:32px}
 #prof.msgs #chat .head{margin:0 40px 6px 0}
 #prof.msgs #cname{line-height:1.2}
-#prof.msgs #clist,#prof.msgs #clog{flex:1;height:auto;min-height:0;overflow-y:auto;touch-action:pan-y}
+#prof.msgs #clog{flex:1;height:auto;min-height:0;overflow-y:auto;touch-action:pan-y}
 #prof.msgs #clog{margin:0 0 6px}
 #prof.msgs #emo{flex:none;max-height:72px;margin:0 0 4px}
 #prof.msgs .find{flex:none;gap:6px}
@@ -50,3 +50,23 @@ body #art #aPlay:active{translate:0 .4cqw}
 #prof.msgs .find button{padding:0 14px}
 #prof.msgs #emob{width:42px;padding:0;font-size:20px;line-height:1}
 #prof.msgs #pmsg{margin:4px 0 0}#prof.msgs #pmsg:empty{display:none}
+/* Friends and Recently played side by side */
+.pav{width:34px;height:34px;flex-shrink:0;border-radius:50%;background:#24404f;object-fit:cover}
+#prof.msgs .cols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+#prof.msgs .cols>div{min-height:0;display:flex;flex-direction:column}
+#prof h5{margin:0 0 4px;font:600 12px Outfit,sans-serif;color:#9fb6c0}
+#clist,#rlist{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y}
+#rlist p,#recent p,#clist p{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:6px 0;padding:7px 8px;border:1px solid #ffffff1f;border-radius:14px;background:#152833}
+#rlist .acts,#clist .acts,#recent .acts{margin-left:auto}
+#prof .acts button{padding:6px 10px;font-size:12px}
+#prof #rlist p.empty,#prof #clist p.empty,#prof #recent p.empty{display:block;border:0;background:none}
+#reqs p .who,#recent p .who,#found p .who{flex:1;min-width:0}
+/* while the game's keyboard is open, the chat sits in the space above it */
+#prof.msgs.kb[open]{margin:4px auto auto;height:calc(100vh - var(--kb) - 12px);height:calc(100dvh - var(--kb) - 12px)}
+#prof.msgs.kb section{padding:6px 10px}
+#prof.msgs.kb #chat .head{margin-bottom:4px}
+#prof.msgs.kb #clog{margin-bottom:4px;padding:6px}
+#prof.msgs.kb #emo{max-height:40px}
+body.typing #vcBox{top:4px;padding:8px}
+body.typing #vcQuick{display:none}
+body.typing #vcLog{height:min(130px,calc(100dvh - var(--kb) - 80px))}

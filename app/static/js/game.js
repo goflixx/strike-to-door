@@ -1,26 +1,35 @@
 const refit=()=>{if(!document.hidden)for(const ms of[100,600,1500])setTimeout(()=>dispatchEvent(new Event('resize')),ms)};
 document.addEventListener('visibilitychange',refit);addEventListener('focus',refit);
-// small floating chat keyboard in place of the big phone keyboard
+// small chat keyboard in place of the big phone keyboard, for both chats. The phone's own never opens
+let useKb=()=>{};
 if(matchMedia('(pointer:coarse)').matches){
-  const t=$('ctext'),kb=el('div');kb.id='kb';kb.hidden=true;$('prof').append(kb);t.inputMode='none';
-  const show=on=>{kb.hidden=!on;$('prof').classList.toggle('kb',on)};
-  const press=k=>{
+  const kb=el('div');kb.id='kb';kb.hidden=true;document.body.append(kb);
+  let t=null,send=null;
+  const fit=()=>{if(!kb.hidden)document.documentElement.style.setProperty('--kb',kb.offsetHeight+'px')};
+  const toLast=()=>{if(t){t.scrollLeft=t.scrollWidth;$('clog').scrollTop=$('clog').scrollHeight;$('vcLog')&&($('vcLog').scrollTop=1e6)}};
+  const open=(box,button)=>{t=box;send=button;
+    ($('prof').open?$('prof'):document.body).append(kb);   // an open dialog only lets its own contents be tapped
+    kb.hidden=false;$('prof').classList.add('kb');document.body.classList.add('typing');fit();setTimeout(toLast,60)};
+  const shut=()=>{kb.hidden=true;t=null;$('prof').classList.remove('kb');document.body.classList.remove('typing')};
+  const press=k=>{if(!t)return;
     if(k==='⌫')t.value=Array.from(t.value).slice(0,-1).join('');
-    else if(k==='Send')$('csend').click();
-    else if(k==='✕')t.blur();
-    else if(k==='Phone ⌨'){t.blur();t.inputMode='text';t.focus()}
-    else if(t.value.length<t.maxLength)t.value+=k==='Space'?' ':k};
-  // shows the typed text above the keys, so the keyboard never hides it
-  const view=el('p');view.id='kbv';kb.append(view);
-  setInterval(()=>{const text=t.value||'Write a message';if(!kb.hidden&&view.textContent!==text){view.textContent=text;view.scrollTop=view.scrollHeight}},100);
-  for(const keys of[...'1234567890 qwertyuiop asdfghjkl zxcvbnm,.?'.split(' ').map(s=>[...s]),['Phone ⌨','Space','⌫','Send','✕']]){
+    else if(k==='Send')return send.click();
+    else if(k==='✕')return t.blur();
+    else if(t.value.length<t.maxLength)t.value+=k==='Space'?' ':k;
+    t.scrollLeft=t.scrollWidth};
+  for(const keys of[...'1234567890 qwertyuiop asdfghjkl zxcvbnm,.?'.split(' ').map(s=>[...s]),['Space','⌫','Send','✕']]){
     const row=el('div');
     for(const k of keys){const b=el('button',k);b.type='button';b.onpointerdown=e=>{e.preventDefault();press(k)};row.append(b)}
     kb.append(row)}
-  t.addEventListener('focus',()=>{if(t.inputMode==='none'){show(true);setTimeout(()=>t.scrollIntoView({block:'nearest'}),50)}});
-  t.addEventListener('blur',()=>{show(false);t.inputMode='none'});
+  useKb=(box,button)=>{box.inputMode='none';
+    box.addEventListener('focus',()=>open(box,button));box.addEventListener('blur',shut);
+    box.addEventListener('click',()=>{if(!t)open(box,button)})};
+  useKb($('ctext'),$('csend'));
+  // tapping these must not close the keyboard
+  for(const e of[$('csend'),$('emob'),$('emo')])e.addEventListener('pointerdown',v=>v.preventDefault());
+  addEventListener('resize',fit);
+  setInterval(()=>{if(t&&!t.getClientRects().length)t.blur()},300);   // its box was closed or hidden
 }
-
 // some phones change the screen size without telling the page: check and redraw
 let lastSize=innerWidth+'x'+innerHeight;
 setInterval(()=>{const size=innerWidth+'x'+innerHeight;if(size!==lastSize){lastSize=size;dispatchEvent(new Event('resize'))}},300);

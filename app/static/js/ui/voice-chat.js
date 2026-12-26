@@ -26,21 +26,100 @@ const el = id => document.getElementById(id);
 let sock, pc, mic, making = false, ignore = false, timer, busy = false, queue = Promise.resolve();
 const out = m => { if (sock && sock.readyState === 1) sock.send(JSON.stringify(m)); };
 const pop = text => { const p = el('vcPop'); p.textContent = text; p.hidden = false; clearTimeout(timer); timer = setTimeout(() => p.hidden = true, 3000); };
+// Sound goes straight to the friend's phone when the networks allow it. When they do not (often the case
+// far apart or on mobile data), it goes through the game server. The listener says when the direct sound
+// is arriving; until then the talker keeps sending through the server
+const RATE = 12000, STEP = [7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767],
+  MOVE = [-1,-1,-1,-1,2,4,6,8];
+let vsock, grab, heard = -1e9, direct = -1e9, playAt = 0, got = 0, predictor = 0, step = 0;
+const sound = () => { const c = window.ac0 = window.ac0 || new (window.AudioContext || window.webkitAudioContext)(); if (c.state !== 'running') c.resume(); return c; };
+addEventListener('pointerdown', () => { if (vsock) sound(); });   // phones only play sound after a tap
+
+// IMA ADPCM: 4 bits for each sample, so speech needs only about 6 KB a second
+function nibble(state, code) {
+  const s = STEP[state.i]; let d = s >> 3;
+  if (code & 4) d += s; if (code & 2) d += s >> 1; if (code & 1) d += s >> 2;
+  state.p = Math.max(-32768, Math.min(32767, state.p + (code & 8 ? -d : d)));
+  state.i = Math.max(0, Math.min(88, state.i + MOVE[code & 7]));
+}
+function pack(pcm) {
+  const out = new Uint8Array(3 + pcm.length / 2), state = { p: predictor, i: step };
+  new DataView(out.buffer).setInt16(0, state.p); out[2] = state.i;
+  for (let n = 0; n < pcm.length; n++) {
+    let diff = pcm[n] - state.p, code = 0, s = STEP[state.i];
+    if (diff < 0) { code = 8; diff = -diff; }
+    for (const bit of [4, 2, 1]) { if (diff >= s) { code |= bit; diff -= s; } s >>= 1; }
+    nibble(state, code); out[3 + (n >> 1)] |= code << (n & 1) * 4;
+  }
+  predictor = state.p; step = state.i; return out;
+}
+function playRelay(data) {
+  if (performance.now() - direct < 2000) return;   // the direct sound is already playing
+  const b = new Uint8Array(data), c = sound(); if (b.length < 4 || b[2] > 88) return;
+  const state = { p: new DataView(data).getInt16(0), i: b[2] }, buf = c.createBuffer(1, (b.length - 3) * 2, RATE), out = buf.getChannelData(0);
+  for (let n = 0; n < out.length; n++) { nibble(state, b[3 + (n >> 1)] >> (n & 1) * 4 & 15); out[n] = state.p / 32768; }
+  const now = c.currentTime;
+  if (playAt < now) playAt = now + .15;   // a small cushion, so uneven arrival does not break up words
+  else if (playAt > now + .7) return;     // too far behind: skip and catch up
+  const src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination); src.start(playAt); playAt += buf.duration; got++;
+}
+// takes the microphone's sound in 40 ms pieces
+async function capture(stream) {
+  const c = sound();
+  if (!c.voiceReady) {
+    const code = `registerProcessor('tt-mic', class extends AudioWorkletProcessor {
+      constructor() { super(); this.out = new Int16Array(480); this.n = 0; this.sum = 0; this.count = 0; this.at = 0; }
+      process([input]) {
+        for (const x of input[0] || []) {
+          this.sum += x; this.count++; this.at += ${RATE};
+          if (this.at < sampleRate) continue;
+          this.at -= sampleRate;
+          this.out[this.n++] = Math.max(-1, Math.min(1, this.sum / this.count)) * 32767; this.sum = this.count = 0;
+          if (this.n === 480) { this.port.postMessage(this.out.slice()); this.n = 0; }
+        }
+        return true;
+      }
+    });`;
+    c.voiceReady = c.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+  }
+  await c.voiceReady;
+  if (mic !== stream) return;
+  const from = c.createMediaStreamSource(stream), node = new AudioWorkletNode(c, 'tt-mic');
+  node.port.onmessage = e => {
+    if (performance.now() - heard > 3000 && vsock && vsock.readyState === 1 && vsock.bufferedAmount < 3000) vsock.send(pack(e.data));
+  };
+  from.connect(node).connect(c.destination);   // the node itself stays silent
+  grab = () => { node.port.onmessage = null; from.disconnect(); node.disconnect(); grab = null; };
+}
+function line(open) {
+  if (!open) { if (vsock) vsock.close(); vsock = null; heard = direct = -1e9; return; }
+  if (vsock && vsock.readyState < 2) return;
+  vsock = new Base(location.origin.replace('http', 'ws') + '/voice?code=' + room + '&me=' + me);
+  vsock.binaryType = 'arraybuffer';
+  vsock.onmessage = e => { if (e.data === 'ok') heard = performance.now(); else if (typeof e.data !== 'string') playRelay(e.data); };
+}
+// tell the friend while their direct sound is really arriving
+setInterval(async () => {
+  if (!pc || pc.connectionState !== 'connected' || el('vcAudio').paused) return;
+  let n = 0; (await pc.getStats()).forEach(r => { if (r.type === 'inbound-rtp' && r.kind === 'audio') n = r.packetsReceived; });
+  if (n > (pc.packets || 0)) { direct = performance.now(); if (vsock && vsock.readyState === 1) vsock.send('ok'); }
+  if (pc) pc.packets = n;
+}, 1000);
 const label = () => { el('vcMic').lastElementChild.textContent = mic ? 'Mic on' : 'Talk'; el('vcMic').classList.toggle('on', !!mic); };
 
 function drop() { if (pc) pc.close(); pc = null; making = ignore = false; el('vcAudio').srcObject = null; }
-function hangUp() { drop(); if (mic) mic.getTracks().forEach(t => t.stop()); mic = null; label(); el('vcLog').replaceChildren(); el('vcBox').hidden = true; }
+function hangUp() { drop(); line(false); if (grab) grab(); if (mic) mic.getTracks().forEach(t => t.stop()); mic = null; label(); el('vcLog').replaceChildren(); el('vcBox').hidden = true; }
 
 function peer() {
   if (pc) return pc;
-  const p = pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  const p = pc = new RTCPeerConnection({ iceServers: ice });
   p.onicecandidate = e => { if (e.candidate) out({ t: 'rtc', ice: e.candidate }); };
   p.onnegotiationneeded = async () => {
     try { making = true; await p.setLocalDescription(); out({ t: 'rtc', sdp: p.localDescription }); }
     catch (e) { console.warn(e); } finally { making = false; }
   };
   p.ontrack = e => { const a = el('vcAudio'); a.srcObject = e.streams[0]; a.play().catch(() => addEventListener('pointerdown', () => a.play(), { once: true })); };
-  p.onconnectionstatechange = () => { if (p.connectionState === 'connected') pop('Voice connected'); if (p.connectionState === 'failed') pop('Voice could not connect on this network'); };
+  p.onconnectionstatechange = () => { if (p.connectionState === 'connected') pop('Voice connected'); if (p.connectionState === 'failed') p.restartIce(); };   // the server route carries the voice meanwhile
   if (mic) mic.getTracks().forEach(t => p.addTrack(t, mic));
   return p;
 }
@@ -87,7 +166,7 @@ window.WebSocket = class extends Base {
 };
 
 el('vcMic').onclick = async () => {
-  if (mic) { mic.getTracks().forEach(t => t.stop()); mic = null; if (pc) pc.getSenders().forEach(s => pc.removeTrack(s)); return label(); }
+  if (mic) { if (grab) grab(); mic.getTracks().forEach(t => t.stop()); mic = null; if (pc) pc.getSenders().forEach(s => pc.removeTrack(s)); return label(); }
   if (busy) return;
   if (!navigator.mediaDevices) return pop('The microphone needs an https address');
   busy = true;
@@ -96,6 +175,7 @@ el('vcMic').onclick = async () => {
     if (!room || solo) return hangUp();
     const p = peer(); if (!p.getSenders().some(s => s.track)) mic.getTracks().forEach(t => p.addTrack(t, mic));
     label();
+    capture(mic).catch(e => console.warn(e));
   } catch { pop('Allow microphone access to talk'); } finally { busy = false; }
 };
 const open = show => {
@@ -105,19 +185,24 @@ const open = show => {
 el('vcMsg').onclick = () => open(el('vcBox').hidden);
 el('vcPop').onclick = () => open(true);
 // a tap anywhere outside closes the message window
-addEventListener('pointerdown', e => { if (!e.target.closest('#vc, #vcBox, #vcPop')) { open(false); el('vcText').blur(); } }, true);
+addEventListener('pointerdown', e => { if (!e.target.closest('#vc, #vcBox, #vcPop, #kb')) { open(false); el('vcText').blur(); } }, true);
 el('vcSend').onclick = () => { say(el('vcText').value); el('vcText').value = ''; };
 el('vcQuick').onclick = e => { if (e.target.tagName === 'BUTTON') { say(e.target.textContent); e.target.blur(); } };
 // keep typing from moving the character
 el('vcText').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') el('vcSend').click(); };
 el('vcText').onfocus = () => { keys.l = keys.r = 0; };
+// phones type here with the game's own keyboard too
+useKb(el('vcText'), el('vcSend'));
+for (const id of ['vcSend', 'vcQuick']) el(id).addEventListener('pointerdown', e => e.preventDefault());
 // space is the jump key, so buttons must not keep keyboard focus after a mouse click
 el('vc').onpointerup = e => e.target.closest('button')?.blur();
 
 setInterval(() => {
   const online = !!room && !solo;
   if (!online && (mic || pc || el('vcLog').childElementCount)) hangUp();
+  line(online);
   el('vc').hidden = !online || !playing;
+  if (el('vc').hidden) el('vcText').blur();
   if (el('vc').hidden) el('vcBox').hidden = el('vcPop').hidden = true;
 }, 300);
 })();

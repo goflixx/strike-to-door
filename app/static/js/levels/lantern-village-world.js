@@ -380,22 +380,24 @@ const oldAct=act;
 act=function(){
   if(!mine())return oldAct();
   if(!playing||freeze>0)return;
-  if(host())use(me);else send({t:'use'})};
+  if(host())use(me);else{use(me);usedAt=performance.now();send({t:'use',n:++uses})}};   // show it at once, don't wait for the other phone
 $('a').onpointerdown=()=>act();
 const oldConnect=connect;
 connect=function(...a){oldConnect(...a);ws.addEventListener('message',e=>{const m=JSON.parse(e.data);
   if(!mine())return;
-  if(m.t==='use'&&host())use(1-me);
-  if(m.t==='st'&&!host())S1=m.s;
+  if(m.t==='use'&&host()){use(1-me);heard=m.n||0;lastState=''}
+  if(m.t==='st'&&!host()&&!(m.u<uses&&performance.now()-usedAt<8000)){const old=S1.fall;S1=m.s;S1.fall.forEach(a=>{const o=old.find(o=>o.x===a.x);if(o&&o.age>a.age)Object.assign(a,o)});const d=performance.now()-m.at,mine=v=>v&&v+d;   // the host's timers, moved to this phone's timer
+    S1.lit=S1.lit.map(mine);S1.rang=S1.rang.map(mine);for(const k in S1.picked)S1.picked[k]+=d}
   if(m.t==='push'&&m.level===level&&playing&&Math.abs(m.x-P.x)<1.2&&(m.x-P.x)*m.dir>0){P.x=m.x;P.vx=0}})};
-let shaken=0,lastState='';
+let shaken=0,lastState='',uses=0,heard=0,usedAt=0;
 function tasks(dt,t){
+  if(playing)for(const a of S1.fall){a.v=Math.min(2.2,a.v+dt*3);a.y=Math.max(.14,a.y-a.v*dt);a.z=Math.min(.2,a.z+dt*1.5);a.age+=dt}
   if(host()&&playing){
     // one shakes, the apple drops from its branch, the other catches it or picks it up, then takes it to the basket
     if(S1.shakes<shaken)shaken=0;
     if(S1.shakes>shaken){shaken=S1.shakes;const now=performance.now(),free=[0,1,2,3].map(i=>S1.tree*4+(i+shaken)%4).find(i=>!(S1.picked[i]>now));
       if(free!==undefined){S1.picked[free]=now+9000;const[dx,y]=SPOTS[free%4];S1.fall.push({x:TREES[S1.tree]+dx,y,v:0,z:-1,by:S1.by,age:0})}}
-    for(const a of S1.fall){a.v=Math.min(2.2,a.v+dt*3);a.y=Math.max(.14,a.y-a.v*dt);a.z=Math.min(.2,a.z+dt*1.5);a.age+=dt;
+    for(const a of S1.fall){
       [me?F:P,me?P:F].forEach((p,i)=>{if(a.y>0&&i!==a.by&&!S1.hold[i]&&a.y<1.7&&near(p,a.x,.65)){a.y=-9;S1.hold[i]=1;sfx('coin')}})}
     S1.fall=S1.fall.filter(a=>a.y>0&&a.age<6);
     [me?F:P,me?P:F].forEach((p,i)=>{if(S1.hold[i]&&near(p,BASKET,.8)){S1.hold[i]=0;S1.apples++;sfx('button')}});
@@ -409,11 +411,11 @@ function tasks(dt,t){
     // festival: both lanterns lit within a few seconds of each other
     const now=performance.now(),win=solo?8000:2500;
     if(!S1.done&&S1.lit.every(v=>v&&now-v<win)){S1.done=true;finish(level+1)}
-    const state=JSON.stringify(S1);if(now-sent1>500||(now-sent1>100&&state!==lastState)){sent1=now;lastState=state;send({t:'st',s:S1})}}
+    const state=JSON.stringify(S1);if(now-sent1>500||(now-sent1>100&&state!==lastState)){sent1=now;lastState=state;send({t:'st',s:S1,u:heard,at:performance.now()})}}
   const home=S1.ducks.filter(x=>x===DUCK_HOME).length;
   gates.forEach(g=>{const k=g.keys[0];g.open=k==='o'?S1.apples>=5:k==='q'?S1.ducks.every(x=>x===DUCK_HOME):k==='r'?S1.bell>=3:k==='s'?S1.full:S1.eggs>=2});
   if(boat){const goal=S1.row*SAIL,off=boat.off+Math.max(-dt*2,Math.min(dt*2,goal-boat.off));boat.d=off-boat.off;if(Math.abs(boat.d)>.5)boat.d=0;boat.off=off;boat.m.position.x=off}}
-const coil=i=>(Date.now()/1000+i*1.4)%3.4,crow=()=>Date.now()/1000%8; // 4.8s calm, 1.5s warning, 1.7s angry
+const coil=i=>(shared()/1000+i*1.4)%3.4,crow=()=>shared()/1000%8; // 4.8s calm, 1.5s warning, 1.7s angry
 const oldHurts=hurts;
 hurts=function(p){if(oldHurts(p))return true;if(!mine())return false;
   const moved=p.px!==undefined&&Math.hypot(p.x-p.px,p.y-p.py)>.008&&Math.hypot(p.x-p.px,p.y-p.py)<.8;p.px=p.x;p.py=p.y;
@@ -454,7 +456,7 @@ gl.render=(s,c)=>{
     things.apples.forEach((m,i)=>{const a=S1.fall[i];m.position.set(a?a.x:0,a?a.y:-9,a?a.z:0)});
     things.tree.forEach((m,i)=>m.visible=!(S1.picked[i]>performance.now()));things.basket.forEach((m,i)=>m.visible=i<S1.apples);
     flies.forEach((b,i)=>b.fly.wings.forEach((w,n)=>w.rotation.x=(n&1?1:-1)*Math.sin(t*38+i+(n>>1))*.45));
-    things.ducks.forEach((d,i)=>{const x=S1.ducks[i],moved=x-d.position.x;d.rotation.x=Math.abs(moved)>.001?Math.sin(t*11+i)*.14:0;d.position.x=x;d.position.y=x===DUCK_HOME?.02:Math.abs(Math.sin(t*9+i))*(Math.abs(moved)>.001?.08:0);d.position.z=x===DUCK_HOME?-1.8+i*.45:1.2;if(Math.abs(moved)>.001)d.rotation.y=moved>0?0:Math.PI});
+    things.ducks.forEach((d,i)=>{const x=S1.ducks[i],to=host()?x:d.position.x+(x-d.position.x)*.25,moved=to-d.position.x;d.rotation.x=Math.abs(moved)>.001?Math.sin(t*11+i)*.14:0;d.position.x=to;d.position.y=x===DUCK_HOME?.02:Math.abs(Math.sin(t*9+i))*(Math.abs(moved)>.001?.08:0);d.position.z=x===DUCK_HOME?-1.8+i*.45:1.2;if(Math.abs(moved)>.001)d.rotation.y=moved>0?0:Math.PI});
     const now=performance.now();flies.forEach((b,i)=>{if(i>2)b.visible=false});leaves.forEach((l,i)=>{if(i>5)l.visible=false});
     things.bells.forEach((g,i)=>{const q=(now-S1.rang[i])/1000;g.rotation.z=q<2?Math.sin(q*11)*.4*(1-q/2):0});
     things.buds.forEach((h,i)=>h.scale.setScalar(S1.bell>i?1.15:.45));

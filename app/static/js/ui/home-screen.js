@@ -277,7 +277,7 @@ function firPic(v){
   return firPics[v]=c.toDataURL();
 }
 const fir=(x,y,v)=>`<image href="${firPic(v)}" x="${x-40}" y="${y-92}" width="80" height="108"/>`;
-const AVATAR=`<i class="av"><img id="aFace" alt=""></i><svg class="crn" viewBox="0 0 36 30"><path d="M3 27L1 5l10 9 7-12 7 12 10-9-2 22z" fill="#ffd33c" stroke="#8a5a10" stroke-width="2.500" stroke-linejoin="round"/></svg>`;
+const AVATAR=`<i class="av"><img id="aFace" alt=""></i><svg class="crn" viewBox="0 0 48 36"><defs><linearGradient id="crg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".5" stop-color="#ffc62e"/><stop offset="1" stop-color="#e08a0c"/></linearGradient></defs><g stroke="#6b3410" stroke-width="2" stroke-linejoin="round"><path d="M8 27L5 11l11 8 8-13 8 13 11-8-3 16z" fill="url(#crg)"/><rect x="7" y="26" width="34" height="8" rx="3" fill="url(#crg)"/><g fill="url(#crg)"><circle cx="5" cy="10" r="3.500"/><circle cx="24" cy="5" r="4"/><circle cx="43" cy="10" r="3.500"/></g></g><circle cx="24" cy="30" r="2.600" fill="#e5394b"/><circle cx="15" cy="30" r="2" fill="#2f7de1"/><circle cx="33" cy="30" r="2" fill="#2f7de1"/><path d="M12 22l1.500 3M24 12l-3 6" stroke="#fff" stroke-width="1.800" stroke-linecap="round" opacity=".75"/></svg>`;
 const FACE={aMsg:`<svg class="mi" viewBox="0 0 24 24" fill="currentColor"><path d="M4 3h16a2 2 0 012 2v11a2 2 0 01-2 2H10l-6 4v-4a2 2 0 01-2-2V5a2 2 0 012-2z"/></svg><b id="aMsgNew" hidden></b>`,aStore:`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 8V7a5 5 0 0110 0v1h3l1 14H3L4 8zm2.5 0h5V7a2.500 2.500 0 00-5 0z"/></svg>Shop`,aProf:`<i class="plate wd"></i>${AVATAR}<b id="aNew" hidden></b><i class="bar"></i><i class="st">${STAR}</i>`,
 aShop:'<i class="coin">★</i><i class="slot"></i>',aPlus:'+',
 aShare:ico('M18 2a3 3 0 11-2.400 4.800l-7 3.700v3l7 3.700a3 3 0 11-.9 1.800l-7-3.700a3 3 0 110-6.600l7-3.700A3 3 0 0118 2z'),aGear:GEAR,
@@ -310,9 +310,9 @@ ${B}#aMsg,${B}#aShare,${B}#aGear{border-radius:50%}
 ${B}#aPlus{border-radius:50%;background:linear-gradient(#9be33c,#3f9410);color:#fff;font-size:3.200cqw}
 ${B}#aProf{background:none;border:0;box-shadow:none}
 #aProf i{position:absolute}#aNew{position:absolute;right:0;top:0;padding:.2cqw .8cqw;border-radius:2cqw;background:#e0343f;color:#fff;border:.2cqw solid #fff;font:800 1.4cqw 'Baloo 2',sans-serif}#aProf .plate{left:16%;right:5%;top:9%;bottom:11%;border-radius:1.300cqw}
-#aProf .av{left:0;top:2%;height:96%;aspect-ratio:1;box-sizing:border-box;border-radius:50%;overflow:hidden;border:.45cqw solid #e9a033;background:radial-gradient(circle at 50% 35%,#bfe6fa,#4aa3d8 60%,#27648f);box-shadow:0 0 0 .18cqw #6b3410,0 .5cqw .8cqw #0008}
+#aProf .av{left:0;top:14%;height:84%;width:auto;aspect-ratio:1;box-sizing:border-box;border-radius:50%;overflow:hidden;border:.45cqw solid #e9a033;background:radial-gradient(circle at 50% 35%,#bfe6fa,#4aa3d8 60%,#27648f);box-shadow:0 0 0 .18cqw #6b3410,0 .5cqw .8cqw #0008}
 #aProf .av img{display:block;width:100%;height:100%}
-${B} svg.crn{position:absolute;left:25%;top:-6%;width:2.800cqw;height:2.300cqw;rotate:14deg}
+${B} svg.crn{position:absolute;left:5.500%;top:-15%;width:4.200cqw;height:3.150cqw;rotate:-8deg;filter:drop-shadow(0 .25cqw .25cqw #0007)}
 #aProf .bar{left:44%;width:43%;top:58%;height:21%;border-radius:1cqw;background:#5a2a0c}
 #aProf .st{left:37%;top:53%;color:#ffd33c;filter:drop-shadow(0 .1cqw 0 #7a4408)}
 #aShop i{position:absolute;font-style:normal}#aShop .coin{left:-.3cqw;width:3.600cqw;height:3.600cqw;line-height:3.600cqw;border-radius:50%;background:#ffc526;border:.25cqw solid #9a6208;color:#a86c00;font-size:2cqw}
@@ -545,7 +545,7 @@ const live = ms => {
 };
 requestAnimationFrame(live);
 addEventListener('appinstalled', () => tell('Installed. Close Chrome and open TwinTrek from your home screen.'));
-$('aAbout').onclick = () => tell('TwinTrek: two friends, one forest. Reach the gate together.');
+$('aAbout').onclick = () => tell('TwinTrek: two friends, one forest. Reach the gate together. All rights reserved by ByteCraftStudios.');
 $('aRate').onclick = () => RATE_URL ? open(RATE_URL) : tell('Rating is coming soon.');
 $('aShare').onclick = async () => {
   try {

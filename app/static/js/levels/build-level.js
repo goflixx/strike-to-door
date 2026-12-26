@@ -32,7 +32,7 @@ function build(n){
     for(let i=0;i<14;i++)mesh(ball(.3+(i%4)*.11),'#eefaff',fx-2.3+i*.34,-5.3,-8.4+(i%3)*.4,world);
     for(let i=0;i<14;i++)drops.push(mesh(ball(.06),'#fff',fx-2.1+(i*1.7)%4.2,0,-8.7-(i%3)*.1,world))}
   coins=L.p.filter(q=>'gsb'.includes(q.t)&&!q.amp&&!q.vy).flatMap(q=>{const k=q.t==='g'?Math.max(1,Math.round((q.b-q.a)/3.6)):1;
-    return Array.from({length:k},(_,i)=>{const c=mesh(tube(.2,.2,.07),'#ffd21a',q.a+(q.b-q.a)*(i+.5)/k,q.top+.95,0,world);c.rotation.x=1.57;c.material.emissive.set('#6a4a00');const rim=mesh(new THREE.TorusGeometry(.2,.025,8,20),'#fff0a0',0,0,0,c);rim.rotation.x=1.57;return c})});
+    return Array.from({length:k},(_,i)=>{const c=mesh(tube(.2,.2,.07),'#ffd21a',q.a+(q.b-q.a)*(i+.5)/k,surf(q,q.a+(q.b-q.a)*(i+.5)/k)+.95,0,world);c.rotation.x=1.57;c.material.emissive.set('#6a4a00');const rim=mesh(new THREE.TorusGeometry(.2,.025,8,20),'#fff0a0',0,0,0,c);rim.rotation.x=1.57;return c})});
   coins=coins.filter((c,i)=>i%4===0||(world.remove(c),false));   // keep one coin in four
   cpi=0;deaths=0;tipAt=-1;powered={};restart(false);freeze=0;sinceDeath=9;toast('')}
 // ---------- checkpoints and the shared fall ----------

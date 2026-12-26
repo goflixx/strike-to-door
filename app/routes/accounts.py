@@ -175,7 +175,7 @@ def delete_account(body: dict, request: Request, response: Response):
     if not u or not hmac.compare_digest(digest(str(body.get("password") or "")[:128], u["salt"]), u["hash"]):
         raise HTTPException(403, "Wrong password.")
     db().sessions.delete_many({"name": name})
-    db().users.update_many({}, {"$pull": {"friends": u["_id"]}})
+    db().users.update_many({}, {"$pull": {"friends": u["_id"], "recent": {"id": u["_id"]}}})
     db().messages.delete_many({"$or": [{"from": u["_id"]}, {"to": u["_id"]}]})
     db().users.delete_one({"_id": u["_id"]})   # email, password, progress and outfits
     for key in (name.lower(), u["email"], "delete:" + name, "forgot:" + u["email"], "reset:" + u["email"]):
@@ -203,8 +203,20 @@ def presence(f):
     return {"online": online, "seen": t.isoformat() if t else None}
 
 
-def public(users):   # other players only ever see a name (the id is for buttons, never shown)
-    return [{"id": str(f["_id"]), "name": f["name"]} for f in users]
+def person(f):   # all another player sees: name and character (the id is for buttons, never shown)
+    return {"id": str(f["_id"]), "name": f["name"], "look": (f.get("progress") or {}).get("look") or {}}
+
+
+def link(u, f):
+    """Where two players stand: friends, sent (u asked), received (f asked) or none."""
+    mine, theirs = f["_id"] in u.get("friends", []), u["_id"] in f.get("friends", [])
+    return "friends" if mine and theirs else "sent" if mine else "received" if theirs else "none"
+
+
+def met(u, f):   # f goes to the top of u's recently played list; the newest 30 are kept
+    row = {"id": f["_id"], "at": datetime.now(timezone.utc)}
+    old = [r for r in u.get("recent", []) if r["id"] != f["_id"]]
+    db().users.update_one({"_id": u["_id"]}, {"$set": {"recent": [row] + old[:29]}})
 
 
 def friend_of(u, other_id):
@@ -230,7 +242,7 @@ def card(request: Request):
         unread = db().messages.count_documents({"to": u["_id"], "from": f["_id"], "read": False})
         friends.append({"id": str(f["_id"]), "name": f["name"], "mutual": mutual, "unread": unread,
                         **(presence(f) if mutual else {})})
-    return {"age": u.get("age"), "friends": friends, "requests": public(requests_for(u))}
+    return {"age": u.get("age"), "friends": friends, "requests": [person(f) for f in requests_for(u)]}
 
 
 @router.get("/inbox")
@@ -251,6 +263,22 @@ def chats(request: Request):
                     "at": utc(m["at"]).isoformat() if m else "",
                     "unread": db().messages.count_documents({"to": u["_id"], "from": f["_id"], "read": False})})
     return sorted(out, key=lambda c: c["at"], reverse=True)
+
+
+@router.get("/social")
+def social(request: Request):
+    """Everything the Messages screen and the Recently played list show."""
+    u = current(request)
+    recent = u.get("recent", [])
+    found = {f["_id"]: f for f in db().users.find({"_id": {"$in": [r["id"] for r in recent]}})}
+    mine = db().users.find({"_id": {"$in": u.get("friends", [])}})
+    looks = {str(f["_id"]): person(f)["look"] for f in mine}
+    return {"friends": [{**c, "look": looks.get(c["id"], {})} for c in chats(request)],
+            "requests": [person(f) for f in requests_for(u)],
+            "sent": [person(f) for f in db().users.find({"_id": {"$in": u.get("friends", [])}})
+                     if link(u, f) == "sent"],
+            "recent": [{**person(found[r["id"]]), "state": link(u, found[r["id"]]), "at": utc(r["at"]).isoformat()}
+                       for r in recent if r["id"] in found]}
 
 
 @router.get("/messages")
@@ -316,16 +344,18 @@ def search(request: Request, q: str = ""):
     if len(q) < 3:
         raise HTTPException(400, "Type at least 3 characters.")
     match = {"$or": [{"tag": q.upper()}, {"name_key": {"$regex": "^" + re.escape(q.lower())}}]}
-    return public(f for f in db().users.find(match).limit(6) if f["_id"] != u["_id"])
+    return [{**person(f), "state": link(u, f)} for f in db().users.find(match).limit(6) if f["_id"] != u["_id"]]
 
 
 @router.post("/friend")
 def add_friend(body: dict, request: Request):
     u, other = current(request), str(body.get("id") or "")
-    if not ObjectId.is_valid(other) or other == str(u["_id"]) or not db().users.find_one({"_id": ObjectId(other)}):
+    f = ObjectId.is_valid(other) and other != str(u["_id"]) and db().users.find_one({"_id": ObjectId(other)})
+    if not f:
         raise HTTPException(404, "Player not found.")
-    db().users.update_one({"_id": u["_id"]}, {"$addToSet": {"friends": ObjectId(other)}})
-    return {}
+    # $addToSet: asking twice never makes a second request. Asking someone who asked you accepts it
+    db().users.update_one({"_id": u["_id"]}, {"$addToSet": {"friends": f["_id"]}})
+    return {"state": "friends" if u["_id"] in f.get("friends", []) else "sent"}
 
 
 @router.post("/logout")

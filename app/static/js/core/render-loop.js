@@ -1,17 +1,21 @@
-function tune(gap){if(gap>250)return;spent+=gap;if(++frames<90)return;const avg=spent/frames;spent=frames=0;if(avg<22)return;
-  if(gl.shadowMap.enabled){gl.shadowMap.enabled=false;scene.traverse(m=>{if(m.material)m.material.needsUpdate=true})}
-  else if(ratio>SHARP){ratio=Math.max(SHARP,ratio-.25);gl.setPixelRatio(ratio);gl.setSize(innerWidth,innerHeight)}}
+// only when a device cannot keep up: try a less sharp picture, and put it back if that did not help
+let warm=0,full=0,slow=0,settled=false;
+const sharpness=v=>{ratio=v;gl.setPixelRatio(v);gl.setSize(innerWidth,innerHeight)};
+function tune(gap){if(settled||gap>250||(warm+=gap)<5000)return;spent+=gap;if(++frames<90)return;const avg=spent/frames;spent=frames=0;   // the first 5 s are loading
+  if(slow){if(avg>slow*.9)sharpness(full);settled=true;return}
+  if(avg<25)return;
+  if(gl.shadowMap.enabled){gl.shadowMap.enabled=false;scene.traverse(m=>{if(m.material)m.material.needsUpdate=true})}}
 const mark=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([[0,.24],[0,0],[-.065,.08],[0,0],[.065,.08],[0,0]].map(([x,y])=>new THREE.Vector3(x,y,0))),new THREE.LineBasicMaterial({color:'#fff',fog:false}));mark.visible=false;scene.add(mark);
 // a clock that moves evenly with the screen, so moving platforms do not stutter
-let skew=0;const steady=ms=>{const d=Date.now()-ms;if(Math.abs(d-skew)>100)skew=d;return(ms+skew)/1000};
+let skew=0;const steady=ms=>{const d=shared()-ms;skew=Math.abs(d-skew)>100?d:skew+(d-skew)*.03;return(ms+skew)/1000};
 function frame(ms){
   mark.visible=playing&&solo;mark.position.set(P.x,P.y+1.6+Math.sin(ms*.006)*.05,me?.4:-.2);
-  if(playing)tune(ms-last);
+  if(playing)tune(ms-last);meterTick(ms);
   const real=Math.max(0,Math.min((ms-last)/1000,.1)),dt=Math.min(real,.04),t=steady(ms);last=ms;
   // small equal steps, so a slow phone does not play in slow motion
   const n=Math.max(1,Math.ceil(real*60-.1));for(let i=0;i<n;i++)step(real/n,t);
-  const fe=1-Math.exp(-dt*16);const boatNow=F.boat!=null&&plats.find(q=>q.t==='h');if(boatNow)F.tx=F.boat+boatNow.off;if(!(F.held>performance.now()))F.x+=(F.tx-F.x)*fe;F.y+=(F.ty-F.y)*fe;
-  kids.forEach((k,i)=>{const p=i===me?P:F,air=playing&&(i===me?!P.on:Math.abs(F.ty-F.y)>.05),dx=p.x-k.lx;k.lx=p.x;
+  if(!solo&&playing)follow(real);
+  kids.forEach((k,i)=>{const p=i===me?P:F,air=playing&&(i===me?!P.on:!!F.air),dx=p.x-k.lx;k.lx=p.x;
     k.vx+=((dt>0&&Math.abs(dx)<1?dx/dt:0)-k.vx)*(1-Math.exp(-dt*18));const run=!air&&Math.abs(k.vx)>.4;k.phase+=Math.min(Math.abs(dx),.2)*3.4;
     const s=run?Math.sin(k.phase)*.8*Math.min(1,Math.abs(k.vx)/4):0,c=Math.cos(k.phase),carry=crates.some(c=>c.by===i);
     const st=Math.floor(k.phase/Math.PI);if(i===me&&playing&&run&&st!==k.st&&S.sound!==false&&ac&&ac.state==='running')footfall(P.on&&P.on.t);if(run&&st!==k.st&&Math.abs(k.vx)>3){const d=k.dust[Math.abs(st)%5];d.position.set(p.x-p.face*.2,p.y+.06,i?.4:-.2);d.scale.setScalar(.6)}k.st=st;
@@ -31,13 +35,13 @@ function frame(ms){
   wind.value=ms/1000;
   clouds.forEach((c,i)=>c.position.set(camX-34+(i*11+t*.6)%70,10+i%3*1.6,-34));
   leaves.forEach((l,i)=>{l.position.set(wrap(i*1.9+t*.6,34)+Math.sin(t*1.5+i)*.4,8-(t*.7+i*.53)%9,Math.sin(t+i)*2);l.rotation.set(Math.sin(t*2+i)*.9,t*.5+i,Math.sin(t*1.3+i)*.9)});
-  if(playing&&!solo&&ms-sent>45&&ws.readyState===1&&ws.bufferedAmount<1024){sent=ms;sendPos({t:'pos',level,d:deaths,x:P.x,y:P.y,face:P.face,ride:P.ride,boat:P.on&&P.on.t==='h'?P.x-P.on.off:null})}
+  if(playing&&!solo)shareMe(ms);
   drops.forEach((d,i)=>d.position.y=8-(t*7+i*1.3)%13);
   // the camera always holds both children: it goes to the middle and pulls back as they part
   const wide=cam.aspect>1,base=wide?9.5:19,both=playing&&!gone,dx=Math.abs(P.x-F.x),dy=Math.abs(P.y-F.y);
   lead+=((playing&&!both?P.face*1.1:0)-lead)*(1-Math.exp(-dt*2.5));
   camX+=((playing?(both?(P.x+F.x)/2:P.x)+lead:P.x+8+Math.sin(ms*.0002)*7)-camX)*(1-Math.exp(-dt*(playing?9:2)));
-  camY+=(Math.max(0,both?(P.y+F.y)/2:P.y)*.8-camY)*(1-Math.exp(-dt*6));
+  camY+=(Math.max(level===1?-3:0,both?(P.y+F.y)/2:P.y)*.8-camY)*(1-Math.exp(-dt*6));
   const back=both?Math.max(0,(dx-4)*.5,(dx/2+3.5)/(.466*cam.aspect)-base,(dy/2+3.5)/.466-base):0;
   zoom+=(back-zoom)*(1-Math.exp(-dt*(back>zoom?12:2)));
   scene.fog.near=22+zoom;scene.fog.far=95+zoom;cam.position.set(camX,camY+(wide?4:6)+zoom*.35,base+zoom);cam.lookAt(camX,camY+1,0);
@@ -45,3 +49,4 @@ function frame(ms){
   gl.render(scene,cam);requestAnimationFrame(frame)}
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();gl.setSize(innerWidth,innerHeight)});
 // music and effects are generated in the browser, so there are no audio files
+

@@ -30,8 +30,9 @@
 <div id="acc"><div class="two"><label>Username<input id="pn" maxlength="12"></label><label>Age<input id="pa" type="number" min="5" max="120"></label></div><button id="psave">Save changes</button>
 <div id="social"><h4>Find a friend</h4><div class="find"><input id="pq" placeholder="Name or user ID"><button id="pfind">Search</button></div><div id="found"></div>
 <div id="reqbox" hidden><h4>Friend requests</h4><div id="reqs"></div></div>
-<h4>My friends</h4><div id="flist"></div></div>
-<div id="chats"><h4>Messages</h4><div id="clist"></div></div>
+<h4>My friends</h4><div id="flist"></div>
+<h4>Recently played</h4><div id="recent"></div></div>
+<div id="chats"><h4>Messages</h4><div class="cols"><div><h5>Friends</h5><div id="clist"></div></div><div><h5>Recently played</h5><div id="rlist"></div></div></div></div>
 <div id="chat" hidden><div class="head"><button id="cback" type="button">Back</button><h4 id="cname"></h4></div><div id="clog" aria-live="polite"></div>
 <div id="emo" hidden></div><div class="find"><button id="emob" type="button" aria-label="Emoji">😊</button><input id="ctext" maxlength="200" placeholder="Write a message" autocomplete="off" enterkeyhint="send"><button id="csend">Send</button></div></div></div>
 <h4>Purchased items</h4><p id="pown"></p><p id="pmsg" role="alert"></p></section></dialog>
@@ -41,7 +42,7 @@
 <script src="/static/js/characters/character.js"></script>
 <script src="/static/js/levels/level-builder.js"></script>
 <script src="/static/js/levels/lantern-village.js"></script>
-<script src="/static/js/levels/swinging-branches.js"></script>
+<script src="/static/js/levels/jungle.js"></script>
 <script src="/static/js/levels/lantern-lake.js"></script>
 <script src="/static/js/core/scene.js"></script>
 <script src="/static/js/assets/procedural-textures.js"></script>
@@ -61,6 +62,7 @@
 <script src="/static/js/ui/accounts.js"></script>
 <script src="/static/js/game.js"></script>
 <script src="/static/js/levels/lantern-village-world.js"></script>
+<script src="/static/js/levels/jungle-world.js"></script>
 <script src="/static/js/ui/voice-chat.js"></script>
 <link rel="stylesheet" href="/static/css/polish.css">
 <div id="update" hidden>

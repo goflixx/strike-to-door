@@ -31,7 +31,7 @@ function sprigTex(pine){const t=canvasTex(256,g=>{let n=pine?5:11;const R=()=>(n
   for(let i=0;i<10;i++){const p=i/9,d=i&1?1:-1;leaf(123+p*6,232-p*138,d*(.65+R()*.65),52+R()*20)}
   leaf(129,86,(R()-.5)*.4,72)});
   t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return t}
-const leafShape=(()=>{const q=new THREE.PlaneGeometry(.55,.62,2,3).translate(0,.31,0),p=q.attributes.position;
+const leafShape=(()=>{const q=new THREE.PlaneGeometry(.55,.62,2,LOW?2:3).translate(0,.31,0),p=q.attributes.position;
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);p.setZ(i,-.7*x*x-.3*y*y+.1*y)}q.computeVertexNormals();return q})();  // slightly curled, not flat
 const leafMats=[false,true].map(pine=>{const m=new THREE.MeshLambertMaterial({map:sprigTex(pine),alphaTest:.42,side:THREE.DoubleSide});m.alphaToCoverage=true;m.emissive.set('#0e1806');
   m.onBeforeCompile=sh=>{sh.uniforms.uT=wind;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
