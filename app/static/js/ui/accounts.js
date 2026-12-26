@@ -131,7 +131,8 @@ function openMessages(){$('prof').classList.add('msgs');showChat(null);const kno
 function prefetch(){getSocial().catch(()=>{});api('card').then(d=>{store.card=d;stash()}).catch(()=>{})}
 // a click on every button (the move and jump pads keep their own game sounds). On the first tap the phone
 // is still switching audio on, so the click waits for that
-const clickSound=()=>tone(900,.09,'triangle',.6,500);
+// a keyboard key: a sharp tick with a soft knock under it
+const clickSound=()=>{grit(.022,.9,'bandpass',3200,1.4);grit(.035,.5,'lowpass',900,.8,.004);tone(190,.03,'sine',.25,120)};
 addEventListener('click',e=>{const b=e.target.closest?.('button,[role=button]');
   if(!b||b.classList.contains('pad')||S.sound===false||!ac)return;
   if(ac.state==='running')clickSound();else ac.resume().then(clickSound).catch(()=>{})},true);
