@@ -177,7 +177,7 @@ function snake(x){const z=trail(x)-.1,g=group(x,0,z),skin=scales('#8a7a28','#202
   g.head=group(0,0,0,g);add(ball(.13),'#9a8a30',0,0,0,g.head).scale.set(1.5,.7,1);for(const d of[-.09,.09])add(ball(.03),'#ff3018',-.08,.06,d,g.head,'#ff1800');
   add(box(.2,.012,.03),'#e0304a',-.24,-.03,0,g.head);g.x0=x;g.hit=0;return g}
 function spike(x,k){const g=group(x,4.4,trail(x)),m=add(new THREE.ConeGeometry(.26,1.2,7),'#8290a4',0,0,0,g,'#101828');m.rotation.x=Math.PI;m.material.map=TEX.stone;g.scale.setScalar(k);g.x0=x;return g}
-function bigCat(x){const fur='#b98a48',dk='#5a3614',pale='#ead8b4',g=group(x,.3,trail(x)-3.3);g.scale.setScalar(1.6);
+function bigCat(x){const fur='#b98a48',dk='#5a3614',pale='#ead8b4',g=group(x,0,trail(x)-3.3);g.scale.setScalar(1.6);
   const oval=(c,px,py,pz,sx,sy,sz,p)=>{const m=add(geo('pelt',()=>new THREE.SphereGeometry(.3,18,14)),c,px,py,pz,p);m.scale.set(sx,sy,sz);return m};
   const body=g.body=group(0,0,0,g);
   add(geo('torso',()=>new THREE.LatheGeometry([[.01,-1.02],[.19,-.96],[.29,-.78],[.25,-.5],[.27,-.28],[.33,0],[.32,.18],[.23,.34],[.13,.46]].map(([r,y])=>new THREE.Vector2(r,y)),20).rotateX(Math.PI/2)),fur,0,.68,0,body).scale.set(.95,1.08,1);
@@ -192,11 +192,17 @@ function bigCat(x){const fur='#b98a48',dk='#5a3614',pale='#ead8b4',g=group(x,.3,
   for(const d of[-.17,.17]){oval(fur,d,.22,0,.28,.32,.15,head);oval(dk,d,.215,.035,.15,.18,.08,head)}
   g.eyes=[-.09,.09].map(d=>add(ball(.026),'#e8c030',d,.055,.245,head,'#6a5008'));
   g.tail=[];let q=group(0,.74,-1,g);for(let i=0;i<8;i++){const c=add(tube(.038,.045,.17),fur,0,0,-.08,q);c.rotation.x=1.57;g.tail.push(q);q=group(0,0,-.15,q)}oval(dk,0,0,0,.25,.25,.45,q);
-  g.traverse(m=>{if(m.isMesh&&!g.eyes.includes(m)){m.material.map=FUR;m.material.emissive.set('#2a1c0c')}});
+  g.traverse(m=>{if(m.isMesh&&!g.eyes.includes(m)){m.material.map=FUR;m.material.emissive.set('#1c1208')}});
   g.eyes.forEach(e=>add(ball(.012),'#050300',0,0,.022,e));
   const w=[];for(const d of[-1,1])for(let k=0;k<5;k++)w.push(vec(d*.07,-.07-k*.012,.29),vec(d*(.3+k%2*.04),-.05-k*.04,.27));
   head.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(w),new THREE.LineBasicMaterial({color:'#f4ead8'})));
-  g.home=vec(g.position.x,.3,g.position.z);rock(world,x,.08,g.position.z,1.7,.25,1.1,'#4a5258');return g}
+  const torso=g.body.children[0];torso.geometry=torso.geometry.clone();
+  g.spine={torso,rest:torso.geometry.attributes.position.array.slice(),parts:[...g.body.children.slice(1),head,...g.legs.slice(0,2)].map(m=>{m.rotation.order='YXZ';return{m,x:m.position.x,z:m.position.z}})};
+  g.home=vec(g.position.x,0,g.position.z);return g}
+// twist the front half round the hips; the back half stays where it is
+function twist(c,a){const s=c.spine,w=z=>{const k=Math.max(0,Math.min(1,(z+.6)/.75));return k*k*(3-2*k)},turn=(x,z)=>{const q=a*w(z),co=Math.cos(q),si=Math.sin(q),d=z+.55;return[x*co+d*si,d*co-x*si-.55,q]};
+  const p=s.torso.geometry.attributes.position;for(let i=0;i<p.count;i++){const[x,z]=turn(s.rest[i*3]*.95,s.rest[i*3+2]);p.setXYZ(i,x/.95,s.rest[i*3+1],z)}p.needsUpdate=true;s.torso.geometry.computeVertexNormals();
+  s.parts.forEach(o=>{const[x,z,q]=turn(o.x,o.z);o.m.position.x=x;o.m.position.z=z;o.m.rotation.y=q})}
 function dangers(t,dt){const o=things;
   o.spiders.forEach((s,i)=>{if(!host()){const q=S1.sp&&S1.sp[i];if(q){const k=Math.min(1,dt*12),step=Math.hypot(q[0]-s.position.x,q[1]-s.position.z)*k;s.position.x+=(q[0]-s.position.x)*k;s.position.z+=(q[1]-s.position.z)*k;s.rotation.y=q[2];s.chasing=!!q[3];s.gait=(s.gait||0)+step*11;s.position.y=.35;s.visible=!S1.burnt;
       s.legs.forEach((l,n)=>l.rotation.y=Math.sin(s.gait+(n%2?Math.PI:0))*.28)}return}
@@ -212,9 +218,10 @@ function dangers(t,dt){const o=things;
   if(host())S1.sp=o.spiders.map(s=>[s.position.x,s.position.z,s.rotation.y,s.chasing?1:0]);
   o.cats.forEach((c,i)=>{const k=catPhase(i,t),look=k<2.9?0:k<3.5?(k-2.9)/.6:k<4.7?1:(5.2-k)/.5,e=look*look*(3-2*look),pn=pounce.find(q=>q&&q.i===i),hit=pn?Math.min(1,(Date.now()-pn.at)/900):0;
     const step=4*e*(1-e);
-    c.rotation.y=hit?Math.atan2(pn.p.x-c.home.x,trail(pn.p.x)-c.home.z):Math.PI/2*(1-e);
+    c.rotation.y=hit?Math.atan2(pn.p.x-c.home.x,trail(pn.p.x)-c.home.z):Math.PI*.78;
+    const back=hit?0:e;twist(c,-1.1*back);
     c.position.set(c.home.x+(hit?(pn.p.x-c.home.x)*hit:0),c.home.y*(1-hit)+Math.sin(hit*Math.PI)*1.9,c.home.z+(hit?(trail(pn.p.x)-c.home.z)*hit:0));
-    c.body.scale.y=1+Math.sin(t*2.2+i)*.025;c.head.rotation.set(hit?-.25:(1-e)*(.3+Math.sin(t*1.1+i)*.08),hit?0:(1-e)*Math.sin(t*.7+i*3)*.2,0);
+    c.body.scale.y=1+Math.sin(t*2.2+i)*.025;c.head.rotation.x=hit?-.25:(1-e)*(.3+Math.sin(t*1.1+i)*.08);c.head.rotation.y+=hit?0:-1.25*e+(1-e)*Math.sin(t*.7+i*3)*.2;
     c.jaw.rotation.x=hit?.75:Math.max(0,Math.sin(t*.9+i*2))**8*.45;
     c.tail.forEach((q,n)=>{q.rotation.x=n?.14:-.75;q.rotation.y=Math.sin(t*(look?5:1.8)+i-n*.5)*.13});
     c.legs.forEach((l,n)=>l.rotation.x=hit?(n<2?-1.1:.9)*Math.sin(hit*Math.PI):Math.sin(t*11+(n===0||n===3?0:Math.PI))*.22*step);
