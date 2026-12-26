@@ -6,7 +6,7 @@ const mine=()=>LEVELS[level].theme==='jungle',host=()=>solo||!me;
 const G=L.gates.map(g=>g.x),A=G[0]-18.5,B=G[1]-16.5,C=G[2]-28.5,D=G[3]-24.5,E=G[4]-14.5,CAVE=G[5]-11;
 const BOWLS=[A+4,A+10,A+15],AXES=[A+12.3,A+16.8],LOG=G[0],EACH=7,HITS=14,TURNS=8,LEVER=[G[1]-4.2,G[1]-2.1],LZ=[.8,-.8],WEBS=[C+5,C+11.5,C+18,C+24.5],ROCKS=WEBS.map(x=>x-2.4),STICKS=[D+4,D+18,D+22],PIT=D+11,TOTEMS=[E+5,E+8,E+11],SIGN=['☽','✦','☘','◉'];
 const CATS=[[C-17,'lion'],[C-11,'lion'],[C-5,'lion']],BTN=[CAVE+8.4,CAVE+13.8],SPIKES=[CAVE+18.6,CAVE+20.8],PEBBLES=[CAVE+17.6,CAVE+19.7,CAVE+21.6],SLIDE=CAVE+22,DROP=3;
-const FLOATS=L.p.filter(q=>q.float),RIVER=[FLOATS[0].a-1.3,FLOATS[FLOATS.length-1].b+1.3];
+const FLOATS=L.p.filter(q=>q.float),RIVER=[FLOATS[0].a-2.1,FLOATS[FLOATS.length-1].b+2.1];
 const slideY=x=>{const k=Math.max(0,Math.min(1,(x-SLIDE)/8));return -DROP*k*k*(3-2*k)};
 // big cats: back turned, turning, then watching. Spiders: away, rushing back, on the road
 const catPhase=(i,t)=>(t+i*1.7)%5.2,watching=(i,t)=>catPhase(i,t)>3.5;
@@ -118,15 +118,35 @@ reached=function(i){if(!mine())return oldReached(i);cpi=i};
 const oldHud=hud;
 hud=function(){oldHud();if(mine())$('hud').textContent=$('hud').textContent.replace(/⚑ \d+\/\d+ · /,'')};
 
+// ---------- animal textures and wings ----------
+const FUR=canvasTex(128,g=>{g.fillStyle='#e4dcd0';g.fillRect(0,0,128,128);for(let i=0;i<1600;i++){const x=hash(i)*128,y=hash(i+.3)*128;g.strokeStyle=['#ffffff','#a89880','#cfc2ae','#7a6a56'][i%4];g.globalAlpha=.55;g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x+hash(i+.6)*3-1.5,y+4+hash(i+.9)*5);g.stroke()}});
+const hairs=(parent,n,rx,ry,rz,len,color)=>{const pts=[];for(let i=0;i<n;i++){const u=hash(i+.2)*2-1,a=i*2.4,r=Math.sqrt(1-u*u),p=vec(Math.cos(a)*r*rx,u*ry,Math.sin(a)*r*rz);pts.push(p,p.clone().multiplyScalar(1+len))}parent.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color})))};
+function wing(parent,d,span,color,bat){const s=new THREE.Shape();s.moveTo(.12,0);s.quadraticCurveTo(.2,d*span*.6,-.02,d*span);
+  if(bat)for(const[x,y]of[[-.14,.72],[-.2,.45],[-.22,.2]])s.quadraticCurveTo(-.04,d*span*(y+.1),x,d*span*y);else s.quadraticCurveTo(-.24,d*span*.6,-.16,0);
+  const m=new THREE.Mesh(new THREE.ShapeGeometry(s).rotateX(Math.PI/2),new THREE.MeshLambertMaterial({color,emissive:bat?'#0a0c14':'#404040',side:THREE.DoubleSide}));parent.add(m);return m}
+function flier(bat){const g=group(0,6,-6),c=bat?'#1a1620':'#f4f0e8';add(ball(.11),c,0,0,0,g).scale.set(1.6,.8,.8);add(ball(.075),c,.19,.04,0,g);
+  if(bat)for(const d of[-.045,.045]){add(new THREE.ConeGeometry(.025,.1,4),c,.2,.14,d,g);add(ball(.014),'#ff6040',.26,.06,d*.7,g,'#a02010')}
+  else{add(new THREE.ConeGeometry(.025,.1,6),'#e8a030',.3,.03,0,g).rotation.z=-1.57;add(new THREE.ConeGeometry(.08,.22,3),c,-.25,0,0,g).rotation.z=1.57}
+  g.wings=[-1,1].map(d=>wing(g,d,bat?.6:.55,c,bat));return g}
+function owl(x){const z=trail(x)-2.7,g=group(x,2.3,z);tree(x+.75,z,1);limb(vec(1,-.36,-.05),vec(-.5,-.28,0),.09,'#3a2a20',g);
+  const body=add(ball(.24),'#8a6a48',0,0,0,g);body.scale.set(.9,1.25,.8);body.material.map=FUR;add(ball(.17),'#d8c4a0',0,-.05,.12,g).scale.set(.85,1.2,.5);add(ball(.19),'#8a6a48',0,.34,0,g).material.map=FUR;
+  for(const d of[-.12,.12])add(new THREE.ConeGeometry(.045,.13,4),'#6a4a30',d,.52,0,g).rotation.z=-d*2;
+  g.eyes=[-.075,.075].map(d=>{add(ball(.075),'#e8d8b8',d,.35,.13,g).scale.z=.4;const e=add(ball(.042),'#ffc020',d,.35,.17,g,'#a06800');add(ball(.018),'#000000',0,0,.035,e);return e});
+  add(new THREE.ConeGeometry(.028,.09,4),'#c89030',0,.29,.2,g).rotation.x=Math.PI;return g}
+function frog(x,z){const g=group(x,-.45,z),pad=add(new THREE.CircleGeometry(.36,20,.4,5.7),'#2f7a3a',0,0,0,g,'#0c2410');pad.rotation.x=-Math.PI/2;
+  add(ball(.13),'#5aa83a',0,.09,0,g,'#12300a').scale.set(1.2,.75,1);g.throat=add(ball(.06),'#e0e090',.13,.07,0,g);
+  for(const d of[-.07,.07]){add(ball(.04),'#d8e840',.09,.19,d,g,'#506000');add(ball(.018),'#000000',.12,.2,d,g);add(ball(.06),'#4a9030',-.1,.04,d*2,g).scale.set(1.6,.5,.7)}return g}
+
 // ---------- a real crocodile: the children stand on its back ----------
 const scales=(base,line)=>picture(128,128,g=>{g.fillStyle=base;g.fillRect(0,0,128,128);g.strokeStyle=line;g.lineWidth=2.5;for(let y=0;y<9;y++)for(let x=0;x<9;x++){g.beginPath();g.ellipse(x*16+(y&1)*8,y*16,7.5,6.5,0,0,7);g.stroke()}});
-function crocodile(cx,z,W,face){const skin=new THREE.MeshLambertMaterial({map:scales('#56703a','#1f2d14'),emissive:'#0a1406'}),belly=new THREE.MeshLambertMaterial({color:'#9a9a62'});
+function crocodile(cx,z,W,face){const hide=scales('#56703a','#1f2d14'),skin=new THREE.MeshPhongMaterial({map:hide,bumpMap:hide,bumpScale:.04,shininess:45,specular:'#4a6070',emissive:'#0a1406'}),belly=new THREE.MeshLambertMaterial({color:'#9a9a62'});
   const c=group(cx,0,z);c.scale.x=face;   // face -1 looks back toward the children
   const part=(g,m,x,y,z,p=c)=>{const e=new THREE.Mesh(g,m);e.position.set(x,y,z);e.castShadow=true;p.add(e);return e};
   const blob=(x,y,z,sx,sy,sz,m=skin,p=c)=>{const e=part(geo('croc',()=>lump(1,3,.05,3)),m,x,y,z,p);e.scale.set(sx,sy,sz);return e};
   blob(0,-.3,0,W*.62,.3,.56);blob(0,-.42,0,W*.55,.2,.5,belly);
   const ridge=(x,y,z,s,p=c)=>{const e=add(geo('scute',()=>new THREE.ConeGeometry(.07,.14,4)),'#2b3d1c',x,y,z,p);e.scale.set(s*1.3,s,s*.6);return e};
   for(let i=0;i<8;i++)for(const d of[-.17,.17])ridge(-W*.45+i*W*.128,-.03,d,.8);
+  for(let i=0;i<7;i++)for(const d of[-.34,.34])ridge(-W*.4+i*W*.13,-.08,d,.55);
   // head, long jaws and teeth
   blob(W*.6,-.2,0,.36,.24,.34);const head=group(W*.6+.2,-.18,0,c);
   blob(.34,.02,0,.45,.1,.2,skin,head);blob(.72,.03,0,.14,.11,.17,skin,head);
@@ -148,6 +168,8 @@ function spider(x){const g=group(x,4.2,trail(x)),dark='#15101a';
   for(const[a,y,r]of[[-.08,0,.05],[.08,0,.05],[-.15,.06,.028],[.15,.06,.028]])add(ball(r),'#ff2a1a',a,y,.39,g,'#ff1000');
   for(const d of[-.07,.07])add(new THREE.ConeGeometry(.035,.17,5),'#d8d0c0',d,-.19,.36,g).rotation.x=Math.PI;
   g.legs=[];for(const d of[-1,1])for(let i=0;i<4;i++){const l=group(d*.12,0,.14-i*.11,g),knee=vec(d*(.42+i%3*.03),.36,.22-i*.15);limb(vec(0,0,0),knee,.045,dark,l);limb(knee,vec(d*(.72+i%2*.06),-.25,.35-i*.24),.032,dark,l);g.legs.push(l)}
+  hairs(belly,220,.34,.34,.34,.3,'#6a5870');for(const l of g.legs)for(const m of l.children)hairs(m,24,.05,.2,.05,1.2,'#5a4a60');
+  for(const d of[-1,1])limb(vec(d*.1,-.08,.34),vec(d*.19,-.27,.55),.035,dark,g);
   g.thread=new THREE.Line(new THREE.BufferGeometry().setFromPoints([vec(0,0,0),vec(0,1,0)]),new THREE.LineBasicMaterial({color:'#cfe0f0',transparent:true,opacity:.6}));g.thread.frustumCulled=false;g.add(g.thread);g.x0=x;return g}
 function snake(x){const z=trail(x)-.1,g=group(x,0,z),skin=scales('#8a7a28','#20200c'),m=new THREE.MeshLambertMaterial({map:skin,emissive:'#141004'});
   for(let i=0;i<3;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(.34-i*.09,.1-i*.008,8,24),m);r.rotation.x=1.57;r.position.set(.1,.1+i*.14,0);g.add(r)}
@@ -155,7 +177,7 @@ function snake(x){const z=trail(x)-.1,g=group(x,0,z),skin=scales('#8a7a28','#202
   g.head=group(0,0,0,g);add(ball(.13),'#9a8a30',0,0,0,g.head).scale.set(1.5,.7,1);for(const d of[-.09,.09])add(ball(.03),'#ff3018',-.08,.06,d,g.head,'#ff1800');
   add(box(.2,.012,.03),'#e0304a',-.24,-.03,0,g.head);g.x0=x;g.hit=0;return g}
 function spike(x,k){const g=group(x,4.4,trail(x)),m=add(new THREE.ConeGeometry(.26,1.2,7),'#8290a4',0,0,0,g,'#101828');m.rotation.x=Math.PI;m.material.map=TEX.stone;g.scale.setScalar(k);g.x0=x;return g}
-function bigCat(x){const fur='#b98a48',dk='#5a3614',pale='#ead8b4',g=group(x,0,trail(x)-5.2);g.scale.setScalar(1.6);
+function bigCat(x){const fur='#b98a48',dk='#5a3614',pale='#ead8b4',g=group(x,0,trail(x)-3.3);g.scale.setScalar(1.6);
   const oval=(c,px,py,pz,sx,sy,sz,p)=>{const m=add(geo('pelt',()=>new THREE.SphereGeometry(.3,18,14)),c,px,py,pz,p);m.scale.set(sx,sy,sz);return m};
   const body=g.body=group(0,0,0,g);
   add(geo('torso',()=>new THREE.LatheGeometry([[.01,-1.02],[.19,-.96],[.29,-.78],[.25,-.5],[.27,-.28],[.33,0],[.32,.18],[.23,.34],[.13,.46]].map(([r,y])=>new THREE.Vector2(r,y)),20).rotateX(Math.PI/2)),fur,0,.68,0,body).scale.set(.95,1.08,1);
@@ -170,7 +192,17 @@ function bigCat(x){const fur='#b98a48',dk='#5a3614',pale='#ead8b4',g=group(x,0,t
   for(const d of[-.17,.17]){oval(fur,d,.22,0,.28,.32,.15,head);oval(dk,d,.215,.035,.15,.18,.08,head)}
   g.eyes=[-.09,.09].map(d=>add(ball(.026),'#e8c030',d,.055,.245,head,'#6a5008'));
   g.tail=[];let q=group(0,.74,-1,g);for(let i=0;i<8;i++){const c=add(tube(.038,.045,.17),fur,0,0,-.08,q);c.rotation.x=1.57;g.tail.push(q);q=group(0,0,-.15,q)}oval(dk,0,0,0,.25,.25,.45,q);
+  g.traverse(m=>{if(m.isMesh&&!g.eyes.includes(m)){m.material.map=FUR;m.material.emissive.set('#1c1208')}});
+  g.eyes.forEach(e=>add(ball(.012),'#050300',0,0,.022,e));
+  const w=[];for(const d of[-1,1])for(let k=0;k<5;k++)w.push(vec(d*.07,-.07-k*.012,.29),vec(d*(.3+k%2*.04),-.05-k*.04,.27));
+  head.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(w),new THREE.LineBasicMaterial({color:'#f4ead8'})));
+  const torso=g.body.children[0];torso.geometry=torso.geometry.clone();
+  g.spine={torso,rest:torso.geometry.attributes.position.array.slice(),parts:[...g.body.children.slice(1),head,...g.legs.slice(0,2)].map(m=>{m.rotation.order='YXZ';return{m,x:m.position.x,z:m.position.z}})};
   g.home=vec(g.position.x,0,g.position.z);return g}
+// twist the front half round the hips; the back half stays where it is
+function twist(c,a){const s=c.spine,w=z=>{const k=Math.max(0,Math.min(1,(z+.6)/.75));return k*k*(3-2*k)},turn=(x,z)=>{const q=a*w(z),co=Math.cos(q),si=Math.sin(q),d=z+.55;return[x*co+d*si,d*co-x*si-.55,q]};
+  const p=s.torso.geometry.attributes.position;for(let i=0;i<p.count;i++){const[x,z]=turn(s.rest[i*3]*.95,s.rest[i*3+2]);p.setXYZ(i,x/.95,s.rest[i*3+1],z)}p.needsUpdate=true;s.torso.geometry.computeVertexNormals();
+  s.parts.forEach(o=>{const[x,z,q]=turn(o.x,o.z);o.m.position.x=x;o.m.position.z=z;o.m.rotation.y=q})}
 function dangers(t,dt){const o=things;
   o.spiders.forEach((s,i)=>{if(!host()){const q=S1.sp&&S1.sp[i];if(q){const k=Math.min(1,dt*12),step=Math.hypot(q[0]-s.position.x,q[1]-s.position.z)*k;s.position.x+=(q[0]-s.position.x)*k;s.position.z+=(q[1]-s.position.z)*k;s.rotation.y=q[2];s.chasing=!!q[3];s.gait=(s.gait||0)+step*11;s.position.y=.35;s.visible=!S1.burnt;
       s.legs.forEach((l,n)=>l.rotation.y=Math.sin(s.gait+(n%2?Math.PI:0))*.28)}return}
@@ -185,12 +217,14 @@ function dangers(t,dt){const o=things;
     s.legs.forEach((l,n)=>{const a=s.gait+(n%2?Math.PI:0);l.rotation.y=Math.sin(a)*(step>.001?.28:.03);l.rotation.z=Math.max(0,Math.cos(a))*(step>.001?.2:0)*(n<4?-1:1)})});
   if(host())S1.sp=o.spiders.map(s=>[s.position.x,s.position.z,s.rotation.y,s.chasing?1:0]);
   o.cats.forEach((c,i)=>{const k=catPhase(i,t),look=k<2.9?0:k<3.5?(k-2.9)/.6:k<4.7?1:(5.2-k)/.5,e=look*look*(3-2*look),pn=pounce.find(q=>q&&q.i===i),hit=pn?Math.min(1,(Date.now()-pn.at)/900):0;
-    c.rotation.y=hit?Math.atan2(pn.p.x-c.home.x,trail(pn.p.x)-c.home.z):Math.PI*.8*(1-e);
-    c.position.set(c.home.x+(hit?(pn.p.x-c.home.x)*hit:0),Math.sin(hit*Math.PI)*1.9,c.home.z+(hit?(trail(pn.p.x)-c.home.z)*hit:0));
-    c.body.scale.y=1+Math.sin(t*2.2+i)*.025;c.head.rotation.set(hit?-.25:(1-look)*.25+Math.sin(t*1.1+i)*.05,Math.sin(t*.7+i*3)*.35*(1-look),0);
+    const step=4*e*(1-e);
+    c.rotation.y=hit?Math.atan2(pn.p.x-c.home.x,trail(pn.p.x)-c.home.z):Math.PI*.78;
+    const back=hit?0:e;twist(c,-1.1*back);
+    c.position.set(c.home.x+(hit?(pn.p.x-c.home.x)*hit:0),c.home.y*(1-hit)+Math.sin(hit*Math.PI)*1.9,c.home.z+(hit?(trail(pn.p.x)-c.home.z)*hit:0));
+    c.body.scale.y=1+Math.sin(t*2.2+i)*.025;c.head.rotation.x=hit?-.25:(1-e)*(.3+Math.sin(t*1.1+i)*.08);c.head.rotation.y+=hit?0:-1.25*e+(1-e)*Math.sin(t*.7+i*3)*.2;
     c.jaw.rotation.x=hit?.75:Math.max(0,Math.sin(t*.9+i*2))**8*.45;
     c.tail.forEach((q,n)=>{q.rotation.x=n?.14:-.75;q.rotation.y=Math.sin(t*(look?5:1.8)+i-n*.5)*.13});
-    c.legs.forEach((l,n)=>l.rotation.x=hit?(n<2?-1.1:.9)*Math.sin(hit*Math.PI):0);
+    c.legs.forEach((l,n)=>l.rotation.x=hit?(n<2?-1.1:.9)*Math.sin(hit*Math.PI):Math.sin(t*11+(n===0||n===3?0:Math.PI))*.22*step);
     c.eyes.forEach(e=>{e.material.color.set(k>3.5?'#ff3a1a':'#e8c030');e.material.emissive.set(k>3.5?'#c01008':'#6a5008')})});
   [...o.spikes.map((s,i)=>[s,(t+i*1.6)%3.2]),...o.pebbles.map((s,i)=>[s,(t*1.25+i*1.1)%2.4+.6])].forEach(([s,k])=>{const fall=Math.max(0,k-2);s.drop=4.4-fall*fall*16;s.visible=s.drop>.2;
     s.position.set(s.x0+(k>1.3&&k<2?Math.sin(t*55)*.05:0),Math.max(.6,s.drop),trail(s.x0))})}
@@ -262,7 +296,7 @@ function extras(){
   ROCKS.forEach(x=>rock(world,x,.45,trail(x)+.85,.8,.75,.35,'#6a747a'));
   t.spiders=WEBS.map(x=>{const g=spider(x+.6);g.thread.visible=false;return g});
   // lions and tigers beside their trees
-  t.cats=CATS.map(([x,kind])=>{tree(x+.7,trail(x)-3,.9);return bigCat(x)});
+  t.cats=CATS.map(([x,kind])=>{tree(x+1.6,trail(x)-5.2,.9);return bigCat(x)});
   t.spikes=SPIKES.map(x=>spike(x,1));t.pebbles=PEBBLES.map(x=>spike(x,.34));
   // 5: the abandoned camp
   const cz=trail(PIT)-1.5;earth(PIT,cz,1.1);
@@ -339,9 +373,9 @@ function extras(){
     part(new THREE.BoxGeometry(52,.22,.5),steel,V+22,-DROP+4.2,-23);part(new THREE.BoxGeometry(52,.06,.55),glow,V+22,-DROP+4.36,-23);
     t.cars=Array.from({length:6},(_,i)=>{const c=group(V,2+i%3,-22-i%2);add(ball(.3),['#ff6a5a','#ffffff','#ffd23a'][i%3],0,0,0,c,'#303030').scale.set(1.8,.6,.8);add(box(.5,.05,.1),'#6ff4ff',-.65,0,0,c,'#30c0d0');return c});t.V=V}
   for(let i=0;i<320;i++){const x=CAVE+31+hash(i)*24,z=hash(i+.3)*11-7;if(Math.abs(z-trail(x))>1.1)if(z>trail(x)-2)flower(x,-DROP,z,['#ffffff','#ffd93a','#ff7aa8','#8fb6ff','#ff8a3a'][i%5])}
-  for(let i=0;i<7;i++){const bird=group(0,1,-9);bird.wings=[-1,1].map(d=>{const w=add(new THREE.ConeGeometry(.09,.55,3),'#f8f4ee',d*.26,0,0,bird,'#605850');w.rotation.z=d*-1.57;return w});t.birds.push(bird)}
+  for(let i=0;i<7;i++)t.birds.push(flier(false));
   // the road finishes in a stone circle by the lake, under a flower arch
-  {const x=LEVELS[level].door,y=-DROP,z=trail(x+2.5),disc=(r,c,h)=>{add(new THREE.CircleGeometry(r,40),c,x+2.5,y+h,z).rotation.x=-Math.PI/2};
+  {const x=LEVELS[level].door-2.5,y=-DROP,z=trail(x+2.5),disc=(r,c,h)=>{add(new THREE.CircleGeometry(r,40),c,x+2.5,y+h,z).rotation.x=-Math.PI/2};
     disc(2.6,'#7d7668',.05);disc(2.15,'#b9ab8c',.06);disc(.8,'#8f7650',.07);
     for(let i=0;i<28;i++){const a=i*Math.PI/14;rock(world,x+2.5+Math.cos(a)*2.6,y+.08,z+Math.sin(a)*2.6,.22,.16,.22,'#8a8f88')}
     const arch=group(x+.4,y,trail(x+.4));arch.rotation.y=.62;
@@ -355,6 +389,7 @@ function extras(){
     for(const z of[-.45,0,.45]){const l=add(tube(.23,.23,w),'#7a5434',0,-.23,z,g);l.rotation.z=1.57;l.material.map=TEX.bark}
     for(const x of[-w*.3,w*.3])add(box(.09,.07,1.35),'#c9a063',x,.0,0,g);return g});
   t.crocs=[0,1,2].map(i=>{const x=a+(b2-a)*(i+.5)/3,c=crocodile(x,-4.4-i%2,2.3,i%2?1:-1);return Object.assign(c,{x0:x,z0:-4.4-i%2})});
+  add(box(b2-a,.2,11),'#06181c',(a+b2)/2,-1.2,-1.5);
   for(const[z,d]of[[11,14],[-12,10]]){add(box(b2-a,4,d),'#1a3426',(a+b2)/2,-2.04,z).material.map=TEX.grass}
   t.water=picture(128,128,g=>{g.fillStyle='#0a2830';g.fillRect(0,0,128,128);for(let i=0;i<60;i++){g.strokeStyle=i%4?'#2a6a74':'#b8e0ff';g.globalAlpha=.25+hash(i)*.5;g.lineWidth=1+hash(i+1);const x=hash(i+2)*128,y=hash(i+3)*128;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+8,y-3,x+16+hash(i)*10,y);g.stroke()}});
   t.water.wrapS=t.water.wrapT=THREE.RepeatWrapping;t.water.repeat.set((b2-a)/4,2.6);const wm=flat(b2-a,11,t.water,(a+b2)/2,-.48,-1.5,world,{opacity:.88});wm.rotation.x=-Math.PI/2;
@@ -365,7 +400,8 @@ function extras(){
   for(const x of[-27,LEVELS[level].end+21]){add(box(42,4,32),'#173a2c',x,x<0?-2.04:-2.04-DROP,3).material.map=TEX.grass;if(x<0)for(let i=0;i<14;i++)tree(x-20+i*3,-5-hash(i)*8,.9+hash(i+x)*.4)}
   add(new THREE.PlaneGeometry(CAVE+114,36).rotateX(-Math.PI/2),'#10261c',(CAVE+24-90)/2,-.07,-30);
   for(let i=0;i<18;i++)t.flies.push(Object.assign(add(ball(.032),'#c8ff70',0,1,0,world,'#a0e040'),{x0:hash(i)*(CAVE+3),z0:-2-hash(i+.5)*5}));
-  for(let i=0;i<5;i++){const bt=group(0,6,-6);bt.wings=[-1,1].map(d=>{const m=add(new THREE.ConeGeometry(.14,.6,3),'#05080c',d*.3,0,0,bt);m.rotation.z=d*-1.57;return m});t.bats.push(bt)}
+  for(let i=0;i<5;i++)t.bats.push(flier(true));
+  t.owls=[4,B+9,E+2].map(owl);t.frogs=[.12,.38,.62,.88].map(k=>frog(a+(b2-a)*k,3.3));
   coins.forEach(c=>c.position.z=trail(c.position.x));
   weld(world);sprout(world)}
 
@@ -551,6 +587,8 @@ gl.render=(s,c)=>{
     o.mist.forEach((s,i)=>s.position.x+=Math.sin(t*.3+i)*.004);
     o.flies.forEach((f,i)=>{f.visible=dawn<.5;f.position.set(f.x0+Math.sin(t*.5+i)*.25,1+hash(i+.2)*2+Math.sin(t+i)*.15,f.z0)});
     o.bats.forEach((b,i)=>{b.visible=dawn<.3;b.position.set(camX-20+(t*3+i*9)%40,5+i%3+Math.sin(t*2+i)*.4,-6);b.wings.forEach((w,j)=>w.rotation.x=Math.sin(t*14+i)*.7*(j?1:-1))});
+    o.owls.forEach((g,i)=>{const s=(t+i*1.9)%4<.15?.1:1;g.eyes.forEach(e=>e.scale.y=s)});
+    o.frogs.forEach((f,i)=>{f.throat.scale.setScalar(.8+Math.max(0,Math.sin(t*5+i*2))*.7);f.position.y=-.45+Math.sin(t*1.6+i)*.02});
     o.birds.forEach((b,i)=>{b.visible=dawn>.4;b.position.set(CAVE+20+(t*1.8+i*3.7)%30,3.6+i%3*.7+Math.sin(t*1.5+i)*.3,-8-i%2);b.wings.forEach((w,j)=>w.rotation.x=Math.sin(t*9+i)*.8*(j?1:-1))})}
   render(s,c)};
 

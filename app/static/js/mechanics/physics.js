@@ -42,7 +42,8 @@ function step(dt,t){
     const next=L.checks[cpi+1];
     if(next&&Math.min(...reach)>=next.x-.8&&P.on&&P.y>next.y-.7&&F.y>next.y-.7){reached(cpi+1);send({t:'cp',level,i:cpi})}
     const top=L.p[L.p.length-1].top;
-    if(Math.abs(P.x-L.door)<1.5&&P.on&&Math.abs(F.x-L.door)<1.5&&Math.abs(Math.min(P.y,F.y)-top)<.3&&(Math.abs(P.y-F.y)<.3||Math.abs(Math.abs(P.y-F.y)-1.3)<.1)){playing=false;finish(level+1)}}}
+    const R=L.reach||1.5;
+    if(Math.abs(P.x-L.door)<R&&P.on&&Math.abs(F.x-L.door)<R&&Math.abs(Math.min(P.y,F.y)-top)<.3&&(Math.abs(P.y-F.y)<.3||Math.abs(Math.abs(P.y-F.y)-1.3)<.1)){playing=false;finish(level+1)}}}
 // movement and expression for one kid
 const pose=(k,i,ms,run,air,carry,s,c,y)=>TwinTrekCharacter.pose(k,i,ms,run,air,carry,s,c,y,playing);
 let zoom=0,last=0,sent=0,lead=0,camY=0;
