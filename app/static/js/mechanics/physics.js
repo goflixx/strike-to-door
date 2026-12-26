@@ -10,20 +10,23 @@ function step(dt,t){
   const dir=keys.r-keys.l;P.vx=(P.vx||0)+(dir*(P.on?5:3.6)-(P.vx||0))*(1-Math.exp(-dt*(!P.on?14:dir*(P.vx||0)>=0&&dir?18:24)));if(P.ladder)P.vx=Math.max(-.55,Math.min(.55,P.vx));if(P.pushing)P.vx=Math.max(-1.1,Math.min(1.1,P.vx));P.pushing=false;const nx=P.x+P.vx*dt;if(dir)P.face=dir;
   const nearer=x=>Math.abs(nx-x)<Math.abs(P.x-x);
   const wall=crates.some(c=>c.by<0&&P.y<c.y+.7&&P.y>c.y-.6&&Math.abs(nx-c.x)<.6&&nearer(c.x));
-  const shut=gates.some(g=>(g.clear??g.k)<.75&&P.y<g.y+5&&P.y>g.y-1&&Math.abs(nx-g.x)<.45&&nearer(g.x));
+  const shut=gates.some(g=>(g.clear??g.k)<.75&&P.y<g.y+5&&P.y>g.y-1&&Math.abs(nx-g.x)<(g.half||.45)&&nearer(g.x));
   const far=!gone&&Math.abs(nx-F.tx)>30&&!nearer(F.tx);
   let mate=!gone&&P.on&&Math.abs(P.y-F.y)<.6&&Math.abs(nx-F.x)<.5&&nearer(F.x);
   // village: walking into your friend pushes them along, if there is ground and no closed exit ahead
   if(mate&&dir&&L.theme==='village'&&!P.ladder){const x=nx+dir*.5;
     if(x>-5.6&&x<L.end-.5&&!gates.some(g=>(g.clear??g.k)<.75&&Math.abs(x-g.x)<.45)&&plats.some(q=>q.solid&&Math.abs(q.top-F.y)<.3&&x>q.a+q.off-.25&&x<q.b+q.off+.25)){
       F.x=F.tx=x;F.held=performance.now()+300;P.pushing=true;mate=false;if(!solo)send({t:'push',level,x,dir})}}
-  if(!far&&!wall&&!mate&&!shut&&nx>-5.6&&nx<L.end-.5&&!plats.some(q=>q.t==='g'&&P.y<q.top-.3&&nx>q.a-.25&&nx<q.b+.25&&!(P.x>q.a-.25&&P.x<q.b+.25)))P.x=nx;else P.vx=0;
-  P.vy-=22*(Math.abs(P.vy)<2?.7:P.vy<0?1.1:1)*dt;let ny=P.y+P.vy*dt;P.on=null;
+  if(!far&&!wall&&!mate&&!shut&&nx>-5.6&&nx<L.end-.5&&!plats.some(q=>q.t==='g'&&P.y<surf(q,nx)-.3&&nx>q.a-.25&&nx<q.b+.25&&!(P.x>q.a-.25&&P.x<q.b+.25)))P.x=nx;else P.vx=0;
+  P.vy-=22*(Math.abs(P.vy)<2?.7:P.vy<0?1.1:1)*dt;let ny=P.y+P.vy*dt;const stood=P.on&&P.on.t==='g';P.on=null;
   const extra=crates.filter(c=>c.by<0).map(c=>({a:c.x-.38,b:c.x+.38,top:c.y+.76,off:0,d:0,dy:0,t:'k',solid:true}));
   if(!gone)extra.push({a:F.x-.3,b:F.x+.3,top:F.y+1.3,off:0,d:0,dy:0,t:'m',solid:true});
   for(const q of[...plats,...extra]){if(!q.solid)continue;
     const give=q.t==='g'?.3:q.dy>0?.2:.06;
-    if(P.vy<=0&&P.x>q.a+q.off-.25&&P.x<q.b+q.off+.25&&P.y>=q.top-give&&ny<=q.top){ny=q.top;P.vy=0;P.on=q}}
+    const top=surf(q,P.x);
+    if(P.vy<=0&&P.x>q.a+q.off-.25&&P.x<q.b+q.off+.25&&P.y>=top-give&&ny<=top){ny=top;P.vy=0;P.on=q}}
+  // walking down a wave: stay on the ground instead of hopping off it
+  if(stood&&P.vy<=0){const q=plats.find(q=>q.wave&&P.x>q.a&&P.x<q.b);if(q&&P.y-surf(q,P.x)<.35){ny=surf(q,P.x);P.vy=0;P.on=q}}
   P.y=ny;
   // ladder exits: once lowered, climb one rung at a time, cross the wall and climb down
   const was=P.climbing;P.ladder=P.climbing=false;
