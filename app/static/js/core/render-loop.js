@@ -41,7 +41,7 @@ function frame(ms){
   const wide=cam.aspect>1,base=wide?9.5:19,both=playing&&!gone,dx=Math.abs(P.x-F.x),dy=Math.abs(P.y-F.y);
   lead+=((playing&&!both?P.face*1.1:0)-lead)*(1-Math.exp(-dt*2.5));
   camX+=((playing?(both?(P.x+F.x)/2:P.x)+lead:P.x+8+Math.sin(ms*.0002)*7)-camX)*(1-Math.exp(-dt*(playing?9:2)));
-  camY+=(Math.max(0,both?(P.y+F.y)/2:P.y)*.8-camY)*(1-Math.exp(-dt*6));
+  camY+=(Math.max(level===1?-3:0,both?(P.y+F.y)/2:P.y)*.8-camY)*(1-Math.exp(-dt*6));
   const back=both?Math.max(0,(dx-4)*.5,(dx/2+3.5)/(.466*cam.aspect)-base,(dy/2+3.5)/.466-base):0;
   zoom+=(back-zoom)*(1-Math.exp(-dt*(back>zoom?12:2)));
   scene.fog.near=22+zoom;scene.fog.far=95+zoom;cam.position.set(camX,camY+(wide?4:6)+zoom*.35,base+zoom);cam.lookAt(camX,camY+1,0);
@@ -49,3 +49,4 @@ function frame(ms){
   gl.render(scene,cam);requestAnimationFrame(frame)}
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();gl.setSize(innerWidth,innerHeight)});
 // music and effects are generated in the browser, so there are no audio files
+
