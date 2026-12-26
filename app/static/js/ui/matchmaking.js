@@ -11,7 +11,14 @@ $('aPlay').onclick=()=>{load.replaceChildren(el('h2','Loading maps…'),document
 
 // public waiting room
 let lws;
-const close=()=>{if(lws){lws.onclose=null;lws.close();lws=null}show(wait,false)};
+// "Connecting…" covers the screen from the join request until the game itself opens
+const join$=make('joining',full);let slow;
+const unjoin=()=>{clearTimeout(slow);show(join$,false)};
+function connecting(text,cancel){const note=el('p',text);clearTimeout(slow);
+  join$.replaceChildren(el('h2','Connecting…'),document.createElement('progress'),mapTag(pick),note,el('button','Cancel',cancel));show(join$,true);
+  slow=setTimeout(()=>note.textContent='This is taking long. Check your internet, or press Cancel.',20000)}
+const leave=()=>{send({t:'exit'});room='';if(ws){ws.onclose=null;ws.close()}unjoin()};
+const close=()=>{if(lws){lws.onclose=null;lws.close();lws=null}unjoin();show(wait,false)};
 $('pub').onclick=()=>{
   close();immersive();
   const note=el('p','Connecting…'),list=el('div',''),ask=el('div',''),name=LEVELS[pick].name;
@@ -20,20 +27,23 @@ $('pub').onclick=()=>{
   wait.replaceChildren(el('h2','Public waiting room'),mapTag(pick),note,ask,list,el('button','Cancel',close));show(wait,true);
   lws=new WebSocket(location.origin.replace('http','ws')+'/lobby?map='+pick);
   const tx=m=>lws.send(JSON.stringify(m));
-  lws.onclose=()=>{note.textContent='Connection lost. Press Cancel and try again.';list.replaceChildren();ask.replaceChildren()};
+  lws.onclose=()=>{unjoin();note.textContent='Connection lost. Press Cancel and try again.';list.replaceChildren();ask.replaceChildren()};
   lws.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.t==='players'){note.textContent=(m.list.length?'Select a player to start the match':'No one else has selected '+name+' yet. Waiting…')+(m.region?' (server: '+m.region+')':'');
-      list.replaceChildren(...m.list.map(p=>el('button',p.name,()=>{tx({t:'invite',id:p.id});note.textContent='Waiting for '+p.name+' to accept…'})))}
+      list.replaceChildren(...m.list.map(p=>el('button',p.name,()=>{tx({t:'invite',id:p.id});connecting('Waiting for '+p.name+' to accept…',()=>{tx({t:'cancel',id:p.id});unjoin()})})))}
     else if(m.t==='invite'){const row=el('div','');row.className='btns';
       row.append(go2('Accept',()=>tx({t:'accept',id:m.id})),el('button','Decline',()=>{tx({t:'decline',id:m.id});ask.replaceChildren()}));
-      ask.replaceChildren(el('p',m.name+' wants to play '+name+' with you'),row)}
-    else if(m.t==='declined')note.textContent=m.name+' declined. Choose another player.';
-    else if(m.t==='match'){close();me=m.me;room=m.code;dress(me,S.look);dress(1-me,{});connect(m.code,true)}
+      row.firstChild.addEventListener('click',()=>connecting('Joining '+m.name+'…',close));
+      ask.replaceChildren(el('p',m.name+' wants to play '+name+' with you'),row);ask.dataset.from=m.id}
+    else if(m.t==='cancelled'){if(ask.dataset.from===m.id){ask.replaceChildren();unjoin()}}
+    else if(m.t==='declined'){unjoin();note.textContent=m.name+' declined. Choose another player.'}
+    else if(m.t==='match'){close();connecting('Opening the game…',leave);me=m.me;room=m.code;dress(me,S.look);dress(1-me,{});connect(m.code,true)}
     else if(m.t==='error'){close();say(m.msg)}}};
 $('back').addEventListener('click',()=>{close();show(card,false)});
 
 // friend request after a match
 let pal=null,asked=false;
+const tell=text=>{$('info').querySelector('p').textContent=text;$('info').showModal()};
 const reply=ok=>{api(ok?'friend':'unfriend',{id:pal.id}).then(()=>{pal.friend=ok;send({t:'fres',ok});show(card,false)}).catch(e=>tell(e.message))};
 const join=connect;
 connect=function(...a){
@@ -45,8 +55,11 @@ connect=function(...a){
     else if(m.t==='fres'&&pal){pal.friend=m.ok;tell(pal.name+(m.ok?' accepted your request.':' declined your request.'));show(card,false)}
     game(e)}};
 const done=next;
-next=function(n){done(n);if(solo||!pal||pal.friend||asked||!card.hidden)return;
-  card.replaceChildren(el('button','Add '+pal.name+' as friend',()=>api('friend',{id:pal.id}).then(()=>{asked=true;send({t:'freq'});show(card,false);tell('Friend request sent.')}).catch(e=>tell(e.message))));show(card,true)};
+next=function(n){done(n);if(solo||!pal||pal.friend||pal.state==='sent'||asked||!card.hidden)return;
+  const got=pal.state==='received';
+  card.replaceChildren(el('button',got?'Accept '+pal.name+"'s friend request":'Add '+pal.name+' as friend',()=>api('friend',{id:pal.id}).then(d=>{asked=true;pal.friend=d.state==='friends';send(pal.friend?{t:'fres',ok:true}:{t:'freq'});show(card,false);tell(pal.friend?'You are now friends.':'Friend request sent.')}).catch(e=>tell(e.message))));show(card,true)};
 const play=go;
-go=function(n){show(card,false);play(n)};
+go=function(n){show(card,false);unjoin();play(n)};
+const notice=say;
+say=function(text){unjoin();notice(text)};   // errors and "friend left" must not stay hidden behind it
 })();
