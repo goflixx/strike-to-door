@@ -188,9 +188,13 @@ function bigCat(x){const fur='#a98452',dk='#3c240e',pale='#cdb894',g=group(x,0,t
   oval(pale,0,.52,-.2,.55,.45,1.4,body);oval(fur,0,.82,.3,.75,.9,.85,body).rotation.x=-.6;
   g.legs=[];for(const front of[true,false])for(const d of[-.19,.19]){const l=group(d,.66,front?.13:-.74,g);
     // one smooth skin from shoulder or hip to the paw: [y, z, half width, half depth]
-    add(skinned(front?[[.12,0,.07,.11],[-.05,-.02,.11,.17],[-.24,-.06,.078,.105],[-.34,-.04,.066,.08],[-.5,0,.05,.058],[-.59,.03,.058,.068]]
-      :[[.12,.01,.08,.14],[-.06,.04,.125,.22],[-.22,.11,.08,.12],[-.34,0,.055,.07],[-.44,-.09,.046,.058],[-.54,-.05,.044,.052],[-.59,-.01,.056,.066]]),fur,0,0,0,l);
-    const z=front?.07:.03;oval(fur,0,-.615,z,.42,.22,.5,l);for(const k of[-.078,-.027,.027,.078])oval(fur,k,-.63,z+.125,.11,.13,.2,l);g.legs.push(l)}
+    add(skinned(front?[[.14,0,.04,.07],[-.04,-.02,.095,.16],[-.17,-.05,.108,.15],[-.27,-.065,.085,.11],[-.34,-.045,.088,.104],[-.49,-.005,.064,.072],[-.6,.03,.078,.09]]
+      :[[.14,0,.04,.09],[-.05,.04,.11,.21],[-.2,.11,.098,.145],[-.33,.01,.068,.086],[-.43,-.09,.058,.074],[-.53,-.055,.055,.064],[-.6,-.01,.074,.084]]),fur,0,0,0,l);
+    // four separate fingers: knuckle, rounded tip and a curved claw on each
+    const z=front?.07:.03;oval(fur,0,-.6,z-.01,.5,.27,.46,l);
+    for(const k of[-.105,-.035,.035,.105]){const out=Math.abs(k)>.06,tz=z+(out?.12:.165),x=k*(out?1.08:1);
+      oval(fur,x,-.61,tz-.03,.13,.19,.26,l);oval(pale,x,-.628,tz+.03,.15,.16,.3,l);add(new THREE.ConeGeometry(.012,.075,6),'#1c140c',x,-.622,tz+.1,l).rotation.x=1.95}
+    for(const k of[-.072,0,.072])limb(vec(k,-.585,z+.07),vec(k*1.1,-.625,z+.2),.009,dk,l);g.legs.push(l)}
   const head=g.head=group(0,.98,.33,g);
   // mane: hundreds of hanging locks drawn in one go
   {const n=420,lock=new THREE.ConeGeometry(.058,.25,6).translate(0,.1,0),im=new THREE.InstancedMesh(lock,new THREE.MeshLambertMaterial({color:'#ffffff'}),n),o=new THREE.Object3D(),col=new THREE.Color(),up=vec(0,1,0);
@@ -203,9 +207,11 @@ function bigCat(x){const fur='#a98452',dk='#3c240e',pale='#cdb894',g=group(x,0,t
   for(const d of[-.055,.055])oval(pale,d,-.065,.31,.24,.21,.3,head);oval('#2a1610',0,-.005,.385,.17,.11,.1,head);
   g.jaw=group(0,-.12,.1,head);oval(pale,0,-.025,.14,.32,.17,.6,g.jaw);for(const d of[-.05,.05]){const f=add(new THREE.ConeGeometry(.014,.065,5),'#efe6cc',d,-.125,.32,head);f.rotation.x=Math.PI}
   for(const d of[-.15,.15]){oval(fur,d,.21,.02,.22,.24,.14,head);oval(dk,d,.205,.055,.11,.13,.08,head)}
-  g.eyes=[-.072,.072].map(d=>add(ball(.018),'#d8a020',d,.068,.262,head,'#5a3c06'));
+  g.eyes=[-.095,.095].map(d=>{add(ball(.044),'#140c06',d,.085,.262,head).scale.set(1.15,.85,.6);return add(ball(.031),'#e8c030',d,.085,.284,head,'#6a5008')});
   g.tail=[];let q=group(0,.74,-1,g);for(let i=0;i<8;i++){const c=add(tube(.038,.045,.17),fur,0,0,-.08,q);c.rotation.x=1.57;g.tail.push(q);q=group(0,0,-.15,q)}oval(dk,0,0,0,.25,.25,.45,q);
   g.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&!g.eyes.includes(m)){m.material.map=FUR;m.material.emissive.set('#120c06')}});
+  g.eyes.forEach(e=>{add(ball(.014),'#000000',0,0,.025,e);add(ball(.005),'#ffffff',.008,.009,.038,e,'#ffffff')});
+  for(const d of[-1,1])for(let k=0;k<6;k++){limb(vec(d*.085,-.05-(k%3)*.022,.39-(k>2?.035:0)),vec(d*(.29+k%3*.035),-.035-k*.028,.35-k*.012),.0045,'#fff6e0',head);add(ball(.008),'#2a1a0e',d*(.045+(k%3)*.022),-.048-(k>2?.025:0),.405,head)}
   const torso=g.body.children[0];torso.geometry=torso.geometry.clone();
   g.spine={torso,rest:torso.geometry.attributes.position.array.slice(),parts:[...g.body.children.slice(1),head,...g.legs.slice(0,2)].map(m=>{m.rotation.order='YXZ';return{m,x:m.position.x,z:m.position.z}})};
   g.home=vec(g.position.x,0,g.position.z);return g}
