@@ -114,3 +114,13 @@ $('solo').addEventListener('click',()=>{dress(0,S.look);dress(1,{g:S.look.g==='g
 $('pub').onclick=()=>{connect('',false,true);immersive()};
 function openPlay(){$('playScr').hidden=false;cards()}
 $('back').onclick=()=>{if(ws){send({t:'exit'});ws.onclose=null;ws.close()}room='';$('playScr').hidden=true;$('msg').textContent='Two friends, one forest.'};
+
+// draw the profile picture and set up the wardrobe while the home screen is quiet,
+// so the first tap on either opens at once. One step at a time, and never while a finger is busy
+const warmUp=[()=>picture(S.look,false,S.look.g==='girl'),
+  ()=>{if($('try'))return;shopBuild();preview();tr.r.render(tr.sc,tr.c)}];
+setTimeout(function warm(){
+  if(!warmUp.length||playing)return;
+  if(document.hidden||Date.now()-shopTap<1500||!$('shop').hidden)return setTimeout(warm,1500);
+  try{warmUp.shift()()}catch(e){}   // if it fails, it is simply done on the first tap
+  setTimeout(warm,700)},3500);
