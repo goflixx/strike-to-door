@@ -16,6 +16,13 @@ for(const k of['l','r']){const b=$(k);b.onpointerdown=()=>keys[k]=1;b.onpointeru
 for(const id of['l','r','j','a','sw']){const b=$(id);if(!b)continue;
   b.addEventListener('pointerdown',()=>b.classList.add('held'));
   for(const e of['pointerup','pointerleave','pointercancel'])b.addEventListener(e,()=>b.classList.remove('held'))}
+// a thumb can slide from one arrow to the other without lifting
+for(const k of['l','r']){const o=k==='l'?'r':'l',b=$(k);let id=null,on=k,own,other;
+  const inside=(r,e)=>e.clientX>r.left-6&&e.clientX<r.right+6&&e.clientY>r.top-6&&e.clientY<r.bottom+6;
+  const set=to=>{if(to===on)return;keys[on]=0;$(on).classList.remove('held');on=to;keys[on]=1;$(on).classList.add('held')};
+  b.addEventListener('pointerdown',e=>{id=e.pointerId;on=k;own=b.getBoundingClientRect();other=$(o).getBoundingClientRect()});
+  b.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;if(inside(other,e))set(o);else if(inside(own,e))set(k)});
+  for(const end of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(end,e=>{if(e.pointerId!==id)return;id=null;if(on!==k){keys[on]=0;$(on).classList.remove('held')}})}
 // a press is remembered for a moment, so tapping in mid-jump switches on landing
 let wantSwap=0;
 function swap(){if(playing&&solo)wantSwap=.9}
