@@ -117,11 +117,13 @@ function paint(){if(!shop)btn.textContent='✦';btn.style.filter=enabled?'':'gra
 btn.addEventListener('click',()=>{enabled=!enabled;try{localStorage.setItem('festivalOff',enabled?'0':'1')}catch(e){}paint()});
 paint();
 let last=0;
-function frame(ms){requestAnimationFrame(frame);if(ms-last<32)return;const dt=Math.min(ms-last,100)/1000;last=ms;
+let tap=-1e9;addEventListener('pointerdown',()=>tap=performance.now(),true);
+function frame(ms){requestAnimationFrame(frame);if(ms-last<32||(last&&ms-tap<300))return;   // the tapped button answers first
+  const dt=Math.min(ms-last,100)/1000;last=ms;
   const profile=!!el('prof')?.open,home=!!el('art')?.getClientRects().length&&el('shop').hidden&&!document.querySelector('dialog[open]'),login=!!el('mascot');
   btn.hidden=profile||(!home&&!login);place(!btn.hidden);cv.hidden=!enabled||(!profile&&!home&&!login);if(cv.hidden)return;
   const host=profile?el('prof'):document.body;if(cv.parentNode!==host)host.append(cv);
-  const d=Math.min(devicePixelRatio||1,2),w=cv.clientWidth,h=cv.clientHeight;
+  const d=1,w=cv.clientWidth,h=cv.clientHeight;
   if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
   g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);scene(w,h,ms/1000,dt)}
 requestAnimationFrame(frame);
