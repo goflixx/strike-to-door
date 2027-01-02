@@ -412,7 +412,7 @@ let view2={};
 const GROUPS=[['aProf aName aLv aMsg',268,98,472,.29,.065,.54],['aShop aPlus aCoin',1314,71,244,.77,.04,.4],['aShare aGear',1551,71,178,.83,.115,.26],['aTitle',836,317,740,.5,.235,.96],['aKids sh1 sh2',240,480,440,.4,.53,.64],['aPlay',836,622,624,.5,.705,.72],['aSet aAbout',836,773,624,.5,.795,.82],['aVer',159,869,250,.26,.92,.4],['aRate',1510,869,254,.74,.92,.4]];
 function repaint(paint=true){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight,tall=h>w,f=Math.min(1,h/w/2.1),wide=Math.min(w/W,h/H),k=tall?w/900:wide;
   const ox=tall?0:(w-W*k)/2,oy=tall?h*.5+w*.262*f+h*.03-668*k:(h-H*k)/2,q=tall?-731:0;
-  if(paint){sky.width=w*d;sky.height=h*d;flow.width=w;flow.height=h;paintHome(sky,k*d,ox*d,oy*d,q);view2={k,ox,oy,q}}   // the moving layer needs less detail than the still picture
+  if(paint){sky.width=flow.width=w*d;sky.height=flow.height=h*d;paintHome(sky,k*d,ox*d,oy*d,q);view2={k:k*d,ox:ox*d,oy:oy*d,q}}
   for(const [ids,gx,gy,gw,fx,fy,fw] of GROUPS)for(const el of ids.split(' ').map($)){el.style.translate=el.style.scale='';if(!tall)continue;
     const s=el.style,cx=(parseFloat(s.left)+parseFloat(s.width)/2)/100*W*wide,cy=(parseFloat(s.top)+parseFloat(s.height)/2)/100*H*wide,m=fw*f*W/gw;
     s.translate=`${fx*w+(cx-gx*wide)*m-cx-(w-W*wide)/2}px ${fy*h+(cy-gy*wide)*m-cy-(h-H*wide)/2}px`;s.scale=m}
@@ -578,7 +578,7 @@ const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 440 / 420, .
 const sun = new THREE.DirectionalLight('#ffe2b0', .55); sun.position.set(3, 4, 3);
 sc.add(new THREE.HemisphereLight('#dcefff', '#8a7355', .95), sun); cam.position.set(0, 1.18, 6.35);
 const rim = new THREE.DirectionalLight('#bfe3ff', .5); rim.position.set(-3, 2, -3); sc.add(rim);
-ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFShadowMap; sun.castShadow = true; sun.shadow.mapSize.set(512, 512); sun.shadow.bias = -.001;
+ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.001;
 Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 3, bottom: -1 }); sun.shadow.camera.updateProjectionMatrix();
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(5, 3), new THREE.ShadowMaterial({ opacity: .35 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor);
 const angle = [.3, -.3];
@@ -615,7 +615,7 @@ const live = ms => {
   if (!w) return;
   posed = drawn = ms;
   dressUp();
-  const r = Math.min(devicePixelRatio || 1, 1.5);
+  const r = Math.min(devicePixelRatio || 1, 2);
   if (w !== lastW || h !== lastH || r !== lastR) { lastW = w; lastH = h; lastR = r; ren.setPixelRatio(r); ren.setSize(w, h, false); }
   team.forEach((k, i) => { k.position.y = 0; TwinTrekCharacter.pose(k, i, ms, false, false, false, 0, 0, 0, false); k.rotation.y = angle[i]; });
   ren.render(sc, cam);
