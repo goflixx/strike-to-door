@@ -346,7 +346,7 @@ function blow(t){
   svg.querySelectorAll('.treesway').forEach((e,i)=>e.style.transform=`rotate(${(breath(t-.9-i*.15)*1.3).toFixed(2)}deg)`);
 }
 if(!matchMedia('(prefers-reduced-motion:reduce)').matches){let last=0;
-  const tick=ms=>{requestAnimationFrame(tick);if(ms-last<48||covered())return;last=ms;blow(ms/1000)};requestAnimationFrame(tick)}
+  const tick=ms=>{requestAnimationFrame(tick);if(ms-last<48||drag||covered())return;last=ms;blow(ms/1000)};requestAnimationFrame(tick)}
 const B='#menu #art #scene button';
 document.head.insertAdjacentHTML('beforeend',`<style>
 #scene .wd,${B}.w{background:repeating-linear-gradient(177deg,#0000 0 .55cqw,#8a3f0826 .55cqw .7cqw),linear-gradient(#fbc25e,#ea9833 55%,#c76c1a);border:.3cqw solid #6b3410;box-shadow:inset 0 .25cqw 0 #ffe2a0,inset 0 -.45cqw 0 #a5551799,0 .45cqw 0 #4a2208,0 .9cqw 1.3cqw #0009}
@@ -455,7 +455,7 @@ const covered=()=>performance.now()-tapped<600||!$('shop').hidden||!!document.qu
 let rest=30,drawn=0;
 const pace=ms=>{if(drawn&&ms>drawn){rest=Math.min(150,Math.max(30,(ms-drawn)*3));drawn=0}};
 let streamed=0;
-function stream(ms){requestAnimationFrame(stream);pace(ms);if(ms-streamed<rest||covered()||!flow.getClientRects().length)return;streamed=drawn=ms;
+function stream(ms){requestAnimationFrame(stream);pace(ms);if(ms-streamed<rest||drag||covered()||!flow.getClientRects().length)return;streamed=drawn=ms;
   const c2=flow.getContext('2d'),t=still?0:ms/1000,{k,ox,oy,q}=view2,end=Math.min((flow.height-oy)/k,1600);
   c2.setTransform(1,0,0,1,0,0);c2.clearRect(0,0,flow.width,flow.height);c2.setTransform(k,0,0,k,ox+q*k,oy);c2.lineCap='round';
   const seg=(x,y,a,b,w,al)=>{c2.strokeStyle=`rgba(232,246,255,${al})`;c2.lineWidth=w;c2.beginPath();c2.moveTo(x,y);c2.lineTo(a,b);c2.stroke()};
@@ -610,12 +610,12 @@ const live = ms => {
   requestAnimationFrame(live);
   if (playing || document.hidden || covered()) return;
   pace(ms);
-  if (ms - posed < rest) return;
+  if (!drag && ms - posed < rest) return;   // turning follows the finger, frame by frame
   const w = cv.clientWidth, h = cv.clientHeight;
   if (!w) return;
   posed = drawn = ms;
   dressUp();
-  const r = Math.min(devicePixelRatio || 1, 2);
+  const r = Math.min(devicePixelRatio || 1, 3);   // a small picture, so it can use the full sharpness of the phone
   if (w !== lastW || h !== lastH || r !== lastR) { lastW = w; lastH = h; lastR = r; ren.setPixelRatio(r); ren.setSize(w, h, false); }
   team.forEach((k, i) => { k.position.y = 0; TwinTrekCharacter.pose(k, i, ms, false, false, false, 0, 0, 0, false); k.rotation.y = angle[i]; });
   ren.render(sc, cam);
