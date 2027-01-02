@@ -14,7 +14,7 @@ function finish(n){
   next(n)}
 function next(n){sfx('win');kids.forEach(k=>k.cheer=performance.now()+2400);
   playing=false;S.coins+=5;S.add+=5;keep();const to=n%LEVELS.length;try{localStorage.setItem('adv',Math.min(Math.max(saved(),n),LEVELS.length))}catch{}pick=to;cards();sync();
-  say(n<LEVELS.length?'🎉 Level complete! +5 coins':'🏆 All levels done! +5 coins');$('menu').classList.add('won');$('nextBtn').onclick=()=>{send({t:'go',n:to});go(to)}}
+  say(n<LEVELS.length?'🎉 Level complete! +5 coins':'🏆 All levels done! +5 coins');$('menu').classList.add('won');$('nextBtn').onclick=()=>{const start=()=>{send({t:'go',n:to});go(to)};solo&&window.TwinTrekLoad?TwinTrekLoad(start):start()}}
 const saved=()=>{try{return +localStorage.getItem('adv')||0}catch{return 0}};
 let room='',gone=false,view,px;const turn=[.3,-.3];
 let region='',ice=[{urls:'stun:stun.l.google.com:19302'}];
