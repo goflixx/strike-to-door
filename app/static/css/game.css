@@ -150,7 +150,7 @@ html #sndbox button{all:unset;cursor:pointer;min-width:130px;padding:10px 14px;b
 /* the short landscape phone has little height for the private room */
 #lobby .mtag+b{font-size:48px}
 
-.pad.held,#sw.held{filter:brightness(1.6);transform:scale(.9);box-shadow:0 0 0 4px #fff,0 0 18px 6px #ffd23a}
+.pad.held,#sw.held{transform:scale(.9);background:#f2a93be6;box-shadow:0 0 0 4px #fff}
 
 #nocoin{width:min(320px,88vw);max-height:92vh;border:1px solid #ffffff26;border-radius:16px;padding:18px 20px;background:#14222f;color:#fff;font:14px/1.45 Outfit,system-ui,sans-serif}
 #nocoin::backdrop{background:#000a}#nocoin h3{margin:0 0 2px;font-size:18px}#nocoin p{margin:0 0 10px;color:#a9bfb8}
