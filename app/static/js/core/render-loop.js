@@ -1,9 +1,12 @@
 // adapt quality automatically when a device cannot keep up: step pixel ratio down conservatively if needed
 let warm=0,fxTick=0,settled=false;
 const sharpness=v=>{if(Math.abs(ratio-v)<.01)return;ratio=v;gl.setPixelRatio(v);gl.setSize(innerWidth,innerHeight)};
-function tune(gap){if(settled||gap>250||(warm+=gap)<3000)return;spent+=gap;if(++frames<120)return;const avg=spent/frames;spent=frames=0;
-  if(avg<33.3)return;
-  if(ratio>MIN_RATIO){sharpness(Math.max(MIN_RATIO,Math.round((ratio-.1)*100)/100));return}
+function tune(gap){if(settled||gap>250||(warm+=gap)<2000)return;spent+=gap;if(++frames<60)return;const avg=spent/frames;spent=frames=0;
+  if(avg<20)return;   // 50 frames a second or better: leave the picture as it is
+  warm=1000;          // let the change settle before measuring again
+  if(ratio>MIN_RATIO){sharpness(Math.max(MIN_RATIO,Math.round((ratio-.25)*100)/100));return}
+  // sharpness is as low as it should go: make the shadows cheaper as the last step
+  sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
   settled=true}
 const mark=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([[0,.24],[0,0],[-.065,.08],[0,0],[.065,.08],[0,0]].map(([x,y])=>new THREE.Vector3(x,y,0))),new THREE.LineBasicMaterial({color:'#fff',fog:false}));mark.visible=false;scene.add(mark);
 // a clock that moves evenly with the screen, so moving platforms do not stutter
