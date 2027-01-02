@@ -1,13 +1,4 @@
-// adapt quality automatically when a device cannot keep up: step pixel ratio down conservatively if needed
-let warm=0,fxTick=0,settled=false;
-const sharpness=v=>{if(Math.abs(ratio-v)<.01)return;ratio=v;gl.setPixelRatio(v);gl.setSize(innerWidth,innerHeight)};
-function tune(gap){if(settled||gap>250||(warm+=gap)<2000)return;spent+=gap;if(++frames<60)return;const avg=spent/frames;spent=frames=0;
-  if(avg<20)return;   // 50 frames a second or better: leave the picture as it is
-  warm=1000;          // let the change settle before measuring again
-  if(ratio>MIN_RATIO){sharpness(Math.max(MIN_RATIO,Math.round((ratio-.25)*100)/100));return}
-  // sharpness is as low as it should go: make the shadows cheaper as the last step
-  sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
-  settled=true}
+let fxTick=0;
 const mark=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([[0,.24],[0,0],[-.065,.08],[0,0],[.065,.08],[0,0]].map(([x,y])=>new THREE.Vector3(x,y,0))),new THREE.LineBasicMaterial({color:'#fff',fog:false}));mark.visible=false;scene.add(mark);
 // a clock that moves evenly with the screen, so moving platforms do not stutter
 let skew=0;const steady=ms=>{const d=shared()-ms;skew=Math.abs(d-skew)>100?d:skew+(d-skew)*.03;return(ms+skew)/1000};
@@ -15,7 +6,7 @@ function frame(ms){
   requestAnimationFrame(frame);
   if(document.hidden||(!playing&&(!$('shop').hidden||$('prof').open))){last=ms;return}
   mark.visible=playing&&solo;mark.position.set(P.x,P.y+1.6+Math.sin(ms*.006)*.05,me?.4:-.2);
-  if(playing)tune(ms-last);meterTick(ms);
+  meterTick(ms);
   const real=Math.max(0,Math.min((ms-last)/1000,.1)),dt=Math.min(real,.04),t=steady(ms);last=ms;
   fxTick=(fxTick+1)&1023;
   // small equal steps, so a slow phone does not play in slow motion
